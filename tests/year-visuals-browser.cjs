@@ -6,7 +6,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
   for(const width of[390,1440])for(const[id,slug]of Object.entries({C01:'baogong',C02:'century',C03:'broadway',C04:'ylc',C05:'arthouse'}).filter(([id])=>!process.env.CINEMAN_TEST_CINEMA||id===process.env.CINEMAN_TEST_CINEMA)){
     const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),errors=[],requests=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
-    await page.addInitScript(()=>{const original=window.setInterval;window.setInterval=(fn,ms,...args)=>ms===10000?0:original(fn,ms,...args);});await isolateRandomEvents(page);await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=year-visuals-${id}-${width}`);
+    await page.addInitScript(()=>{const original=window.setInterval;window.sceneTicks=[];window.setInterval=(fn,ms,...args)=>{if(ms===10000){sceneTicks.push(fn);return 0;}return original(fn,ms,...args);};});await isolateRandomEvents(page);await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=year-visuals-${id}-${width}`);
     await page.locator('#venue-data').waitFor();await page.evaluate(()=>CinemaSave.setEnabled(true));
     await page.locator('#tab-films').click();await page.locator('.film-select').first().click();
     await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
@@ -55,7 +55,14 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
       const annualFood=await page.evaluate(({id,year,previousFood})=>({actual:document.querySelector('#exclusive-food-name').textContent,expected:CinemaFood.nextYear(`${id}/${new URL(location.href).searchParams.get('run')}`,year,previousFood)||'',disabled:document.querySelector('[name="exclusiveFoodPrice"]').disabled}),{id,year:year+1,previousFood});
       assert.equal(annualFood.actual,annualFood.expected);assert.equal(annualFood.disabled,annualFood.expected==='');
 
-      await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');await reload(year+1);assert.equal(await page.locator('#exclusive-food-name').textContent(),annualFood.actual);
+      await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
+      const unlocked=await page.evaluate(async year=>{const s=await CinemaSave.getByRun(new URL(location.href).searchParams.get('run'));return s.eventState.annualProfits[year]>0;},year);
+      await page.evaluate(async()=>{for(let n=0;n<3;n++)await Promise.all(sceneTicks.map(fn=>fn()));});
+      for(const [selector,scene]of [['#cinema-exterior','interior'],['#cinema-counter','projection']]){
+        assert.equal(await page.locator(selector).getAttribute('data-asset'),`${slug}-${scene}${unlocked?'-full-house':''}.webp`);
+      }
+      assert.equal(await page.evaluate(()=>sceneTicks.length),2);
+      await reload(year+1);assert.equal(await page.locator('#exclusive-food-name').textContent(),annualFood.actual);
       if([2024,2025].includes(year+1))await page.locator('.counter-scene').screenshot({path:`/tmp/cineman-footer-ticket-${slug}-${year+1}-${width}.png`});
     }
     assert(fs.existsSync(path.join(__dirname,`../assets/cinemas/projection/${slug}-projection.webp`)),'Projection backup must be retained');
