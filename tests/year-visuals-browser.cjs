@@ -47,7 +47,10 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
       const select=page.locator('.film-option:not([hidden]) .film-select');if(await select.count())await select.first().click();
       await page.locator('#next-week').click();await page.waitForFunction(y=>document.querySelector('.week-badge').textContent===`${y}年度會議`,year);await check(year);
       await page.locator('#next-week').click();await page.waitForFunction(y=>document.querySelector('.week-badge').textContent===`${y} W1`,year+1);await check(year+1);
-      await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');await reload(year+1);
+      const annualFood=await page.evaluate(({id,year})=>({actual:document.querySelector('#exclusive-food-name').textContent,expected:CinemaFood.draw(`${id}/${new URL(location.href).searchParams.get('run')}`,year)||'',disabled:document.querySelector('[name="exclusiveFoodPrice"]').disabled}),{id,year:year+1});
+      assert.equal(annualFood.actual,annualFood.expected);assert.equal(annualFood.disabled,annualFood.expected==='');
+
+      await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');await reload(year+1);assert.equal(await page.locator('#exclusive-food-name').textContent(),annualFood.actual);
       if([2024,2025].includes(year+1))await page.locator('.counter-scene').screenshot({path:`/tmp/cineman-footer-ticket-${slug}-${year+1}-${width}.png`});
     }
     assert(fs.existsSync(path.join(__dirname,`../assets/cinemas/projection/${slug}-projection.webp`)),'Projection backup must be retained');

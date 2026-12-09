@@ -404,6 +404,11 @@ function initGame() {
   }
   window.CinemaManagement = {setBudgetLocks(locks){setBudgetLocks(locks);saveDraft();}};
   setBudgetLocks();
+  function renderExclusiveFood() {
+    document.querySelector('#exclusive-food').hidden=exclusiveFood===null;
+    document.querySelector('#exclusive-food-name').textContent=exclusiveFood||'';
+    form.elements.exclusiveFoodPrice.disabled=exclusiveFood===null;
+  }
   function renderSpecialPricing(allocation) {
     const formats = [...new Set(allocation.screens.filter(screen => screen.type === 'EXTRA')
       .map(screen => screen.name.replace(/\s*\([^)]*\)$/, '')))];
@@ -465,11 +470,9 @@ function initGame() {
       if (runUrl.searchParams.get('resume') === '1' && !checkpoint) throw Error('找不到這一局的存檔');
       property=CinemaProperty.resolve(CinemaDatabase,id,runId,checkpoint?.property);
       renderProperty();
-      exclusiveFood=checkpoint && Object.hasOwn(checkpoint,'exclusiveFood') ? checkpoint.exclusiveFood : CinemaFood.draw(`${id}/${runId}`);
+      exclusiveFood=checkpoint && Object.hasOwn(checkpoint,'exclusiveFood') ? checkpoint.exclusiveFood : CinemaFood.draw(`${id}/${runId}`,checkpoint?.year??2022);
       if(exclusiveFood!==null && !CinemaFood.PRODUCTS.includes(exclusiveFood))throw Error('獨家餐飲存檔無法讀取');
-      document.querySelector('#exclusive-food').hidden=exclusiveFood===null;
-      document.querySelector('#exclusive-food-name').textContent=exclusiveFood || '';
-      form.elements.exclusiveFoodPrice.disabled=exclusiveFood===null;
+      renderExclusiveFood();
       restoredDraft = checkpoint?.values || null;
       if (!restoredDraft && settings.enabled) {
         // One-time compatibility read; all new writes go exclusively to IndexedDB.
@@ -712,6 +715,7 @@ function initGame() {
       if(finishing){
         const next=CinemaBoxOffice.completeYear({database:CinemaMovieDatabase,movies,cinemaID:id,allocation:currentAllocation},boxOffice);
         movies=next.movies;gameDate.year=next.year;gameDate.week=next.week;annualMeeting=null;
+        exclusiveFood=CinemaFood.draw(`${id}/${runId}`,gameDate.year);renderExclusiveFood();
       }else{
         captureActivation();
         for(const [name,old]of Object.entries(eventBudgetState?.restore||{}))if(old.surcharge)values[name]=String(Number(values[name])-old.surcharge);
