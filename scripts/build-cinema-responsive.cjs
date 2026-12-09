@@ -1,22 +1,15 @@
-// Re-encode existing artwork at useful responsive widths; never crop or redraw.
+// Re-encode the current registry only; archived artwork is retained untouched.
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
-const root=path.join(__dirname,'..'),assets=path.join(root,'assets/cinemas'),slugs=['baogong','century','broadway','ylc','arthouse'];
-const sources=[];
-for(const slug of slugs){
- const exterior=slug+'-exterior'+(['century','broadway','ylc'].includes(slug)?'-v2':'');
- for(const stem of[exterior,slug+'-interior'])sources.push({folder:'landscape',stem,widths:[960,1280]});
- sources.push({folder:'landscape',stem:slug+`-outward-2026-v${slug==='ylc'?2:1}`,widths:[640,960,1280]});
- sources.push({folder:'tickets',stem:slug+'-ticket-2022',widths:[640,960,1280]});
- sources.push({folder:'landscape',stem:slug+'-interior-full-house',widths:[640,960,1280]});
- sources.push({folder:'projection',stem:slug+'-projection-full-house',widths:[960,1280]});
- const counter=slug+'-counter-schedule-v1';
- sources.push({folder:'counters',stem:counter,widths:[960,1280]});
- sources.push({folder:'tickets',stem:slug+`-ticket-scene-v${slug==='baogong'?2:1}`,widths:[1280]});
- if(slug!=='baogong')sources.push({folder:'tickets',stem:slug+'-ticket-scene-v1-2024',widths:[640,960,1280]});
+const root=path.join(__dirname,'..'),assets=path.join(root,'assets/cinemas');
+const registry=JSON.parse(fs.readFileSync(path.join(root,'data/cinema-scenes.json'),'utf8'));
+const sources=Object.values(registry.cinemas).flatMap(cinema=>Object.values(cinema.scenes).flatMap(asset=>[asset,...(asset.fullHouse?[asset.fullHouse]:[])]));
+const checking=process.argv.includes('--check');let total=0,count=0;
+fs.mkdirSync(path.join(assets,'optimized'),{recursive:true});
+for(const {folder,file,widths}of sources)for(const width of widths){
+ const source=path.join(assets,folder,file),target=path.join(assets,'optimized',file.replace('.webp',`-${width}.webp`));
+ if(!fs.existsSync(source))throw Error(`Missing original: ${source}`);
+ if(checking){if(!fs.existsSync(target))throw Error(`Missing responsive image: ${target}`);}
+ else execFileSync('convert',[source,'-resize',`${width}x`,'-quality','80',target]);
+ total+=fs.statSync(target).size;count++;
 }
-let total=0;
-for(const {folder,stem,widths}of sources)for(const width of widths){
- const source=path.join(assets,folder,stem+'.webp'),target=path.join(assets,'optimized',`${stem}-${width}.webp`);
- execFileSync('convert',[source,'-resize',`${width}x`,'-quality','80',target]);total+=fs.statSync(target).size;
-}
-console.log(`Built ${sources.reduce((n,s)=>n+s.widths.length,0)} responsive WebP files (${Math.round(total/1024)} KiB).`);
+console.log(`${checking?'Checked':'Built'} ${count} current responsive WebP files (${Math.round(total/1024)} KiB); backups retained.`);

@@ -135,12 +135,10 @@ function initGame() {
   const fullHouseUnlocked=()=>Number.isSafeInteger(eventState?.annualProfits?.[gameDate.year-1])&&eventState.annualProfits[gameDate.year-1]>0;
   const sceneRefreshers=[];
   function sceneAsset(scene,image) {
-    const fullHouse=fullHouseUnlocked()&&['interior','projection'].includes(scene);
-    const file=fullHouse?`${cinema.slug}-${scene}-full-house.webp`:scene==='outward'?`${cinema.slug}-outward-2026-v${id==='C04'?2:1}.webp`:scene==='ticket'?`${cinema.slug}-ticket-2022.webp`:scene==='interior'?`${cinema.slug}-interior.webp`:scene==='exterior'?cinema.exterior:scene==='projection'?`${cinema.slug}-projection.webp`:`${cinema.slug}-counter-schedule-v1.webp`;
-    const folder=scene==='ticket'?'tickets':scene==='counter'?'counters':scene==='projection'?'projection':'landscape';
-    const widths=scene==='projection'?(fullHouse?[960,1280]:[960]):image===counter?[960,1280]:[640,960,1280];
-    const description={outward:'晴天由戲院內部向外望的景觀',ticket:'單張電影票情境照，日期2022.01.01',interior:'影廳內部',exterior:'外觀',projection:'觀眾席後方與放映窗',counter:'售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00'};
-    return {file,scene,src:`assets/cinemas/${folder}/${file}`,srcset:[...widths.map(width=>`assets/cinemas/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} 1774w`].join(', '),alt:cinema.name+(fullHouse?(scene==='interior'?'滿場觀眾面向銀幕':'男女主角與導演出席影人場，與滿場觀眾合影'):description[scene])};
+    const entry=CinemaScenes.cinemas[id].scenes[scene];
+    const asset=fullHouseUnlocked()&&entry.fullHouse?entry.fullHouse:entry;
+    const {file,folder,widths,alt}=asset;
+    return {file,scene,src:`assets/cinemas/${folder}/${file}`,srcset:[...widths.map(width=>`assets/cinemas/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} 1774w`].join(', '),alt};
   }
   function setScene(image,asset) {
     image.dataset.asset=asset.file;image.dataset.scene=asset.scene;
@@ -171,7 +169,7 @@ function initGame() {
         layer.dataset.scene=next.asset.scene;layer.sizes=image.sizes;layer.srcset=next.asset.srcset;layer.src=next.asset.src;
         await layer.decode();if(currentRevision!==revision)return;resize();
         layer.style.transition='none';layer.style.opacity='0';void layer.offsetWidth;
-        const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000;
+        const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:CinemaScenes.transitionMs;
         layer.style.transition=`opacity ${duration}ms ease-in-out`;layer.style.opacity='1';
         await new Promise(resolve=>setTimeout(resolve,duration));
         if(currentRevision!==revision)return;
@@ -187,7 +185,7 @@ function initGame() {
       if(image.dataset.asset!==asset.file)setScene(image,asset);
       prefetch();
     });
-    function start(){clearInterval(timer);timer=setInterval(rotate,10000);prefetch();}
+    function start(){clearInterval(timer);timer=setInterval(rotate,CinemaScenes.intervalMs);prefetch();}
     start();
     window.addEventListener('pagehide',()=>{clearInterval(timer);clearTimeout(prefetchTimer);});
     window.addEventListener('pageshow',event=>{if(event.persisted)start();});
@@ -202,8 +200,8 @@ function initGame() {
     }
     sceneFullHouse=unlocked;sceneSlidesStarted=true;
     setScene(exterior,sceneAsset('exterior',exterior));setScene(counter,sceneAsset('outward',counter));
-    startSceneSlideshow(exterior,['exterior','interior']);
-    startSceneSlideshow(counter,['outward','counter','ticket','projection']);
+    startSceneSlideshow(exterior,CinemaScenes.header);
+    startSceneSlideshow(counter,CinemaScenes.footer);
   }
   document.querySelector('#game-content').hidden = false;
   const reportTabList = document.querySelector('.report-tabs');
