@@ -2511,25 +2511,63 @@ function initGame() {
   counter.decoding = 'async';
   counter.fetchPriority = 'low';
   document.body.dataset.cinema = cinema.slug;
-  function renderYearVisuals() {
-    const year=gameDate.year;
-    document.body.dataset.visualYear=String(year);
-    const heroScene=year===2026?'projection':[2023,2025].includes(year)?'interior':'exterior';
-    const footerScene=year===2026?'outward':[2024,2025].includes(year)?'ticket':'counter';
-    const ticketYear=year===2024&&id!=='C01'?'-2024':'';
-    const ticketFile=`${cinema.slug}-ticket-scene-v${id==='C01'?2:1}${ticketYear}.webp`;
-    const ticketDescription='單張電影票情境照，'+(id==='C01'?'復古全票，票號A199308，手寫8排5號、1月1日第1場':id==='C02'?`全票，世紀戲院紅章，藍色蓋印日期${year===2024?'2024':'2025'}.01.01`:id==='C05'?`全票，片名CineMan，日期${year===2024?'2024':'2025'}.01.01，時間11：00，1廳8排5號`:'電影票，片名CineMan');
-    for(const [image,scene] of [[exterior,heroScene],[counter,footerScene]]){
-      const file=scene==='outward'?`${cinema.slug}-outward-2026-v${id==='C04'?2:1}.webp`:scene==='ticket'?ticketFile:scene==='interior'?`${cinema.slug}-interior.webp`:scene==='exterior'?cinema.exterior:scene==='projection'?`${cinema.slug}-projection.webp`:`${cinema.slug}-counter-schedule-v1.webp`;
-      if(image.dataset.asset===file)continue;
-      const folder=scene==='ticket'?'tickets':scene==='counter'?'counters':scene==='projection'?'projection':'landscape';
-      const widths=scene==='projection'?[960]:image===counter?[960,1280]:[640,960,1280],fullWidth=1774;
-      image.dataset.asset=file;image.dataset.scene=scene;
-      image.srcset=[...widths.map(width=>`assets/cinemas/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} ${fullWidth}w`].join(', ');
-      image.src=`assets/cinemas/${folder}/${file}`;
-      image.alt=cinema.name+(scene==='outward'?'晴天由戲院內部向外望的景觀':scene==='ticket'?ticketDescription:scene==='interior'?'影廳內部':scene==='exterior'?'外觀':scene==='projection'?'觀眾席後方與放映窗':'售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00');
-      if(image===counter)image.closest('.counter-scene').setAttribute('aria-label',image.alt);
+  function sceneAsset(scene,image) {
+    const file=scene==='outward'?`${cinema.slug}-outward-2026-v${id==='C04'?2:1}.webp`:scene==='ticket'?`${cinema.slug}-ticket-2022.webp`:scene==='interior'?`${cinema.slug}-interior.webp`:scene==='exterior'?cinema.exterior:scene==='projection'?`${cinema.slug}-projection.webp`:`${cinema.slug}-counter-schedule-v1.webp`;
+    const folder=scene==='ticket'?'tickets':scene==='counter'?'counters':scene==='projection'?'projection':'landscape';
+    const widths=scene==='projection'?[960]:image===counter?[960,1280]:[640,960,1280];
+    const description={outward:'晴天由戲院內部向外望的景觀',ticket:'單張電影票情境照，日期2022.01.01',interior:'影廳內部',exterior:'外觀',projection:'觀眾席後方與放映窗',counter:'售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00'};
+    return {file,scene,src:`assets/cinemas/${folder}/${file}`,srcset:[...widths.map(width=>`assets/cinemas/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} 1774w`].join(', '),alt:cinema.name+description[scene]};
+  }
+  function setScene(image,asset) {
+    image.dataset.asset=asset.file;image.dataset.scene=asset.scene;
+    image.sizes=image===counter?counter.sizes:exterior.sizes;
+    image.srcset=asset.srcset;image.src=asset.src;image.alt=asset.alt;
+    if(image===counter)image.closest('.counter-scene').setAttribute('aria-label',asset.alt);
+  }
+  function startSceneSlideshow(image,scenes) {
+    let index=0,visible=false,timer=null,prefetchTimer=null,prepared=null,busy=false;
+    const layer=document.createElement('img');layer.className='scene-dissolve';layer.alt='';layer.setAttribute('aria-hidden','true');layer.decoding='async';layer.fetchPriority='low';
+    image.after(layer);
+    const resize=()=>{layer.style.left=image.offsetLeft+'px';layer.style.top=image.offsetTop+'px';layer.style.width=image.offsetWidth+'px';layer.style.height=image.offsetHeight+'px';};
+    new ResizeObserver(resize).observe(image);
+    function prepare() {
+      if(prepared)return prepared;
+      const asset=sceneAsset(scenes[(index+1)%scenes.length],image),preload=new Image();
+      preload.sizes=image.sizes;preload.decoding='async';preload.fetchPriority='low';preload.srcset=asset.srcset;preload.src=asset.src;
+      prepared={asset,ready:preload.decode().then(()=>true,()=>false)};return prepared;
     }
+    function prefetch(){clearTimeout(prefetchTimer);prefetchTimer=setTimeout(()=>{if(visible&&!document.hidden)prepare();},1000);}
+    async function rotate() {
+      if(busy||!visible||document.hidden)return;
+      busy=true;
+      try {
+        const next=prepare();if(!await next.ready){prepared=null;return;}
+        if(!visible||document.hidden)return;
+        layer.dataset.scene=next.asset.scene;layer.sizes=image.sizes;layer.srcset=next.asset.srcset;layer.src=next.asset.src;
+        await layer.decode();resize();
+        layer.style.transition='none';layer.style.opacity='0';void layer.offsetWidth;
+        const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000;
+        layer.style.transition=`opacity ${duration}ms ease-in-out`;layer.style.opacity='1';
+        await new Promise(resolve=>setTimeout(resolve,duration));
+        setScene(image,next.asset);index=(index+1)%scenes.length;prepared=null;
+        // Keep the new layer covering the base until its responsive image is decoded.
+        try{await image.decode();}catch{}
+        layer.style.transition='none';layer.style.opacity='0';prefetch();
+      }catch{prepared=null;}finally{busy=false;}
+    }
+    function sync(){clearInterval(timer);clearTimeout(prefetchTimer);if(visible&&!document.hidden){timer=setInterval(rotate,10000);prefetch();}}
+    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();}).observe(image);
+    document.addEventListener('visibilitychange',sync);
+    window.addEventListener('pagehide',()=>{clearInterval(timer);clearTimeout(prefetchTimer);});
+  }
+  let sceneSlidesStarted=false;
+  function renderYearVisuals() {
+    document.body.dataset.visualYear=String(gameDate.year);
+    if(sceneSlidesStarted)return;
+    sceneSlidesStarted=true;
+    setScene(exterior,sceneAsset('exterior',exterior));setScene(counter,sceneAsset('outward',counter));
+    startSceneSlideshow(exterior,['exterior','interior']);
+    startSceneSlideshow(counter,['outward','counter','ticket','projection']);
   }
   document.querySelector('#game-content').hidden = false;
   const reportTabList = document.querySelector('.report-tabs');

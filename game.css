@@ -654,3 +654,10 @@ body[data-visual-year="2026"] { background:radial-gradient(ellipse at top,color-
 body[data-visual-year="2026"] .panel { background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 12%,#161616),#0e0d0ce8 65%); }
 
 @media(max-width:600px) { .meeting-content h3,.meeting-response h4,.meeting-ranking h4,.meeting-summary,.meeting-response p,.meeting-ranking ol,.meeting-ranking > p { font-size:12px; line-height:1.8; } }
+
+/* Stable slideshow frames: transitions never move the game controls. */
+.game-page .counter-scene > #cinema-counter { width:100%; height:auto; max-height:320px; aspect-ratio:2/1; object-fit:contain; object-position:center; background:#100e0b; }
+.game-page .counter-scene .counter-shade { display:none; }
+.game-page .counter-scene .next-week-area { position:static; padding:10px 16px; }
+.game-page img.scene-dissolve { position:absolute; display:block; margin:0; min-height:0; max-height:none; aspect-ratio:auto; opacity:0; pointer-events:none; object-fit:cover; object-position:center; }
+.game-page .counter-scene > img.scene-dissolve { object-fit:contain; background:#100e0b; }
