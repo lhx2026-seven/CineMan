@@ -272,6 +272,11 @@
   function applyTo(input,cinemaID) {
     const rule=forControl(input.name,cinemaID);if(!rule)return;
     for(const key of ['min','max','step'])input[key]=String(rule[key]);
+    if(input.value===''&&/^(ticketFull|secondRunPrice|ticketExtra_.+|specialPrice[2-5]?|popcornPrice|drinkPrice|exclusiveFoodPrice)$/.test(input.name)) {
+      // Use the nearest legal midpoint tick; ties choose the higher tick.
+      const steps=Math.floor((rule.max-rule.min)/rule.step);
+      input.value=String(rule.min+Math.round(steps/2)*rule.step);
+    }
   }
   function makeSlider(input) {
     if(!input.parentElement || !input.min || !input.max)return;
