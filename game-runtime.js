@@ -2526,7 +2526,7 @@ function initGame() {
     if(image===counter)image.closest('.counter-scene').setAttribute('aria-label',asset.alt);
   }
   function startSceneSlideshow(image,scenes) {
-    let index=0,visible=false,timer=null,prefetchTimer=null,prepared=null,busy=false;
+    let index=0,timer=null,prefetchTimer=null,prepared=null,busy=false;
     const layer=document.createElement('img');layer.className='scene-dissolve';layer.alt='';layer.setAttribute('aria-hidden','true');layer.decoding='async';layer.fetchPriority='low';
     image.after(layer);
     const resize=()=>{layer.style.left=image.offsetLeft+'px';layer.style.top=image.offsetTop+'px';layer.style.width=image.offsetWidth+'px';layer.style.height=image.offsetHeight+'px';};
@@ -2537,29 +2537,28 @@ function initGame() {
       preload.sizes=image.sizes;preload.decoding='async';preload.fetchPriority='low';preload.srcset=asset.srcset;preload.src=asset.src;
       prepared={asset,ready:preload.decode().then(()=>true,()=>false)};return prepared;
     }
-    function prefetch(){clearTimeout(prefetchTimer);prefetchTimer=setTimeout(()=>{if(visible&&!document.hidden)prepare();},1000);}
+    function prefetch(){clearTimeout(prefetchTimer);prefetchTimer=setTimeout(()=>{prepare();},1000);}
     async function rotate() {
-      if(busy||!visible||document.hidden)return;
+      if(busy)return;
       busy=true;
       try {
         const next=prepare();if(!await next.ready){prepared=null;return;}
-        if(!visible||document.hidden)return;
         layer.dataset.scene=next.asset.scene;layer.sizes=image.sizes;layer.srcset=next.asset.srcset;layer.src=next.asset.src;
         await layer.decode();resize();
         layer.style.transition='none';layer.style.opacity='0';void layer.offsetWidth;
         const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1000;
         layer.style.transition=`opacity ${duration}ms ease-in-out`;layer.style.opacity='1';
         await new Promise(resolve=>setTimeout(resolve,duration));
-        setScene(image,next.asset);index=(index+1)%scenes.length;prepared=null;
+        image.loading='eager';setScene(image,next.asset);index=(index+1)%scenes.length;prepared=null;
         // Keep the new layer covering the base until its responsive image is decoded.
         try{await image.decode();}catch{}
         layer.style.transition='none';layer.style.opacity='0';prefetch();
       }catch{prepared=null;}finally{busy=false;}
     }
-    function sync(){clearInterval(timer);clearTimeout(prefetchTimer);if(visible&&!document.hidden){timer=setInterval(rotate,10000);prefetch();}}
-    new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync();}).observe(image);
-    document.addEventListener('visibilitychange',sync);
+    function start(){clearInterval(timer);timer=setInterval(rotate,10000);prefetch();}
+    start();
     window.addEventListener('pagehide',()=>{clearInterval(timer);clearTimeout(prefetchTimer);});
+    window.addEventListener('pageshow',event=>{if(event.persisted)start();});
   }
   let sceneSlidesStarted=false;
   function renderYearVisuals() {
