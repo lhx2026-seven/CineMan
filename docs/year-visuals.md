@@ -15,13 +15,13 @@
 
 唯一設定來源為 [`data/cinema-scenes.json`](../data/cinema-scenes.json)：五家戲院每張圖的路徑、替換版本、響應式尺寸、替代文字，以及全域輪播順序與秒數都在此維護。遊戲由建置產生的 `data/cinema-scenes.js` 讀取設定，不在 `game.js` 拼接各家版本檔名。2026 主題色仍由既有戲院資料與 CSS 控制。
 
-[圖片管理索引](cinema-scenes.html)提供 40 張現用原圖（每家 6 張常態＋2 張滿場）的縮圖、檔名及原圖連結，並列出目前未供輪播使用的備份。這是靜態維護頁，玩家進場不會下載它或一次載入全部圖片。檔案不移動、不自動刪除，避免破壞首頁引用與既有連結。
+[圖片管理索引](cinema-scenes.html)提供 40 張現用原圖（每家 6 張常態＋2 張滿場）的縮圖、檔名及原圖連結，清單外圖片也會列出，供維護者檢查。這是靜態維護頁，玩家進場不會下載它或一次載入全部圖片。依核准清理舊圖時，應先查首頁與其他程式引用，再連同響應式版本刪除；建置腳本不會自動刪圖。
 
 ### 更新流程
 
 1. 已核准圖片放入對應資料夾，維持 RGB WebP、2:1 構圖；更新圖片建議使用新版本檔名，避免瀏覽器沿用快取。
-2. 編輯 `data/cinema-scenes.json` 對應戲院與場景。`fullHouse` 是獲利解鎖版本；備份只需保留原檔，不放入現用清單。
-3. 執行 `node scripts/build-cinema-responsive.cjs` 產生現用清單所需尺寸（不重建舊備份）。
+2. 編輯 `data/cinema-scenes.json` 對應戲院與場景。`fullHouse` 是獲利解鎖版本，清理時必須保留。
+3. 執行 `node scripts/build-cinema-responsive.cjs` 產生現用清單所需尺寸（只處理清單內圖片）。
 4. 執行 `node scripts/build-cinema-scenes.cjs` 更新遊戲資料與管理索引；會檢查缺檔、WebP 格式、尺寸候選及輪播設定。
 5. 執行 `node scripts/build-game-runtime.cjs`，連同建置產物、索引與引用版本碼一起提交。
 6. 檢查 `node scripts/build-cinema-responsive.cjs --check`、`node scripts/build-cinema-scenes.cjs --check`、`node scripts/build-game-runtime.cjs --check`、`git diff --check`，並跑下列相關畫面測試。responsive 的 `--check` 檢查候選檔存在，不比較編碼器輸出。
@@ -38,7 +38,7 @@
 
 滿場隱藏版：前一年年度稅後獲利嚴格大於 0 時，當年度 `interior`、`projection` 使用 `fullHouse` 圖。2022 沒有前一年紀錄，使用空景；0 或虧損也維持空景。每年重新判斷，不永久解鎖。向後照為男女主角與導演和滿場台灣觀眾合影，女主角使用核准的禮服版本。
 
-原圖1774×887。響應式候選置於optimized，頁首640／960／1280，頁尾960／1280；projection使用960及原圖。2022票圖另備640／960／1280。舊2024／2025票圖保留但遊戲不再引用。
+原圖1774×887。響應式候選置於optimized，頁首640／960／1280，頁尾960／1280；projection使用960及原圖。2022票圖另備640／960／1280。未引用的舊2024／2025票圖與對應響應式版本已清除。
 
 櫃檯固定示意時間：魔猴14:00／16:10／20:30、恐怖速食店11:50／18:20、酆都10:00。
 
