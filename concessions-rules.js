@@ -14,24 +14,25 @@
       if(foodCost*prices.length*3<sum*viewers)gross/=2;
       if(foodCost*prices.length*10<sum*viewers)gross=Math.min(gross,sum*viewers/(prices.length*10));
     }
-    if(ruleVersion===5){
+    if(ruleVersion===5||ruleVersion>=6&&eventAdjustment!==undefined){
       const e=eventAdjustment;if(!e||!Number.isFinite(e.factor)||e.factor<0||!Number.isSafeInteger(e.add)||e.add<0||typeof e.zero!=='boolean')throw Error('事件餐飲收入錯誤');
       gross=e.zero?0:gross*e.factor+e.add;
     }
     if(ruleVersion>=4){if(!Number.isSafeInteger(annualFoodCost)||annualFoodCost<0)throw Error('年度餐飲成本錯誤');if(annualFoodCost===0)gross=0;}
     return round(gross);
   }
-  function purchaseRange(prices,viewers,foodCost,staffing,screenCount){
+  function purchaseRange(prices,viewers,foodCost,staffing,screenCount,ruleVersion=6){
     if(!Number.isSafeInteger(foodCost)||foodCost<0||!Number.isSafeInteger(staffing)||staffing<0||!Number.isInteger(screenCount)||screenCount<1)throw Error('餐飲購買率預算錯誤');
     if(staffing<screenCount*4000)return[10,10];
     const base=prices.reduce((sum,p)=>sum+p,0)*viewers;
     if(foodCost*prices.length*100<base*10)return[1,10];
-    if(foodCost*prices.length*100<base*33)return[11,20];
-    return[30,60];
+    if(foodCost*prices.length*100<base*33)return ruleVersion>=6?[30,45]:[11,20];
+    return ruleVersion>=6?[55,75]:[30,60];
   }
-  function attendanceBonus(dailyViewers,totalSeats){
+  function attendanceBonus(dailyViewers,totalSeats,ruleVersion=6){
     if(!Number.isSafeInteger(dailyViewers)||dailyViewers<0||!Number.isSafeInteger(totalSeats)||totalSeats<1)throw Error('餐飲上座率資料錯誤');
     const capacity=totalSeats*6;
+    if(ruleVersion>=6)return dailyViewers*10>=capacity*9?15:dailyViewers*10>=capacity*7?10:dailyViewers*2>=capacity?5:0;
     return dailyViewers*10>capacity*9?30:dailyViewers*10>capacity*7?20:dailyViewers*2>capacity?10:0;
   }
   function resolve(saved,now){
@@ -40,15 +41,15 @@
     const annualCosts=new Map();
     let previous=0;for(const r of saved.receipts){
       const year=2022+Math.floor((r.earnedAt-1)/50),annualFoodCost=(annualCosts.get(year)??0)+(r.foodCost??0);annualCosts.set(year,annualFoodCost);
-      if(r.ruleVersion===4&&r.annualFoodCost!==annualFoodCost)throw Error('年度餐飲成本存檔錯誤');
+      if((r.ruleVersion===4||r.ruleVersion>=6)&&r.annualFoodCost!==annualFoodCost)throw Error('年度餐飲成本存檔錯誤');
       if(r.accountingYear!==undefined&&(r.earnedAt%50!==0||r.accountingYear!==2022+Math.floor((r.earnedAt-1)/50)))throw Error('收入年度歸屬錯誤');
       if(!Number.isInteger(r.earnedAt)||r.earnedAt<=previous||r.bookedAt!==r.earnedAt+1||r.bookedAt>now||!Array.isArray(r.items)||r.items.some(i=>typeof i.name!=='string')||!Number.isSafeInteger(r.gross)||r.gross!==calculate(r.items.map(i=>i.price),r.viewers,r.purchaseRate,r.marketing??0,r.foodCost,r.ruleVersion??1,r.annualFoodCost,r.eventAdjustment))throw Error('餐飲收入收據錯誤');
       if(r.ruleVersion!==undefined){
-        if(![2,3,4,5].includes(r.ruleVersion))throw Error('餐飲規則版本錯誤');
-        const [min,max]=purchaseRange(r.items.map(i=>i.price),r.viewers,r.foodCost,r.staffing,r.screenCount);
+        if(![2,3,4,5,6].includes(r.ruleVersion))throw Error('餐飲規則版本錯誤');
+        const [min,max]=purchaseRange(r.items.map(i=>i.price),r.viewers,r.foodCost,r.staffing,r.screenCount,r.ruleVersion);
         let baseRate=r.purchaseRate;
         if(r.ruleVersion>=3){
-          const bonus=attendanceBonus(r.regularDailyViewers,r.totalSeats);
+          const bonus=attendanceBonus(r.regularDailyViewers,r.totalSeats,r.ruleVersion);
           if(r.regularDailyViewers*3>r.viewers||r.attendanceBonus!==bonus||!Number.isInteger(r.basePurchasePercent)||Math.round(r.purchaseRate*100)!==r.basePurchasePercent+bonus)throw Error('餐飲上座率加成存檔錯誤');
           baseRate=r.basePurchasePercent/100;
         }
@@ -70,7 +71,7 @@
     const purchaseRate=(basePurchasePercent+bonus)/100;
     const yearStart=Math.floor((now-1)/50)*50+1;
     const annualFoodCost=state.receipts.reduce((sum,r)=>r.earnedAt>=yearStart&&r.earnedAt<now?sum+(r.foodCost??0):sum,foodCost);
-    const gross=calculate(items.map(i=>i.price),viewers,purchaseRate,marketing,foodCost,eventAdjustment?5:4,annualFoodCost,eventAdjustment),receipt={ruleVersion:eventAdjustment?5:4,annualFoodCost,...(eventAdjustment?{eventAdjustment:structuredClone(eventAdjustment)}:{}),basePurchasePercent,regularDailyViewers,totalSeats,attendanceBonus:bonus,earnedAt:now,bookedAt:now+1,items,averagePrice:items.reduce((s,i)=>s+i.price,0)/items.length,viewers,purchaseRate,marketing,foodCost,staffing,screenCount,gross};
+    const gross=calculate(items.map(i=>i.price),viewers,purchaseRate,marketing,foodCost,6,annualFoodCost,eventAdjustment),receipt={ruleVersion:6,annualFoodCost,...(eventAdjustment?{eventAdjustment:structuredClone(eventAdjustment)}:{}),basePurchasePercent,regularDailyViewers,totalSeats,attendanceBonus:bonus,earnedAt:now,bookedAt:now+1,items,averagePrice:items.reduce((s,i)=>s+i.price,0)/items.length,viewers,purchaseRate,marketing,foodCost,staffing,screenCount,gross};
     if(ticketReceipt.accountingYear!==undefined)receipt.accountingYear=ticketReceipt.accountingYear;
     return{version:1,lastSettledWeek:now,receipts:[...state.receipts,receipt]};
   }
