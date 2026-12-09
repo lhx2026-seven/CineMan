@@ -16,6 +16,14 @@ for(const width of [390,1440])for(const id of ['C01','C02','C03','C04','C05']){
   const im=await p.locator('#cinema-counter').evaluate(e=>({ok:e.complete&&e.naturalWidth>0,src:e.currentSrc}));assert(im.ok);if(scene==='ticket')assert(im.src.includes('-ticket-2022-'));
   const after=await p.locator('.counter-scene').boundingBox();assert(Math.abs(after.height-before.height)<1);
   assert(await p.locator('#next-week').isVisible());
+  const button=p.locator('#next-week'),label=await button.innerHTML();
+  for(const text of ['下一週','年度會議','前往下一年']){
+   await button.evaluate((e,text)=>e.textContent=text,text);
+   const box=await button.boundingBox(),frame=await p.locator('#cinema-counter').boundingBox();
+   assert(box.x>=frame.x+frame.width*.5&&box.x+box.width<=frame.x+frame.width);
+   assert(box.y>=frame.y&&box.y+box.height<=frame.y+frame.height);
+  }
+  await button.evaluate((e,html)=>e.innerHTML=html,label);
  }
  await p.locator('.counter-scene').screenshot({path:`/tmp/slideshow-${id}-${width}.png`});
  assert.deepEqual(errors,[]);assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));

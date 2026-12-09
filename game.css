@@ -645,9 +645,8 @@ body[data-cinema="baogong"] .counter-shade { background:linear-gradient(0deg,#03
   .hero-caption .week-badge { padding:4px 6px; font-size:22px; }
 }
 
-/* Keep the outward view readable above the weekly navigation. */
+/* Keep the outward view free of a full-image shade. */
 .game-page .counter-scene > img[data-scene="outward"] ~ .counter-shade { display:none; }
-.game-page .counter-scene > img[data-scene="outward"] ~ .next-week-area { position:static; padding:10px 16px; }
 
 /* Annual 2026 identity: derive each cinema background from its existing accent. */
 body[data-visual-year="2026"] { background:radial-gradient(ellipse at top,color-mix(in srgb,var(--accent) 38%,#090909) 0%,color-mix(in srgb,var(--accent) 13%,#090909) 48%,#050505 100%); }
@@ -658,6 +657,8 @@ body[data-visual-year="2026"] .panel { background:linear-gradient(140deg,color-m
 /* Stable slideshow frames: transitions never move the game controls. */
 .game-page .counter-scene > #cinema-counter { width:100%; height:auto; max-height:320px; aspect-ratio:2/1; object-fit:contain; object-position:center; background:#100e0b; }
 .game-page .counter-scene .counter-shade { display:none; }
-.game-page .counter-scene .next-week-area { position:static; padding:10px 16px; }
+.game-page .counter-scene .next-week-area { position:absolute; inset:auto 14px 12px auto; width:max-content; max-width:calc(100% - 28px); padding:0; z-index:1; }
+.game-page .counter-scene .next-week-area .gold-button { min-height:44px; padding:10px 18px; background:#17130ee8; box-shadow:0 2px 10px #0005; }
+@media(max-width:760px) { .game-page .counter-scene .next-week-area { right:8px; bottom:8px; max-width:calc(100% - 16px); } .game-page .counter-scene .next-week-area .gold-button { padding:8px 12px; font-size:12px; } }
 .game-page img.scene-dissolve { position:absolute; display:block; margin:0; min-height:0; max-height:none; aspect-ratio:auto; opacity:0; pointer-events:none; object-fit:cover; object-position:center; }
 .game-page .counter-scene > img.scene-dissolve { object-fit:contain; background:#100e0b; }
