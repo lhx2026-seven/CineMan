@@ -1,4 +1,9 @@
 'use strict';
+// Artwork is decorative; keep native image menus and dragging out of the game flow.
+for(const type of ['contextmenu','dragstart'])document.addEventListener(type,event=>{
+  if(event.target instanceof Element&&event.target.closest('img'))event.preventDefault();
+});
+
 const definitions = [
   ['C01', 'baogong', '寶宮戲院', '歷史悠久的大戲院', '曾是影迷心目中的聖地，現在要努力在競爭激烈的院線電影市場生存'],
   ['C02', 'century', '世紀戲院', '碩果僅存的老牌二輪戲院', '小本經營，希望能維持服務影迷的初衷'],
@@ -36,8 +41,8 @@ function prepareGame(id) {
   preparedGames.add(id);
   for (const [href, as] of [
     [`game.html?cinema=${encodeURIComponent(id)}&fresh=1&v=entry-v39&run=${preparedRuns.get(id)}`, 'document'],
-    ['game.css?v=c140d9654bb0', 'style'],
-    ['game-runtime.js?v=d47b3208412d', 'script'],
+    ['game.css?v=05f7dfff475a', 'style'],
+    ['game-runtime.js?v=b22bb68cbbf7', 'script'],
   ]) {
     const link = document.createElement('link');
     link.rel = as === 'document' ? 'prefetch' : 'preload';

@@ -665,3 +665,6 @@ body[data-visual-year="2026"] .panel { background:linear-gradient(140deg,color-m
 
 .game-page .counter-scene .next-week-area .gold-button:disabled { color:#c4b8a3; background:#302d28ed; opacity:1; }
 .game-page .counter-scene .next-week-area .gold-button:not(:disabled):hover { background:#342719f2; color:#fff0cc; }
+
+/* Avoid native image previews without blocking page scroll or parent controls. */
+img { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; pointer-events:none; }

@@ -2384,6 +2384,11 @@ globalThis.CinemaEventDatabase={"version":1,"events":[{"id":"ea001","message":"�
 ;
 // Source: game.js
 'use strict';
+// Artwork is decorative; keep native image menus and dragging out of the game flow.
+for(const type of ['contextmenu','dragstart'])document.addEventListener(type,event=>{
+  if(event.target instanceof Element&&event.target.closest('img'))event.preventDefault();
+});
+
 const cinemas = {
   C01: { slug:'baogong', name:'寶宮戲院', type:'歷史悠久的大戲院', color:'#ff493d', exterior:'baogong-exterior.webp' },
   C02: { releaseType:'second_run', slug:'century', name:'世紀戲院', type:'碩果僅存的老牌二輪戲院', color:'#f57418', exterior:'century-exterior-v2.webp' },
