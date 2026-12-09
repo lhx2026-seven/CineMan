@@ -15,3 +15,12 @@ for(const year of [2023,2024,2025,2026]){
  console.log('PASS',year,'annual independent seed, 50% chance, uniform products, repeatable same-year result');
 }
 assert.equal(draw('legacy'),draw('legacy',2022));assert.throws(()=>draw('invalid',2021));
+
+for(const year of [2023,2026])for(const previous of PRODUCTS){
+ const counts={same:0,new:0,none:0};
+ for(let n=0;n<10000;n++){const seed='retention/'+n,value=CinemaFood.nextYear(seed,year,previous);assert.equal(CinemaFood.nextYear(seed,year,previous),value);if(value===previous)counts.same++;else if(value===null)counts.none++;else{assert(PRODUCTS.includes(value));counts.new++;}}
+ assert(Math.abs(counts.same/10000-.5)<.025);assert(Math.abs(counts.new/10000-.25)<.025);assert(Math.abs(counts.none/10000-.25)<.025);
+}
+for(let n=0;n<100;n++)assert.equal(CinemaFood.nextYear('none/'+n,2023,null),draw('none/'+n,2023));
+assert.throws(()=>CinemaFood.nextYear('bad',2023,'invalid'));
+console.log('PASS previous winners: 50% retention, 25% different product, 25% none; previous non-winners keep 50% draw');

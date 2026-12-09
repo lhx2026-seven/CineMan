@@ -46,8 +46,9 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
       await jump(year,50);await page.locator('#tab-films').click();
       const select=page.locator('.film-option:not([hidden]) .film-select');if(await select.count())await select.first().click();
       await page.locator('#next-week').click();await page.waitForFunction(y=>document.querySelector('.week-badge').textContent===`${y}年度會議`,year);await check(year);
+      const previousFood=(await page.locator('#exclusive-food-name').textContent())||null;
       await page.locator('#next-week').click();await page.waitForFunction(y=>document.querySelector('.week-badge').textContent===`${y} W1`,year+1);await check(year+1);
-      const annualFood=await page.evaluate(({id,year})=>({actual:document.querySelector('#exclusive-food-name').textContent,expected:CinemaFood.draw(`${id}/${new URL(location.href).searchParams.get('run')}`,year)||'',disabled:document.querySelector('[name="exclusiveFoodPrice"]').disabled}),{id,year:year+1});
+      const annualFood=await page.evaluate(({id,year,previousFood})=>({actual:document.querySelector('#exclusive-food-name').textContent,expected:CinemaFood.nextYear(`${id}/${new URL(location.href).searchParams.get('run')}`,year,previousFood)||'',disabled:document.querySelector('[name="exclusiveFoodPrice"]').disabled}),{id,year:year+1,previousFood});
       assert.equal(annualFood.actual,annualFood.expected);assert.equal(annualFood.disabled,annualFood.expected==='');
 
       await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');await reload(year+1);assert.equal(await page.locator('#exclusive-food-name').textContent(),annualFood.actual);

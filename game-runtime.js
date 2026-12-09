@@ -772,7 +772,17 @@ globalThis.CinemaMovieDatabase={"version":1,"movies":[{"id":"MV0001","title":"�
     const random=root.CinemaRules.seededRandom(year===2022?`exclusive-food/v1/${seed}`:`exclusive-food/v2/${seed}/${year}`);
     return random()<0.5 ? PRODUCTS[Math.floor(random()*PRODUCTS.length)] : null;
   }
-  root.CinemaFood={PRODUCTS,draw};
+  function nextYear(seed,year,previous) {
+    if(!Number.isInteger(year)||year<2023)throw Error('獨家餐飲年度錯誤');
+    if(previous===null)return draw(seed,year);
+    if(!PRODUCTS.includes(previous))throw Error('獨家餐飲品項錯誤');
+    const random=root.CinemaRules.seededRandom(`exclusive-food/retention/v1/${seed}/${year}`);
+    if(random()<0.5)return previous;
+    if(random()>=0.5)return null;
+    const alternatives=PRODUCTS.filter(product=>product!==previous);
+    return alternatives[Math.floor(random()*alternatives.length)];
+  }
+  root.CinemaFood={PRODUCTS,draw,nextYear};
 })(globalThis);
 
 ;
@@ -3106,7 +3116,7 @@ function initGame() {
       if(finishing){
         const next=CinemaBoxOffice.completeYear({database:CinemaMovieDatabase,movies,cinemaID:id,allocation:currentAllocation},boxOffice);
         movies=next.movies;gameDate.year=next.year;gameDate.week=next.week;annualMeeting=null;
-        exclusiveFood=CinemaFood.draw(`${id}/${runId}`,gameDate.year);renderExclusiveFood();
+        exclusiveFood=CinemaFood.nextYear(`${id}/${runId}`,gameDate.year,exclusiveFood);renderExclusiveFood();
       }else{
         captureActivation();
         for(const [name,old]of Object.entries(eventBudgetState?.restore||{}))if(old.surcharge)values[name]=String(Number(values[name])-old.surcharge);
