@@ -41,7 +41,7 @@ function prepareGame(id) {
   preparedGames.add(id);
   for (const [href, as] of [
     [`game.html?cinema=${encodeURIComponent(id)}&fresh=1&v=entry-v39&run=${preparedRuns.get(id)}`, 'document'],
-    ['game.css?v=05f7dfff475a', 'style'],
+    ['game.css?v=c1890318c22d', 'style'],
     ['game-runtime.js?v=a3c6b87bccc0', 'script'],
   ]) {
     const link = document.createElement('link');

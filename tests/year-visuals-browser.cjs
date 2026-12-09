@@ -18,6 +18,10 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
       assert.equal(await page.locator('body').getAttribute('data-visual-year'),String(year));
       assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
       assert.equal(await page.locator('.scene-dissolve').count(),2);
+      const theme=await page.evaluate(()=>{const s=getComputedStyle(document.body);return{gold:s.getPropertyValue('--gold').trim(),accent:s.getPropertyValue('--accent').trim(),glow:getComputedStyle(document.querySelector('.logo')).textShadow};});
+      assert.equal(theme.gold,year===2026?theme.accent:'#ffd47c');
+      if(year===2026)assert(!theme.glow.includes('255, 157, 0'));
+
     }
     async function acknowledgeNotices(){
       if(await page.locator('#payment-notice-dialog').isVisible())await page.locator('#payment-notice-ok').click();

@@ -668,3 +668,32 @@ body[data-visual-year="2026"] .panel { background:linear-gradient(140deg,color-m
 
 /* Avoid native image previews without blocking page scroll or parent controls. */
 img { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+
+/* 2026: the cinema identity carries through borders, controls and light. */
+body.game-page[data-visual-year="2026"] {
+  --gold:var(--accent);
+  --line:color-mix(in srgb,var(--accent) 32%,transparent);
+  --theme-light:color-mix(in srgb,var(--accent) 38%,#fff);
+  --theme-edge:color-mix(in srgb,var(--accent) 60%,transparent);
+  --theme-glow:color-mix(in srgb,var(--accent) 25%,transparent);
+}
+body.game-page[data-visual-year="2026"] .logo {
+  color:var(--theme-light);
+  text-shadow:0 0 2px #fff,0 0 6px var(--accent),0 0 12px var(--accent),0 0 25px var(--theme-glow),0 0 45px var(--theme-glow);
+}
+body.game-page[data-visual-year="2026"] .subtitle::before,
+body.game-page[data-visual-year="2026"] .subtitle::after { background:linear-gradient(90deg,transparent,var(--accent),transparent); }
+body.game-page[data-visual-year="2026"] :is(.input-wrap,input[type="number"],.merch-card,.film-option,.old-film,.showtime-control,.pending-tag,.week-badge,.notice-dialog,.film-select,.film-carousel-controls button,.special-film-picker select) { border-color:var(--line); }
+body.game-page[data-visual-year="2026"] :is(.input-wrap:focus-within,.film-option:has(input:checked),.film-orbit .film-option:has(input:checked),.film-select[aria-pressed="true"]) { border-color:var(--accent); }
+body.game-page[data-visual-year="2026"] .film-orbit .film-option:has(input:checked) { box-shadow:0 0 28px var(--theme-glow),0 18px 30px #000a; }
+body.game-page[data-visual-year="2026"] .film-select { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 8%,#0b0a09); }
+body.game-page[data-visual-year="2026"] .film-select[aria-pressed="true"] { background:color-mix(in srgb,var(--accent) 18%,#0b0a09); }
+body.game-page[data-visual-year="2026"] :is(.management-tabs,.report-tabs) button[aria-selected="true"] { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 10%,#110f0c); border-color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+body.game-page[data-visual-year="2026"] .gold-button { border-color:var(--accent); background:linear-gradient(135deg,var(--theme-light),var(--accent)); color:#100e0b; }
+body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button { border-color:var(--accent); color:var(--theme-light); background:color-mix(in srgb,var(--accent) 12%,#100e0bf2); box-shadow:0 0 12px var(--theme-glow); }
+body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button:not(:disabled):hover { color:#fff; background:color-mix(in srgb,var(--accent) 24%,#100e0b); }
+body.game-page[data-visual-year="2026"] .gold-button:disabled { color:#bcb8b2; background:#252525ed; border-color:var(--line); box-shadow:none; }
+body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button:disabled { color:#bcb8b2; background:#252525ed; border-color:var(--line); box-shadow:none; }
+body.game-page[data-visual-year="2026"] .merch-toggle input:checked ~ .toggle-track { background:color-mix(in srgb,var(--accent) 65%,#222); border-color:var(--accent); }
+body.game-page[data-visual-year="2026"] .ledger-table tfoot > tr > * { border-color:var(--theme-edge); }
+body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:var(--line); }
