@@ -697,3 +697,29 @@ body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-but
 body.game-page[data-visual-year="2026"] .merch-toggle input:checked ~ .toggle-track { background:color-mix(in srgb,var(--accent) 65%,#222); border-color:var(--accent); }
 body.game-page[data-visual-year="2026"] .ledger-table tfoot > tr > * { border-color:var(--theme-edge); }
 body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:var(--line); }
+
+/* Final event: the empty video slot can receive approved footage later. */
+.final-screen{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff;background:#0e1015;overflow:auto;overscroll-behavior:contain}
+.final-screen::backdrop{background:#08090c}
+.final-video-slot{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 15%,color-mix(in srgb,var(--accent) 48%,transparent),transparent 65%),linear-gradient(135deg,#090b10,color-mix(in srgb,var(--accent) 24%,#101116));z-index:-1}
+.final-video-slot video{width:100%;height:100%;object-fit:cover;opacity:.42}
+.final-ending{box-sizing:border-box;min-height:100%;max-width:1200px;margin:auto;padding:clamp(36px,8vh,100px) clamp(24px,7vw,100px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.final-eyebrow{font-size:12px;letter-spacing:.25em;color:color-mix(in srgb,var(--accent) 45%,white);margin:0 0 24px}
+.final-cinema{font-size:18px;letter-spacing:.2em;margin:0 0 20px;color:#ffffffb3}
+.final-ending h2{font-size:clamp(30px,5vw,64px);line-height:1.3;letter-spacing:.04em;margin:0 0 40px;font-weight:500}
+.final-response{font-size:clamp(18px,2vw,26px);line-height:2.05;max-width:850px;margin:0 0 50px;color:#ffffffe0;text-wrap:pretty}
+.final-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px}
+.final-screen button,.final-screen a{touch-action:manipulation}
+.final-screen button{min-height:46px;padding:12px 22px;border-radius:30px;border:1px solid color-mix(in srgb,var(--accent) 60%,white);background:color-mix(in srgb,var(--accent) 30%,#101116);color:#fff;font:inherit;cursor:pointer}
+.final-screen button:disabled{opacity:.4;cursor:default}
+.final-screen .gold-button{background:color-mix(in srgb,var(--accent) 65%,#1c202a);border-color:color-mix(in srgb,var(--accent) 50%,white);color:#fff;box-shadow:0 0 26px color-mix(in srgb,var(--accent) 25%,transparent)}
+.final-screen .final-link{color:#ffffffba;background:transparent;border:0;text-decoration:none;padding:12px}
+.final-screen :focus-visible{outline:2px solid #fff;outline-offset:5px}
+.final-report{max-width:1400px;box-sizing:border-box;margin:auto;padding:32px clamp(16px,4vw,64px)}
+.final-report-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.final-report-header h2{font-weight:500;font-size:clamp(23px,3vw,34px);margin:0}.final-report-header .final-eyebrow{margin-bottom:10px}
+.final-slide{border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;overflow:hidden;background:#101116;box-shadow:0 20px 80px #0005}.final-slide canvas{display:block;width:100%;height:auto}
+.final-pager{display:flex;justify-content:center;align-items:center;gap:24px;margin:22px 0}.final-pager span{font-variant-numeric:tabular-nums;color:#ffffffb3}
+.final-report>.final-actions{justify-content:center}.final-report>[role=status]{text-align:center;font-size:14px;color:#ffffffad}
+.final-screen [hidden]{display:none!important}
+@media(max-width:480px){.final-ending{padding:36px 24px}.final-response{margin-bottom:32px}.final-ending h2{margin-bottom:26px}.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}.final-report-header .final-eyebrow{letter-spacing:.13em;font-size:10px}}

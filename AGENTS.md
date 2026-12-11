@@ -13,3 +13,5 @@ After changing data/source/Event.xlsx or data/event-rules.json, run `python3 scr
 After changing data/source/Event_Annual_Meeting_response.xlsx, run `python3 scripts/import-annual-responses.py` and `python3 scripts/import-annual-responses.py --check`, then rebuild the runtime. Validate with `node tests/annual-meeting.cjs` and `tests/annual-meeting-browser.cjs` using CINEMAN_BASE_URL.
 
 For header/footer artwork, edit data/cinema-scenes.json (the scene registry), not data/cinema-scenes.js or docs/cinema-scenes.html. After asset/registry changes, run node scripts/build-cinema-responsive.cjs, node scripts/build-cinema-scenes.cjs, then rebuild the game runtime. Check both asset scripts with --check. See docs/year-visuals.md for the gallery, safe asset cleanup and browser tests.
+
+After changing data/source/Final Response.xlsx, run python3 scripts/import-final-responses.py and its --check, then rebuild the runtime. Final-screen source: final-screen.js; tests: node tests/final-screen.cjs and tests/final-screen-browser.cjs with CINEMAN_BASE_URL. Do not add the rejected lights-out demonstration videos to the game.

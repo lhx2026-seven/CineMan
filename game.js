@@ -147,7 +147,7 @@ function initGame() {
     if(image===counter)image.closest('.counter-scene').setAttribute('aria-label',asset.alt);
   }
   function startSceneSlideshow(image,scenes) {
-    let index=0,timer=null,prefetchTimer=null,prepared=null,busy=false,revision=0;
+    let index=0,timer=null,prefetchTimer=null,prepared=null,busy=false,revision=0,finalStopped=false;
     const layer=document.createElement('img');layer.className='scene-dissolve';layer.alt='';layer.setAttribute('aria-hidden','true');layer.decoding='async';layer.fetchPriority='low';
     image.after(layer);
     const resize=()=>{layer.style.left=image.offsetLeft+'px';layer.style.top=image.offsetTop+'px';layer.style.width=image.offsetWidth+'px';layer.style.height=image.offsetHeight+'px';};
@@ -158,9 +158,9 @@ function initGame() {
       preload.sizes=image.sizes;preload.decoding='async';preload.fetchPriority='low';preload.srcset=asset.srcset;preload.src=asset.src;
       prepared={asset,ready:preload.decode().then(()=>true,()=>false)};return prepared;
     }
-    function prefetch(){clearTimeout(prefetchTimer);prefetchTimer=setTimeout(()=>{prepare();},1000);}
+    function prefetch(){if(finalStopped)return;clearTimeout(prefetchTimer);prefetchTimer=setTimeout(()=>{prepare();},1000);}
     async function rotate() {
-      if(busy)return;
+      if(busy||finalStopped)return;
       busy=true;
       const currentRevision=revision;
       try {
@@ -185,9 +185,10 @@ function initGame() {
       if(image.dataset.asset!==asset.file)setScene(image,asset);
       prefetch();
     });
-    function start(){clearInterval(timer);timer=setInterval(rotate,CinemaScenes.intervalMs);prefetch();}
+    function start(){if(finalStopped)return;clearInterval(timer);timer=setInterval(rotate,CinemaScenes.intervalMs);prefetch();}
     start();
     window.addEventListener('pagehide',()=>{clearInterval(timer);clearTimeout(prefetchTimer);});
+    window.addEventListener('cineman-final',()=>{finalStopped=true;revision++;clearInterval(timer);clearTimeout(prefetchTimer);layer.style.transition='none';layer.style.opacity='0';});
     window.addEventListener('pageshow',event=>{if(event.persisted)start();});
   }
   let sceneSlidesStarted=false,sceneFullHouse=null;
@@ -590,7 +591,7 @@ function initGame() {
     form.inert=restoring||!venueReady||!!annualMeeting;tabList.inert=!venueReady||!!annualMeeting;form.hidden=!!annualMeeting;tabList.hidden=!!annualMeeting;
     document.querySelector('.operations-section').hidden=!!annualMeeting;
     document.querySelector('#next-week').hidden=false;
-    const nextLabel=annualMeeting?.early?'退出':annualMeeting?'開始下一年度':gameDate.week===50?'年度會議':'下一週';
+    const nextLabel=annualMeeting?.early?'退出':annualMeeting?(gameDate.year===2026?'結束營運':'開始下一年度'):gameDate.week===50?'年度會議':'下一週';
     const nextButton=document.querySelector('#next-week');if(nextButton.dataset.label!==nextLabel){nextButton.dataset.label=nextLabel;nextButton.replaceChildren(nextLabel+' ');const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.textContent='→';nextButton.append(arrow);}
     CinemaParameters.updateDerived(form);
     CinemaParameters.syncSliders(form);
@@ -711,6 +712,11 @@ function initGame() {
     ticketConfirmDialog.close();
     advanceWeek(false,true);
   });
+  document.querySelectorAll('#final-screen a[href="index.html"]').forEach(link=>link.addEventListener('click',()=>saveDraft(true)));
+  function showFinalScreen(){
+    const model=CinemaFinal.summary({cinema,states:{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},boxOffice,database:CinemaMovieDatabase,secondRun});
+    CinemaFinal.show(model);
+  }
   async function advanceWeek(fromMeeting=false,ticketConfirmed=false) {
     if(advancing||!venueReady)return;
     if(annualMeeting?.early){location.href='index.html';return;}
@@ -718,6 +724,9 @@ function initGame() {
     const instantEnd=eventState.effects.some(e=>e.kind==='end'&&e.start===currentWeek()&&e.source.endsWith('/'+currentWeek()));
     if(!annualMeeting&&instantEnd){openImmediateMeeting();return;}
     if(annualMeeting&&!fromMeeting)return;
+    if(annualMeeting?.settled&&!annualMeeting.early&&gameDate.year===2026){
+      annualMeeting={...annualMeeting,completed:true};saveDraft();showFinalScreen();return;
+    }
     if(!annualMeeting?.settled&&!isShutdownWeek()&&((movies.current.length||CinemaBoxOffice.carryCandidate(movies,boxOffice))&&!form.querySelector('[name="featuredFilm"]:checked')))return;
     if((gameDate.week===1||newFormatPrices().size>0)&&!annualMeeting&&!ticketConfirmed){
       if(!ticketConfirmDialog.open){document.querySelector('#ticket-confirm-title').textContent=gameDate.week===1?'請確認今年度電影票價':'請確認新特殊廳票價';ticketConfirmDialog.showModal();document.querySelector('#ticket-return').focus();}
@@ -785,6 +794,7 @@ function initGame() {
         finally{clearTimeout(imageTimer);}
       }
       // Errors must never leave the retry control trapped behind the curtains.
+      if(venueReady&&annualMeeting?.completed&&annualMeeting.settled&&!annualMeeting.early&&gameDate.year===2026)showFinalScreen();
       document.body.classList.add('reveal');
       setTimeout(() => document.body.classList.remove('page-entering', 'reveal'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
     }

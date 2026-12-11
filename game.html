@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CineMan｜電影院營業中</title>
-<link rel="stylesheet" href="game.css?v=c1890318c22d">
-<script src="game-runtime.js?v=d227320a5571" defer></script>
+<link rel="stylesheet" href="game.css?v=4e018cf8496e">
+<script src="game-runtime.js?v=9199285ec77f" defer></script>
 </head>
 <body class="game-page page-entering">
 <header class="header">
@@ -176,6 +176,22 @@
   <section class="counter-scene" aria-label="電影院售票櫃台"><img id="cinema-counter" width="1774" height="887" alt="" loading="lazy"><div class="counter-shade"></div><div class="next-week-area"><button type="button" id="next-week" class="gold-button" disabled>下一週 <span aria-hidden="true">→</span></button></div></section>
   <p id="draft-status" class="draft-status" role="status"></p>
 </main>
+<dialog id="final-screen" class="final-screen" aria-labelledby="final-title">
+  <div class="final-video-slot" aria-hidden="true"><video id="final-video-interior" muted playsinline preload="none" hidden></video><video id="final-video-exterior" muted playsinline preload="none" hidden></video></div>
+  <section id="final-ending" class="final-ending">
+    <p class="final-eyebrow">CINEMAN · 2022—2026</p>
+    <p id="final-cinema" class="final-cinema"></p>
+    <h2 id="final-title">最後一場，謝謝有你。</h2>
+    <p id="final-response" class="final-response"></p>
+    <div class="final-actions"><button type="button" id="final-open-report" class="gold-button">翻開五年紀念</button><a href="index.html" class="final-link">返回首頁</a></div>
+  </section>
+  <section id="final-report" class="final-report" aria-labelledby="final-report-title" hidden>
+    <header class="final-report-header"><div><p class="final-eyebrow">THE CINEMA YEARS</p><h2 id="final-report-title" tabindex="-1">五年紀念簡報</h2></div><button type="button" id="final-back" class="final-link">返回結局</button></header>
+    <div id="final-slide" class="final-slide"></div><p id="final-report-data" class="sr-only"></p>
+    <nav class="final-pager" aria-label="紀念簡報頁次"><button type="button" id="final-prev">上一頁</button><span id="final-slide-label" aria-live="polite"></span><button type="button" id="final-next">下一頁</button></nav>
+    <div class="final-actions"><button type="button" id="final-export-page" data-final-export class="gold-button">下載本頁 PNG</button><button type="button" id="final-export-all" data-final-export>下載整份紀念圖</button><a href="index.html" class="final-link">返回首頁</a></div><p id="final-export-status" role="status"></p>
+  </section>
+</dialog>
 <dialog class="notice-dialog" id="ticket-confirm-dialog" aria-labelledby="ticket-confirm-title" aria-describedby="ticket-confirm-description">
   <h2 id="ticket-confirm-title">請確認今年度電影票價</h2>
   <p id="ticket-confirm-description">（確認後今年度即不得再修改）</p>
