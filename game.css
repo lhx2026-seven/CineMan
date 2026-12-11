@@ -723,3 +723,9 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .final-report>.final-actions{justify-content:center}.final-report>[role=status]{text-align:center;font-size:14px;color:#ffffffad}
 .final-screen [hidden]{display:none!important}
 @media(max-width:480px){.final-ending{padding:36px 24px}.final-response{margin-bottom:32px}.final-ending h2{margin-bottom:26px}.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}.final-report-header .final-eyebrow{letter-spacing:.13em;font-size:10px}}
+
+/* The hidden text preserves the original header geometry; only the approved wordmark is visible. */
+.logo a { position:relative;display:inline-block; }
+.brand-sizing { opacity:0; }
+.brand-wordmark { position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:1050/212;overflow:hidden;mix-blend-mode:screen;pointer-events:none;clip-path:polygon(0 0,20% 0,20% 9%,26% 9%,26% 0,100% 0,100% 100%,0 100%); }
+.brand-wordmark img { position:absolute;display:block;width:119.428571%;max-width:none;height:auto;left:-9.52381%;top:-394.811321%; }

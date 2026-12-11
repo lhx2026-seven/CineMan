@@ -1,0 +1,20 @@
+{
+  "source": "assets/brand/cineman-approved.png",
+  "sha256": "36e19bb49d2957a8b94eca04f507ff0bfa6b6e6f61f56b07c4c67f5fc64a16ae",
+  "wordmarkViewport": {
+    "x": 100,
+    "y": 837,
+    "width": 1050,
+    "height": 212,
+    "sourceWidth": 1254,
+    "sourceHeight": 1254
+  },
+  "icons": [
+    16,
+    32,
+    48,
+    180,
+    192,
+    512
+  ]
+}
