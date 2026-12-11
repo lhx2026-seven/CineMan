@@ -727,5 +727,10 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 /* The hidden text preserves the original header geometry; only the approved wordmark is visible. */
 .logo a { position:relative;display:inline-block; }
 .brand-sizing { opacity:0; }
-.brand-wordmark { position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:1050/212;overflow:hidden;mix-blend-mode:screen;pointer-events:none;clip-path:polygon(0 0,20% 0,20% 9%,26% 9%,26% 0,100% 0,100% 100%,0 100%); }
-.brand-wordmark img { position:absolute;display:block;width:119.428571%;max-width:none;height:auto;left:-9.52381%;top:-394.811321%; }
+.brand-wordmark { position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;aspect-ratio:1050/212;overflow:hidden;pointer-events:none;clip-path:polygon(0 0,20% 0,20% 7.5%,26% 7.5%,26% 0,100% 0,100% 100%,0 100%); }
+.brand-wordmark img { position:absolute;display:block;width:119.428571%;max-width:none;height:auto;left:-9.52381%;top:-328.773585%;filter:url(#brand-ink); }
+
+/* Glow uses the approved icon pixels; the sharp foreground keeps its original gold. */
+.brand-filter-defs { position:absolute;overflow:hidden;pointer-events:none; }
+.brand-glow { position:absolute;inset:0;pointer-events:none;filter:blur(.08em);opacity:1; }
+.brand-glow-soft { filter:blur(.24em);opacity:.8; }
