@@ -9,6 +9,8 @@
     "sourceWidth": 1254,
     "sourceHeight": 1254
   },
+  "iconSource": "assets/brand/cineman-icon-approved.png",
+  "iconSha256": "4f07576f6052da8d3fcad2b4f2ef9bd2204968a83a17f9e5c1c5c241a44731bf",
   "icons": [
     16,
     32,
