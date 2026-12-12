@@ -50,7 +50,7 @@ for(const width of[390,1440]){
 }
 // A four-week buff cannot redraw; all receipts retain a validated event version.
 {
- const{p,errors}=await open('ea011');await notices(p);for(let w=2;w<=5;w++)await next(p,w);const s=await save(p);assert.equal(s.eventState.draws.length,1);assert.equal(s.eventState.effects[0].end,5);assert.equal(await p.locator('#weekly-concessions').textContent(),'0');assert(s.foodRevenue.receipts.every(r=>r.ruleVersion===5));assert.deepEqual(errors,[]);console.log('PASS four-week effect lifetime, annual zero-food-cost gate and versioned receipts');await p.close();
+ const{p,errors}=await open('ea011');await notices(p);for(let w=2;w<=5;w++)await next(p,w);const s=await save(p);assert.equal(s.eventState.draws.length,1);assert.equal(s.eventState.effects[0].end,5);assert.equal(await p.locator('#weekly-concessions').textContent(),'0');assert(s.foodRevenue.receipts.every(r=>r.ruleVersion===6));assert.deepEqual(errors,[]);console.log('PASS four-week effect lifetime, annual zero-food-cost gate and versioned receipts');await p.close();
 }
 // Bills must remain ahead of a same-week event, including after refresh.
 {

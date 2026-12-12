@@ -348,7 +348,7 @@
     },
     {
       "id": "eb003",
-      "message": "人力不足，基層爆大量離職潮",
+      "message": "人力長期不足，引發資深員工離職潮",
       "weight": 1,
       "repeatable": true,
       "triggerText": "連四週玩家設定人力預算<((廳數+1)*9000)",
@@ -361,19 +361,24 @@
       "choices": [
         {
           "id": "1",
-          "label": "加強招募",
-          "resultText": "人力預算強制鎖定為(廳數+1)*10000",
+          "label": "招募新人替代",
+          "resultText": "人力預算強制鎖定為(廳數+1)*9000；當週每片上座率*0.5",
           "effects": [
             {
               "kind": "lock",
               "field": "staffing",
-              "value": "hallsPlus1*10000"
+              "value": "hallsPlus1*9000"
+            },
+            {
+              "kind": "attendance",
+              "factor": 0.5,
+              "scope": "all"
             }
           ]
         },
         {
           "id": "2",
-          "label": "加強教育訓練",
+          "label": "加薪留下資深員工",
           "resultText": "人力預算強制鎖定為(廳數+1)*12000",
           "effects": [
             {

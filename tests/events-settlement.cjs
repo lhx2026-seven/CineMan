@@ -23,3 +23,18 @@ console.log('PASS production-cost triggers use actual orders, not an unchecked q
 
 {const values={...context.values};delete values.featuredFilm;delete values.featuredSlots;const receipt=B.settle({...context,values,events:shut});assert.equal(receipt.total,0);assert.equal(receipt.featuredID,null);assert.equal(receipt.extendedFeatured,false);assert.equal(receipt.specialSessionCount,0);assert.throws(()=>B.settle({...context,values}),/請先選擇/);}
 console.log('PASS shutdown settles without featured film/share, records no feature/extension, normal weeks still require selection');
+
+for(const choice of ['1','2']){
+ const event=state('eb003',choice),staffing=E.settings(event,2).locks.staffing,values={...context.values,staffing};
+ assert.equal(staffing,choice==='1'?27000:36000);
+ const ticket=B.settle({...context,values,events:event});
+ if(choice==='1')assert(ticket.films[0].dailyViewers<baseline.films[0].dailyViewers);
+ else assert.equal(ticket.films[0].dailyViewers,baseline.films[0].dailyViewers);
+ assert.equal(ticket.films[1].dailyViewers,baseline.films[1].dailyViewers);
+ const merchandise=M.advance(M.create(),ticket,{posterQuantity:0,figureQuantity:0});
+ const expenses=O.advance(O.create(),ticket,values,merchandise.receipts.at(-1)),receipt=expenses.receipts.at(-1);
+ assert.equal(receipt.inputs.staffing,staffing);assert.equal(receipt.earnedAt,2);assert.equal(receipt.bookedAt,3);
+ assert.equal(receipt.amounts.personnel,Math.round(staffing*1.2+ticket.specialSessionCount*500));
+ assert.deepEqual(O.resolve(expenses,3),expenses);
+}
+console.log('PASS eb003 recruitment/retention: regular attendance tradeoff, special exemption, locked payroll, next-week posting and ledger reload.');

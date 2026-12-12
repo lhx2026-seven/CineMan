@@ -106,3 +106,25 @@ console.log('PASS four festival choices book immediately exactly once and defer 
  assert.deepEqual(E.resolve(s,c.week,db),s);
 }
 console.log('PASS ed003 locks current-week food budget at zero for one week while preserving food-zero settlement');
+
+// eb003: four consecutive under-budget weeks; recruitment trades immediate service for lower payroll.
+for(const halls of [1,4]){
+ const ev=event('eb003'),ctx=context(ev);ctx.allocation.screenCount=halls;
+ const initial=stateFor(ev,ctx),threshold=(halls+1)*9000;
+ for(const frame of initial.frames)frame.values.staffing=String(threshold-1);
+ assert(E.eligible(ev,initial,ctx));
+ const equal=structuredClone(initial);equal.frames.at(-2).values.staffing=String(threshold);assert(!E.eligible(ev,equal,ctx));
+ const short=structuredClone(initial);short.frames=short.frames.slice(-3);assert(!E.eligible(ev,short,ctx));
+ const gap=structuredClone(initial);gap.frames.at(-2).week--;assert(!E.eligible(ev,gap,ctx));
+ const draw=E.begin(initial,ctx,{events:[ev]});
+ for(const choice of ['1','2']){
+  const chosen=E.decide(draw,ctx,draw.draws.at(-1).key,choice);
+  assert.equal(E.settings(chosen,ctx.week).locks.staffing,(halls+1)*(choice==='1'?9000:12000));
+  for(const tier of ['hit','average','bomb'])for(const featured of [false,true])assert.equal(E.attendance(chosen,ctx.week,{id:'MV-test',title:'測試',tier},featured,.8).rate,choice==='1'?.4:.8);
+  assert.equal(E.attendance(chosen,ctx.week,{id:'MV-test',title:'測試',tier:'special'},true,.8).rate,.8);
+  assert.equal(E.attendance(chosen,ctx.week+1,{id:'MV-test',title:'測試',tier:'average'},true,.8).rate,.8);
+  assert.equal(E.settings(chosen,ctx.week+1).locks.staffing,undefined);
+  assert.deepEqual(E.resolve(chosen,ctx.week,db),chosen);
+ }
+}
+console.log('PASS eb003: strict four-week threshold, gaps, 1/4 halls, both payroll choices, same-week 50% attendance, expiry and reload; existing special-film exemption retained.');

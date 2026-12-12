@@ -239,7 +239,12 @@
           {
             "kind": "lock",
             "field": "staffing",
-            "value": "hallsPlus1*10000"
+            "value": "hallsPlus1*9000"
+          },
+          {
+            "kind": "attendance",
+            "factor": 0.5,
+            "scope": "all"
           }
         ],
         "2": [
