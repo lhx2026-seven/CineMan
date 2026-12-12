@@ -234,7 +234,10 @@ function initGame() {
   const films = CinemaFilms.init(form,{showBoxOffice:!secondRun});
   function renderMovieWeek(values={}) {
     const byID=moviesByID;
-    const retained=CinemaBoxOffice.showing(movies).filter(h=>!movies.current.includes(h.id)).map(h=>byID.get(h.id));
+    const previous=boxOffice?.receipts.find(receipt=>receipt.earnedAt===movies.lastWeek-1);
+    const previousGross=new Map((previous?.films||[]).map(film=>[film.id,film.gross]));
+    const retained=CinemaBoxOffice.showing(movies).filter(h=>!movies.current.includes(h.id))
+      .sort((a,b)=>(previousGross.get(b.id)||0)-(previousGross.get(a.id)||0)).map(h=>byID.get(h.id));
     films.setMovies(movies.current.map(id=>byID.get(id)),values,retained,boxOffice?.totalsByMovie||{},byID.get(CinemaBoxOffice.carryCandidate(movies,boxOffice))||null);
   }
   function eventContext(){return{week:currentWeek(),seed:runId,cinemaID:id,property,rent,allocation:currentAllocation,database:CinemaMovieDatabase,movies,minimums:Object.fromEntries(['staffing','maintenance','foodCost','consumables'].map(k=>[k,Number(eventBudgetState?.restore[k]?.min??form.elements[k].min)]))};}
