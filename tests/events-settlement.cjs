@@ -38,3 +38,13 @@ for(const choice of ['1','2']){
  assert.deepEqual(O.resolve(expenses,3),expenses);
 }
 console.log('PASS eb003 recruitment/retention: regular attendance tradeoff, special exemption, locked payroll, next-week posting and ledger reload.');
+
+{
+ const handled=state('eb007','1'),settings=E.settings(handled,2);assert.deepEqual(settings.locks,{});assert.equal(settings.expenses.personnel,20000);
+ const merchandise=M.advance(M.create(),baseline,{posterQuantity:0,figureQuantity:0});
+ const paid=O.advance(O.create(),baseline,context.values,merchandise.receipts.at(-1),[],settings.expenses).receipts.at(-1);
+ assert.equal(paid.amounts.personnel,Math.round(context.values.staffing*1.2+baseline.specialSessionCount*500)+20000);assert.equal(paid.earnedAt,2);assert.equal(paid.bookedAt,3);
+ const ignored=state('eb007','2');assert.equal(E.settings(ignored,2).expenses.personnel,0);
+ const follow=state('eb008'),ticket=B.settle({...context,events:follow});assert(ticket.films[0].dailyViewers<baseline.films[0].dailyViewers);assert.equal(ticket.films[1].dailyViewers,baseline.films[1].dailyViewers);assert.equal(E.settings(follow,2).expenses.personnel,0);
+}
+console.log('PASS eb007 fixed compensation posts next week once; eb008 reduces regular attendance and adds no payroll expense.');

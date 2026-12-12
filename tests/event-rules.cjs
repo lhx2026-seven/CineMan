@@ -67,14 +67,14 @@ console.log('PASS 2022 W1 is event-free, W2 and later-year W1 still draw events'
 }
 // Reviewed additive costs replace only the requested locks; no delayed or repeated charge.
 for(const[id,choice,expected]of[
- ['ea002',null,{other:100000}],['ea003',null,{maintenance:200000}],['ea004',null,{maintenance:200000}],['ea005',null,{other:1000000}],['ea006',null,{other:100000}],['ea007',null,{other:100000}],['ea008',null,{maintenance:50000}],['eb005',null,{maintenance:50000}],['ec002',null,{maintenance:100000,other:20000}],['ec003','1',{personnel:10000}],['ec004','1',{other:10000}],['ec005',null,{other:20000}],['ec006',null,{other:20000}],['ed010','1',{goods:100000}],['ef001','1',{other:100000}]
+ ['ea002',null,{other:100000}],['ea003',null,{maintenance:200000}],['ea004',null,{maintenance:200000}],['ea005',null,{other:1000000}],['ea006',null,{other:100000}],['ea007',null,{other:100000}],['ea008',null,{maintenance:50000}],['eb005',null,{maintenance:50000}],['ec002',null,{maintenance:100000,other:20000}],['ec003','1',{personnel:10000}],['eb007','1',{personnel:20000}],['ec004','1',{other:10000}],['ec005',null,{other:20000}],['ec006',null,{other:20000}],['ed010','1',{goods:100000}],['ef001','1',{other:100000}]
 ]){
  const e=event(id),ctx=context(e);let s=E.begin(stateFor(e,ctx),ctx,{events:[e]});if(choice)s=E.decide(s,ctx,s.draws.at(-1).key,choice);
  const settings=E.settings(s,ctx.week);assert.deepEqual(settings.expenses,{personnel:0,goods:0,maintenance:0,marketing:0,other:0,...expected},id);
  assert.deepEqual(settings.locks,id==='ef001'?{staffing:ctx.minimums.staffing,maintenance:ctx.minimums.maintenance}:{},id);
  assert(Object.values(E.settings(s,ctx.week+1).expenses).every(v=>v===0),id+' costs expire');assert.deepEqual(E.resolve(s,ctx.week,db),s);
 }
-for(const[id,choice]of[['eb002','1'],['eb002','2'],['eb003','1'],['eb003','2'],['eb004',null],['eb007','1'],['eb009',null],['eb010',null],['eb011','1'],['eb012','1'],['ed004',null],['ed005',null],['ef001','2']]){
+for(const[id,choice]of[['eb002','1'],['eb002','2'],['eb003','1'],['eb003','2'],['eb004',null],['eb009',null],['eb010',null],['eb011','1'],['eb012','1'],['ed004',null],['ed005',null],['ef001','2']]){
  const e=event(id),ctx=context(e);let s=E.begin(stateFor(e,ctx),ctx,{events:[e]});if(choice)s=E.decide(s,ctx,s.draws.at(-1).key,choice);assert(Object.keys(E.settings(s,ctx.week).locks).length,id+' still locks');
 }
 console.log('PASS requested event costs are additive for exactly one week; personnel/complaint/quantity/shutdown locks preserved');
@@ -128,3 +128,20 @@ for(const halls of [1,4]){
  }
 }
 console.log('PASS eb003: strict four-week threshold, gaps, 1/4 halls, both payroll choices, same-week 50% attendance, expiry and reload; existing special-film exemption retained.');
+
+for(const halls of [1,4]){
+ const incident=event('eb007'),follow=event('eb008'),ctx=context(incident);ctx.allocation.screenCount=halls;
+ const initial=stateFor(incident,ctx);initial.facts.labor=false;
+ assert(!E.eligible(follow,initial,ctx));
+ const drawn=E.begin(initial,ctx,{events:[incident]});
+ const handled=E.decide(drawn,ctx,drawn.draws.at(-1).key,'1');
+ assert.equal(E.settings(handled,ctx.week).expenses.personnel,20000);assert.deepEqual(E.settings(handled,ctx.week).locks,{});assert.equal(handled.facts.labor,false);assert(!E.eligible(follow,handled,{...ctx,week:ctx.week+1}));
+ assert.equal(E.settings(handled,ctx.week+1).expenses.personnel,0);assert.deepEqual(E.resolve(handled,ctx.week,db),handled);
+ const ignored=E.decide(drawn,ctx,drawn.draws.at(-1).key,'2');assert.equal(ignored.facts.labor,true);assert.equal(E.settings(ignored,ctx.week).expenses.personnel,0);
+ const next={...ctx,week:ctx.week+1};assert(E.eligible(follow,ignored,next));const escalated=E.begin(ignored,next,{events:[follow]});assert.equal(escalated.facts.labor,false);assert.equal(E.settings(escalated,next.week).expenses.personnel,0);assert.deepEqual(E.settings(escalated,next.week).locks,{});
+ for(const tier of ['hit','average','bomb'])for(const featured of [false,true])assert.equal(E.attendance(escalated,next.week,{id:'MV-test',title:'測試',tier},featured,.8).rate,.2);
+ assert.equal(E.attendance(escalated,next.week,{id:'MV-test',title:'測試',tier:'special'},true,.8).rate,.8);
+ assert.equal(E.attendance(escalated,next.week+1,{id:'MV-test',title:'測試',tier:'average'},true,.8).rate,.8);
+ assert(!E.eligible(follow,escalated,{...next,week:next.week+1}));assert.deepEqual(E.resolve(escalated,next.week,db),escalated);
+}
+console.log('PASS eb007/eb008: fixed 20000 compensation without lock, ignored complaint eligibility, quarter attendance, consumed follow-up, one-week expiry and reload.');

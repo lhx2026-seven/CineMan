@@ -306,9 +306,9 @@
       "choices": {
         "1": [
           {
-            "kind": "lock",
-            "field": "staffing",
-            "value": "hallsPlus1*10000"
+            "kind": "expense",
+            "field": "personnel",
+            "value": 20000
           },
           {
             "kind": "fact",
@@ -331,9 +331,9 @@
       },
       "effects": [
         {
-          "kind": "expense",
-          "field": "personnel",
-          "value": 20000
+          "kind": "attendance",
+          "factor": 0.25,
+          "scope": "all"
         },
         {
           "kind": "fact",

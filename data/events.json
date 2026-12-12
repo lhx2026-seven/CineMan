@@ -468,13 +468,13 @@
       "choices": [
         {
           "id": "1",
-          "label": "全力查清事實",
-          "resultText": "人力預算強制鎖定為(廳數+1)*10000",
+          "label": "查清事實並對受害員工撫慰",
+          "resultText": "財報人事支出強制加20,000",
           "effects": [
             {
-              "kind": "lock",
-              "field": "staffing",
-              "value": "hallsPlus1*10000"
+              "kind": "expense",
+              "field": "personnel",
+              "value": 20000
             },
             {
               "kind": "fact",
@@ -500,19 +500,19 @@
     },
     {
       "id": "eb008",
-      "message": "召開勞資協調會議",
+      "message": "霸凌爆料延燒，引發員工離職潮",
       "weight": 1,
       "repeatable": true,
-      "triggerText": "eb007選擇無暇處理",
-      "resultText": "發撫慰金，財報人事支出強制加20,000",
+      "triggerText": "eb007選無暇處理",
+      "resultText": "當週每片上座率*0.25",
       "condition": {
         "fact": "labor"
       },
       "effects": [
         {
-          "kind": "expense",
-          "field": "personnel",
-          "value": 20000
+          "kind": "attendance",
+          "factor": 0.25,
+          "scope": "all"
         },
         {
           "kind": "fact",
