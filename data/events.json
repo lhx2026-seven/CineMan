@@ -2571,9 +2571,16 @@
       "message": "會員招募計劃成功",
       "weight": 0.03,
       "repeatable": false,
-      "triggerText": "anytime",
+      "triggerText": "anytime，世紀戲院除外",
       "resultText": "當週起連12週主打片上座率*1.1",
-      "condition": {},
+      "condition": {
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
+        ]
+      },
       "effects": [
         {
           "kind": "attendance",
@@ -2589,9 +2596,16 @@
       "message": "信用卡優惠合作銀行增加",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "anytime",
+      "triggerText": "anytime，世紀戲院除外",
       "resultText": "該年度上座率*1.1",
-      "condition": {},
+      "condition": {
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
+        ]
+      },
       "effects": [
         {
           "kind": "attendance",

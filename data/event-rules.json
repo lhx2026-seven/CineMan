@@ -1654,7 +1654,14 @@
       ]
     },
     "ec026": {
-      "condition": {},
+      "condition": {
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
+        ]
+      },
       "effects": [
         {
           "kind": "attendance",
@@ -1665,7 +1672,14 @@
       ]
     },
     "ec027": {
-      "condition": {},
+      "condition": {
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
+        ]
+      },
       "effects": [
         {
           "kind": "attendance",

@@ -30,3 +30,6 @@ for(const choice of['1','2']){
  assert(E.eligible(entry('ec017'),restored,{...ctx,week:115}));
 }
 console.log('PASS ec017 both choices and restored saves: 24-week exclusion, exact 25-week re-entry, no year-boundary reset');
+
+for(const id of['ec026','ec027'])for(const cinemaID of['C01','C02','C03','C04','C05'])assert.equal(E.eligible(entry(id),E.create(1),{...ctx,cinemaID}),cinemaID!=='C02');
+console.log('PASS ec026/ec027 exclude Century C02 while all four other cinemas remain eligible');
