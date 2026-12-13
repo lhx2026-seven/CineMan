@@ -591,7 +591,8 @@
           "C01",
           "C03",
           "C04"
-        ]
+        ],
+        "marketingBelow": 20000
       },
       "effects": [
         {

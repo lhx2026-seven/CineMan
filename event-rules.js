@@ -52,9 +52,10 @@
     if(c.normalSeats&&!screens.some(s=>s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=c.normalSeats)||c.format&&!screens.some(s=>s.type==='EXTRA'&&format(s)===c.format))return false;
     if(c.annualLosses){for(let y=year-1;y>=year-c.annualLosses;y--)if(!(state.annualProfits[y]<0))return false;}
     if(c.closedWeeks){let count=0;for(let n=state.frames.length-1;n>=0&&state.frames[n].week===now-1-count&&state.frames[n].shutdown;n--)count++;if(count<c.closedWeeks)return false;}
-    if(['staffBelow','maintenanceBelow','lastSpecial','lastPoster','foodAbove','productionCost','foodRatioAbove','foodRatioBelow','weeklyLosses'].some(k=>c[k]!==undefined)&&!prior)return false;
+    if(['staffBelow','maintenanceBelow','marketingBelow','lastSpecial','lastPoster','foodAbove','productionCost','foodRatioAbove','foodRatioBelow','weeklyLosses'].some(k=>c[k]!==undefined)&&!prior)return false;
     if(c.staffBelow){const count=c.consecutive||1,recent=state.frames.slice(-count);if(recent.length<count||recent.some((f,i)=>f.week!==now-count+i||Number(f.values.staffing)>=(Number(f.halls)+1)*c.staffBelow))return false;}
     if(c.maintenanceBelow&&Number(prior.values.maintenance)>=prior.halls*c.maintenanceBelow||c.lastSpecial&&prior.specialSessions<1||c.lastPoster&&prior.values.posterEnabled!==true||c.foodAbove!==undefined&&Number(prior.values.foodCost)<=c.foodAbove)return false;
+    if(c.marketingBelow!==undefined){const budget=Number(prior.values.marketing);if(prior.values.marketing===undefined||prior.values.marketing===null||prior.values.marketing===''||!numeric(budget)||!(budget<c.marketingBelow))return false;}
     if(c.productionCost&&!(Number(prior.values[c.productionCost+'Quantity'])*Number(prior.values[c.productionCost+'Price'])*(c.productionCost==='poster'?.1:.2)>2000))return false;
     if(c.foodRatioAbove!==undefined&&!(Number(prior.values.foodCost)>prior.averagePrice*prior.viewers*c.foodRatioAbove)||c.foodRatioBelow!==undefined&&!(Number(prior.values.foodCost)<prior.averagePrice*prior.viewers*c.foodRatioBelow))return false;
     if(c.weeklyLosses){const recent=state.frames.slice(-c.weeklyLosses);if(recent.length<c.weeklyLosses||recent.some((f,i)=>f.week!==now-c.weeklyLosses+i||f.profit>=0))return false;}
@@ -165,7 +166,7 @@
   function finish(state,ctx){
     if(state.frames.some(f=>f.week===ctx.week))throw Error('事件週次已結算');
     const next=structuredClone(state),s=settings(state,ctx.week),food=ctx.foodReceipt;
-    const values=Object.fromEntries(['staffing','maintenance','foodCost','posterEnabled','posterQuantity','posterPrice','figureQuantity','figurePrice'].map(k=>[k,ctx.values[k]??(k==='posterEnabled'?false:'0')]));
+    const values=Object.fromEntries(['staffing','maintenance','marketing','foodCost','posterEnabled','posterQuantity','posterPrice','figureQuantity','figurePrice'].map(k=>[k,ctx.values[k]??(k==='posterEnabled'?false:'0')]));
     if(ctx.merchandiseReceipt)for(const kind of ['poster','figure'])values[kind+'Quantity']=String(ctx.merchandiseReceipt.items[kind].produced);
     next.frames.push({week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0});next.frames=next.frames.slice(-12);
     const gross=s.shutdown?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);

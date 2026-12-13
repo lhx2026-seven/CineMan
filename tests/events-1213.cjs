@@ -33,3 +33,17 @@ console.log('PASS ec017 both choices and restored saves: 24-week exclusion, exac
 
 for(const id of['ec026','ec027'])for(const cinemaID of['C01','C02','C03','C04','C05'])assert.equal(E.eligible(entry(id),E.create(1),{...ctx,cinemaID}),cinemaID!=='C02');
 console.log('PASS ec026/ec027 exclude Century C02 while all four other cinemas remain eligible');
+
+{
+ const event=entry('ec008'),state=E.create(1);assert(!E.eligible(event,state,ctx));
+ state.frames=[{week:51,values:{marketing:'19999'}}];assert(E.eligible(event,state,ctx));
+ for(const value of['0','19999','20000','20001',undefined,null,'','invalid','-1']){state.frames[0].values.marketing=value;assert.equal(E.eligible(event,state,ctx),value==='0'||value==='19999');}
+ state.frames[0].values.marketing='10000';for(const cinemaID of['C01','C02','C03','C04','C05'])assert.equal(E.eligible(event,state,{...ctx,cinemaID}),['C01','C03','C04'].includes(cinemaID));
+ state.frames[0].week=52;state.draws=[{id:'ec008',week:51},{id:'ec008',week:52}];assert(!E.eligible(event,state,{...ctx,week:53}));state.draws.pop();assert(E.eligible(event,state,{...ctx,week:53}));
+}
+console.log('PASS ec008 strict preceding-week marketing <20000, equality excluded, no guessed legacy budget, original cinema and annual limits');
+for(const marketing of['19999','20000']){
+ const event=entry('ec008'),state=E.finish(E.create(1),{week:52,halls:1,values:{marketing},foodReceipt:{viewers:0,averagePrice:100},ticketReceipt:{specialSessionCount:0,films:[]},profit:0});
+ const restored=E.resolve(state,53,require('../data/events.json'));assert.equal(restored.frames.at(-1).values.marketing,marketing);assert.equal(E.eligible(event,restored,{...ctx,week:53}),marketing==='19999');
+}
+console.log('PASS settled marketing snapshot survives reload and drives next-week ec008 eligibility');

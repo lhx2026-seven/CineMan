@@ -897,14 +897,15 @@
       "message": "線上訂票系統故障",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "寶宮、布洛威、YLC限定；每年最多兩次",
+      "triggerText": "寶宮、布洛威、YLC限定；每年最多兩次；前週玩家設定行銷預算<20000",
       "resultText": "每片上座率*0.67",
       "condition": {
         "cinemas": [
           "C01",
           "C03",
           "C04"
-        ]
+        ],
+        "marketingBelow": 20000
       },
       "effects": [
         {
