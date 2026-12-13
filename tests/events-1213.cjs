@@ -11,7 +11,7 @@ s=run('ea017');assert(!E.eligible(entry('ea018'),s,{...ctx,week:101}));assert(E.
 s=E.create(1);s.annualProfits[2022]=-900;s.annualFinancials[2022]={income:100,expenses:1000};assert(E.eligible(entry('ef007'),s,ctx));s.annualFinancials[2022].expenses=999;assert(!E.eligible(entry('ef007'),s,ctx));
 console.log('PASS new-event timing, 50-week mutual exclusion, year-end expiry, exact annual expense ratio');
 for(const [id,value]of[['eb015',12000],['eb016',15000]]){
- const s=run(id,'1'),settings=E.settings(s,52);assert.equal(settings.minimums.staffing,2*value);assert.equal(settings.locks.staffing,undefined);assert.equal(E.settings(s,53).minimums.staffing,undefined);
+ const s=run(id,'1'),settings=E.settings(s,52);assert.equal(settings.locks.staffing,2*value);assert.equal(settings.minimums.staffing,undefined);assert.equal(E.settings(s,53).locks.staffing,undefined);
 }
 for(const locationID of['LOC07','LOC08'])assert(!E.eligible(entry('ea020'),E.create(1),{...ctx,property:{locationID}}));
 s=E.create(1);assert(!E.eligible(entry('ec017'),s,ctx));s.draws=[{id:'ec008',week:50,applied:true}];assert(E.eligible(entry('ec017'),s,ctx));
@@ -21,4 +21,4 @@ s.frames=Array.from({length:2},(_,i)=>({week:200+i,values:{},specialSessions:1})
 const O=require('../operating-expenses.js'),factors=E.settings(run('ef008','2',99),99).costFactors;
 const inputs={staffing:10000,foodCost:20000,maintenance:30000,marketing:4000,specialSessions:1,posterQuantity:10,posterPrice:100,figureQuantity:10,figurePrice:200,consumables:500,eventAdjustments:{personnel:20000}};
 const ordinary=O.calculate(inputs),adjusted=O.calculate({...inputs,costFactors:factors});assert.equal(adjusted.personnel,11000+500+20000);assert.equal(adjusted.goods,22000+100+400);assert.equal(adjusted.maintenance,33000);assert.equal(adjusted.marketing,ordinary.marketing);assert.equal(adjusted.other,ordinary.other);assert.deepEqual(E.settings(run('ef008','2',99),101).costFactors,{});
-console.log('PASS editable minimums, location exclusion, prior-event/festival/recent-special conditions, 12 consecutive losses and direct-setting 1.1 cost expiry with untouched event/merchandise/session fees');
+console.log('PASS fixed staffing locks, location exclusion, prior-event/festival/recent-special conditions, 12 consecutive losses and direct-setting 1.1 cost expiry with untouched event/merchandise/session fees');

@@ -2400,14 +2400,14 @@
         {
           "id": "1",
           "label": "介入調整改善",
-          "resultText": "當週餐飲收入*1.1；人力預算最低值為(廳數+1)*12000，仍可向上調整",
+          "resultText": "當週餐飲收入*1.1；人力預算強制鎖定為(廳數+1)*12000",
           "effects": [
             {
               "kind": "foodFactor",
               "factor": 1.1
             },
             {
-              "kind": "minimum",
+              "kind": "lock",
               "field": "staffing",
               "value": "hallsPlus1*12000"
             }
@@ -2440,7 +2440,7 @@
         {
           "id": "1",
           "label": "發布新的獎勵制度",
-          "resultText": "當週所有影片上座率*1.1，餐飲收入*1.5；人力預算最低值為(廳數+1)*15000，仍可向上調整",
+          "resultText": "當週所有影片上座率*1.1，餐飲收入*1.5；人力預算強制鎖定為(廳數+1)*15000",
           "effects": [
             {
               "kind": "attendance",
@@ -2452,7 +2452,7 @@
               "factor": 1.5
             },
             {
-              "kind": "minimum",
+              "kind": "lock",
               "field": "staffing",
               "value": "hallsPlus1*15000"
             }

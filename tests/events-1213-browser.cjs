@@ -16,11 +16,11 @@ for(const [event,width,high]of(process.env.CINEMAN_TEST_END_ONLY?[]:[['eb015',39
  const {p,errors}=await open(event,'C03',()=>true,width),input=p.locator('[name=staffing]');
  const originalMin=Number(await input.getAttribute('min')),halls=Number(await p.locator('#venue-screen-count').textContent()),minimum=(halls+1)*(event==='eb015'?12000:15000);
  if(high)await input.evaluate((e,value)=>{e.value=String(value);e.dispatchEvent(new Event('input',{bubbles:true}));},minimum+50000);
- await notices(p,0);assert(await input.isEnabled());assert.equal(Number(await input.getAttribute('min')),minimum);assert.equal(Number(await input.inputValue()),high?minimum+50000:Math.max(originalMin,minimum));
- const chosen=Math.max(minimum+10000,high?minimum+50000:0);await p.locator('#tab-budget').click();await input.fill(String(chosen));await input.dispatchEvent('input');await save(p);
- await p.reload();await p.locator('#venue-data').waitFor();assert(await input.isEnabled());assert.equal(Number(await input.getAttribute('min')),minimum);assert.equal(Number(await input.inputValue()),chosen);
- await next(p);assert.equal(Number(await input.getAttribute('min')),originalMin);const after=await save(p);assert.equal(after.operatingExpenses.receipts.at(-1).inputs.staffing,chosen);assert.equal(Number(await input.inputValue()),chosen);assert.deepEqual(errors,[]);
- console.log('PASS',event,width,'editable threshold, preserve higher budget, reload, actual payroll and next-week minimum release');await p.close();
+ const originalValue=Number(await input.inputValue());
+ await notices(p,0);assert(await input.isDisabled());assert.equal(Number(await input.inputValue()),minimum);await save(p);
+ await p.reload();await p.locator('#venue-data').waitFor();assert(await input.isDisabled());assert.equal(Number(await input.inputValue()),minimum);
+ await next(p);assert(await input.isEnabled());assert.equal(Number(await input.getAttribute('min')),originalMin);const after=await save(p);assert.equal(after.operatingExpenses.receipts.at(-1).inputs.staffing,minimum);assert.equal(Number(await input.inputValue()),originalValue);assert.deepEqual(errors,[]);
+ console.log('PASS',event,width,'fixed staffing lock, higher/lower prior budget overridden, reload, actual payroll and next-week restoration');await p.close();
 }
 if(!process.env.CINEMAN_TEST_END_ONLY){
  const {p,errors}=await open('ef008','C03',()=>true,390);await notices(p,1);await p.locator('#tab-budget').click();
