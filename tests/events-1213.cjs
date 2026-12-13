@@ -22,3 +22,11 @@ const O=require('../operating-expenses.js'),factors=E.settings(run('ef008','2',9
 const inputs={staffing:10000,foodCost:20000,maintenance:30000,marketing:4000,specialSessions:1,posterQuantity:10,posterPrice:100,figureQuantity:10,figurePrice:200,consumables:500,eventAdjustments:{personnel:20000}};
 const ordinary=O.calculate(inputs),adjusted=O.calculate({...inputs,costFactors:factors});assert.equal(adjusted.personnel,11000+500+20000);assert.equal(adjusted.goods,22000+100+400);assert.equal(adjusted.maintenance,33000);assert.equal(adjusted.marketing,ordinary.marketing);assert.equal(adjusted.other,ordinary.other);assert.deepEqual(E.settings(run('ef008','2',99),101).costFactors,{});
 console.log('PASS fixed staffing locks, location exclusion, prior-event/festival/recent-special conditions, 12 consecutive losses and direct-setting 1.1 cost expiry with untouched event/merchandise/session fees');
+
+for(const choice of['1','2']){
+ const state=run('ec017',choice,90);state.draws.unshift({id:'ec008',key:'ec008/80',week:80,message:'前置訂票事件',choice:null,applied:true,choices:[],effects:[]});
+ const restored=E.resolve(state,91,require('../data/events.json'));
+ for(const week of[91,100,101,114])assert(!E.eligible(entry('ec017'),restored,{...ctx,week}));
+ assert(E.eligible(entry('ec017'),restored,{...ctx,week:115}));
+}
+console.log('PASS ec017 both choices and restored saves: 24-week exclusion, exact 25-week re-entry, no year-boundary reset');

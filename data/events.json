@@ -2482,7 +2482,7 @@
       "message": "因線上訂票系統屢出問題而遭網友發起抵制",
       "weight": 0.1,
       "repeatable": true,
-      "triggerText": "發生過ec008",
+      "triggerText": "發生過ec008；距離上次ec017至少25週",
       "resultText": "depend on option",
       "condition": {
         "priorEvent": "ec008"
@@ -2518,6 +2518,7 @@
           ]
         }
       ],
+      "cooldown": 25,
       "enabled": true
     },
     {
