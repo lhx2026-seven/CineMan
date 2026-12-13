@@ -44,7 +44,7 @@
       if(!Number.isSafeInteger(profit))throw Error('年度走勢金額超出範圍');
       return{week:index+1,profit};
     });
-    return{year,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
+    return{year,income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
   }
   const api={calculate,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
 })(globalThis);

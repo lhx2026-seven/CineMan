@@ -81,10 +81,10 @@ function initGame() {
       managementFee=CinemaManagementFee.sync(checkpoint?.managementFee,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
       operatingExpenses=CinemaOperatingExpenses.resolve(checkpoint?.operatingExpenses,currentWeek());
       utilityBills=CinemaUtilityBills.sync(checkpoint?.utilityBills,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
-      for(let year=2022;year<gameDate.year;year++)if(eventState.annualProfits[year]===undefined){
+      for(let year=2022;year<gameDate.year;year++)if(eventState.annualProfits[year]===undefined||!eventState.annualFinancials?.[year]){
         const first=(year-2022)*50+1,last=first+49;
         const complete=state=>state.receipts.filter(r=>r.earnedAt>=first&&r.earnedAt<=last).length===50;
-        if(complete(boxOffice)&&complete(operatingExpenses))eventState=CinemaEventRules.closeYear(eventState,year,CinemaFinancialTotals.annualTrend(year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState}).points.at(-1).profit);
+        if(complete(boxOffice)&&complete(operatingExpenses)){const trend=CinemaFinancialTotals.annualTrend(year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState});eventState=CinemaEventRules.closeYear(eventState,year,trend.points.at(-1).profit,trend);}
       }
       renderMovieWeek(restoredDraft||{});
       CinemaVenue.render(allocation);
@@ -245,7 +245,7 @@ function initGame() {
     if(!eventBudgetState)return;
     for(const [name,old]of Object.entries(eventBudgetState.restore)){
       const control=form.elements[name];if(!control)continue;
-      const value=old.surcharge?String(Number(control.value)-old.surcharge):old.value;
+      const value=old.surcharge||old.minimum?String(Number(control.value)-(old.surcharge||0)):old.value;
       for(const k of ['min','max','step'])control[k]=old[k];control.value=value;control.disabled=old.disabled;delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',old.disabled);
       if(values)values[name]=control.value;
@@ -254,19 +254,19 @@ function initGame() {
   function applyEventBudgets(){
     form.dataset.eventExpenses='0';
     if(!eventState||!venueReady||annualMeeting)return;
-    const now=currentWeek(),settings=CinemaEventRules.settings(eventState,now),locks=settings.locks;
+    const now=currentWeek(),settings=CinemaEventRules.settings(eventState,now),locks=settings.locks,minimums=settings.minimums;
     if(eventBudgetState&&eventBudgetState.week!==now)restoreEventBudgets();
     eventBudgetState??={week:now,restore:{}};
     const fields={personnel:'staffing',goods:'foodCost',maintenance:'maintenance',marketing:'marketing',other:'consumables'};
     const extras=Object.fromEntries(Object.entries(settings.expenses).map(([key,value])=>[fields[key],value]));
-    for(const name of new Set([...Object.keys(locks),...Object.keys(extras).filter(k=>extras[k]>0)])){
+    for(const name of new Set([...Object.keys(locks),...Object.keys(minimums),...Object.keys(extras).filter(k=>extras[k]>0)])){
       const control=form.elements[name];if(!control)continue;
       const old=eventBudgetState.restore[name]??={value:control.value,min:control.min,max:control.max,step:control.step,disabled:control.disabled};
-      const extra=extras[name]||0,locked=Object.hasOwn(locks,name),baseValue=locked?locks[name]:Number(control.value)-(old.surcharge||0);
-      control.min=String((locked?Math.min(Number(old.min)||0,locks[name]):Number(old.min))+extra);
-      control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):Number(old.max))+extra);
+      const extra=extras[name]||0,locked=Object.hasOwn(locks,name),baseValue=locked?locks[name]:Math.max(Number(control.value)-(old.surcharge||0),minimums[name]??0);
+      control.min=String((locked?Math.min(Number(old.min)||0,locks[name]):Math.max(Number(old.min),minimums[name]??0))+extra);
+      control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):Math.max(Number(old.max),minimums[name]??0))+extra);
       control.step=locked?'1':old.step;control.value=String(baseValue+extra);control.disabled=locked||old.disabled;
-      old.surcharge=extra;
+      old.surcharge=extra;old.minimum=minimums[name]??0;
       if(locked)control.dataset.eventLocked='true';else delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
     }
@@ -383,7 +383,7 @@ function initGame() {
     financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses);
     financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-financialSummary.annual.tax;
     document.querySelector('#annual-income-tax').textContent=(-financialSummary.annual.tax||0).toLocaleString('zh-TW');
-    if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit);
+    if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit,financialSummary.annual);
     document.querySelector('#annual-profit').textContent=financialSummary.annual.afterTaxProfit.toLocaleString('zh-TW');
     document.querySelector('#weekly-profit').textContent=financialSummary.weekly.profit.toLocaleString('zh-TW');
     document.querySelector('#annual-pretax-profit').textContent=financialSummary.annual.profit.toLocaleString('zh-TW');
@@ -506,8 +506,8 @@ function initGame() {
       if(Number.isSafeInteger(checkpoint?.eventNoticeAcknowledged?.week)&&Array.isArray(checkpoint.eventNoticeAcknowledged.ids)&&checkpoint.eventNoticeAcknowledged.ids.every(id=>typeof id==='string'))eventNoticeAcknowledged=structuredClone(checkpoint.eventNoticeAcknowledged);
       renderYearVisuals();
       if(checkpoint?.eventBudgetState?.week===currentWeek())for(const [name,old]of Object.entries(checkpoint.eventBudgetState.restore)){
-        const control=form.elements[name];if(!control||!old.surcharge)continue;
-        control.min=String(Number(old.min)+old.surcharge);control.max=String(Number(old.max)+old.surcharge);control.step=old.step;
+        const control=form.elements[name];if(!control||!old.surcharge&&!old.minimum)continue;
+        control.min=String(Math.max(Number(old.min),old.minimum||0)+(old.surcharge||0));control.max=String(Math.max(Number(old.max),old.minimum||0)+(old.surcharge||0));control.step=old.step;
       }
       if (restoredDraft) {
         for (const control of form.elements) {
@@ -751,7 +751,7 @@ function initGame() {
         const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero):null;
         const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,currentAllocation.totalSeats),{zero:eventSettings.foodZero,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
         const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
-        const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),[],eventSettings.expenses);
+        const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),[],eventSettings.expenses,eventSettings.costFactors);
         eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
         restoreEventBudgets(values);
         operatingExpenses=nextExpenses;merchandise=nextMerchandise;foodRevenue=nextFood;activation=nextActivation;movies=next.movies;boxOffice=next.ledger;gameDate.year=next.year;gameDate.week=next.week;

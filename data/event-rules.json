@@ -1450,6 +1450,389 @@
           "delay": 4
         }
       ]
+    },
+    "ea013": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.7,
+          "scope": "all"
+        },
+        {
+          "kind": "lock",
+          "field": "maintenance",
+          "value": 500000
+        }
+      ]
+    },
+    "ea014": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.9,
+          "scope": "all"
+        },
+        {
+          "kind": "lock",
+          "field": "maintenance",
+          "value": 100000
+        }
+      ]
+    },
+    "ea015": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netFactor",
+          "factor": 0.5
+        },
+        {
+          "kind": "foodFactor",
+          "factor": 0.5
+        }
+      ]
+    },
+    "ea016": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.5,
+          "scope": "all",
+          "duration": 4
+        }
+      ]
+    },
+    "ea017": {
+      "condition": {
+        "eventGap": {
+          "ids": [
+            "ea018"
+          ],
+          "weeks": 50
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 4
+        }
+      ]
+    },
+    "ea018": {
+      "condition": {
+        "eventGap": {
+          "ids": [
+            "ea017"
+          ],
+          "weeks": 50
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 4
+        }
+      ]
+    },
+    "ea019": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 12
+        }
+      ]
+    },
+    "ea020": {
+      "condition": {
+        "excludedLocations": [
+          "LOC07",
+          "LOC08"
+        ]
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.5,
+          "scope": "all",
+          "duration": 4
+        }
+      ]
+    },
+    "eb013": {
+      "condition": {
+        "staffBelow": 9000
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.3,
+          "scope": "all"
+        }
+      ]
+    },
+    "eb014": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netFactor",
+          "factor": 0.9,
+          "duration": 24
+        },
+        {
+          "kind": "foodFactor",
+          "factor": 0.9,
+          "duration": 24
+        }
+      ]
+    },
+    "ec017": {
+      "condition": {
+        "priorEvent": "ec008"
+      },
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "attendance",
+            "factor": 0.9,
+            "scope": "all"
+          },
+          {
+            "kind": "specialFactor",
+            "factor": 0.5
+          }
+        ],
+        "2": [
+          {
+            "kind": "expense",
+            "field": "maintenance",
+            "value": 200000
+          }
+        ]
+      }
+    },
+    "ec018": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "expense",
+          "field": "maintenance",
+          "value": "halls*500000"
+        },
+        {
+          "kind": "shutdown",
+          "delay": 1
+        },
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "delay": 2,
+          "duration": 24
+        }
+      ]
+    },
+    "ee025": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.5,
+          "scope": "featured"
+        }
+      ]
+    },
+    "ec026": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.1,
+          "scope": "featured",
+          "duration": 12
+        }
+      ]
+    },
+    "ec027": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.1,
+          "scope": "all",
+          "untilYearEnd": true
+        }
+      ]
+    },
+    "ec028": {
+      "condition": {},
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "income",
+            "value": 100000
+          },
+          {
+            "kind": "attendance",
+            "factor": 0.9,
+            "scope": "all",
+            "delay": 1
+          }
+        ],
+        "2": []
+      }
+    },
+    "ec029": {
+      "condition": {
+        "years": [
+          2025,
+          2026
+        ],
+        "recentSpecial": 2
+      },
+      "effects": [
+        {
+          "kind": "specialBase",
+          "value": 200
+        }
+      ]
+    },
+    "ec030": {
+      "condition": {
+        "afterChoice": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "choice": "1",
+          "weeks": 2
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "average"
+        }
+      ]
+    },
+    "ef007": {
+      "condition": {
+        "years": [
+          2023,
+          2026
+        ],
+        "weeks": [
+          2,
+          4
+        ],
+        "previousAnnualExpenseRatio": 10
+      },
+      "effects": [
+        {
+          "kind": "end"
+        }
+      ]
+    },
+    "eb015": {
+      "condition": {
+        "staffBelow": 9000
+      },
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "foodFactor",
+            "factor": 1.1
+          },
+          {
+            "kind": "minimum",
+            "field": "staffing",
+            "value": "hallsPlus1*12000"
+          }
+        ],
+        "2": [
+          {
+            "kind": "foodFactor",
+            "factor": 0.1
+          }
+        ]
+      }
+    },
+    "eb016": {
+      "condition": {},
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "attendance",
+            "factor": 1.1,
+            "scope": "all"
+          },
+          {
+            "kind": "foodFactor",
+            "factor": 1.5
+          },
+          {
+            "kind": "minimum",
+            "field": "staffing",
+            "value": "hallsPlus1*15000"
+          }
+        ],
+        "2": [
+          {
+            "kind": "attendance",
+            "factor": 0.7,
+            "scope": "all"
+          },
+          {
+            "kind": "foodFactor",
+            "factor": 0.1
+          }
+        ]
+      }
+    },
+    "ef008": {
+      "condition": {
+        "weeklyLosses": 12
+      },
+      "effects": [],
+      "choices": {
+        "1": [],
+        "2": [
+          {
+            "kind": "costFactor",
+            "field": "personnel",
+            "factor": 1.1,
+            "untilYearEnd": true
+          },
+          {
+            "kind": "costFactor",
+            "field": "goods",
+            "factor": 1.1,
+            "untilYearEnd": true
+          },
+          {
+            "kind": "costFactor",
+            "field": "maintenance",
+            "factor": 1.1,
+            "untilYearEnd": true
+          }
+        ]
+      }
     }
   }
 }

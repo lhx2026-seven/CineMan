@@ -48,3 +48,28 @@ console.log('PASS eb003 recruitment/retention: regular attendance tradeoff, spec
  const follow=state('eb008'),ticket=B.settle({...context,events:follow});assert(ticket.films[0].dailyViewers<baseline.films[0].dailyViewers);assert.equal(ticket.films[1].dailyViewers,baseline.films[1].dailyViewers);assert.equal(E.settings(follow,2).expenses.personnel,0);
 }
 console.log('PASS eb007 fixed compensation posts next week once; eb008 reduces regular attendance and adds no payroll expense.');
+// Theft/management losses apply after film share, leave audience and gross receipts intact.
+{
+ const D=require('../distributor-rules.js');
+ for(const [id,factor]of[['ea015',.5],['eb014',.9]]){
+  const events=state(id),ticket=B.settle({...context,events});assert.equal(ticket.total,baseline.total);assert.equal(ticket.netFactor,factor);
+  const sync=r=>D.sync(null,{database:movies,movies:context.movies,boxOffice:{receipts:[r]},cinemaID:'C03',now:3,year:2022});
+  const plain=sync(baseline),changed=sync(ticket);
+  const expected=plain.receipts.filter(r=>r.type==='gross').reduce((sum,r)=>sum+Math.round(r.net*(1-factor)),0);
+  assert.equal(D.totals(plain,3).weekly-D.totals(changed,3).weekly,expected);
+  assert.deepEqual(D.resolve(changed,'C03',context.movies.seed,3),changed);
+  assert.deepEqual(D.sync(changed,{database:movies,movies:context.movies,boxOffice:{receipts:[ticket]},cinemaID:'C03',now:3,year:2022}),changed);
+  assert.deepEqual(changed.contracts,plain.contracts);assert.equal(ticket.films[0].dailyViewers,baseline.films[0].dailyViewers);
+  const normal=C.advance(C.create(),baseline,context.values,null,'event-effects',2,400).receipts.at(-1);
+  const reduced=C.advance(C.create(),ticket,context.values,null,'event-effects',2,400,{zero:false,factor,add:0}).receipts.at(-1);
+  assert(Math.abs(reduced.gross-normal.gross*factor)<=1);assert.deepEqual(C.resolve({version:1,lastSettledWeek:2,receipts:[reduced]},3).receipts[0],reduced);
+ }
+}
+console.log('PASS ea015/eb014 loss after share, no attendance/gross/guarantee mutation, frozen/idempotent distributor and food postings');
+{
+ const settings=E.settings(state('ef008','2'),2),merchandise=M.advance(M.create(),baseline,{posterQuantity:0,figureQuantity:0});
+ const result=O.advance(O.create(),baseline,context.values,merchandise.receipts.at(-1),[],settings.expenses,settings.costFactors);
+ assert.deepEqual(O.resolve(result,3),result);assert.equal(result.receipts.at(-1).amounts.personnel,110000+baseline.specialSessionCount*500);
+ assert.equal(result.receipts.at(-1).amounts.goods,110000);assert.equal(result.receipts.at(-1).amounts.maintenance,11000);
+}
+console.log('PASS ef008 direct-setting actual cost receipts and immutable reload');

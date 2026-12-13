@@ -2170,6 +2170,593 @@
         }
       ],
       "enabled": true
+    },
+    {
+      "id": "ea013",
+      "message": "銀幕遭觀眾破壞",
+      "weight": 0.005,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "當週每片上座率*0.7；硬體維護強制鎖定為500,000",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.7,
+          "scope": "all"
+        },
+        {
+          "kind": "lock",
+          "field": "maintenance",
+          "value": 500000
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea014",
+      "message": "座椅遭觀眾破壞",
+      "weight": 0.005,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "當週每片上座率*0.9；硬體維護強制鎖定為100,000",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.9,
+          "scope": "all"
+        },
+        {
+          "kind": "lock",
+          "field": "maintenance",
+          "value": 100000
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea015",
+      "message": "櫃檯現金遭竊",
+      "weight": 0.005,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "當週拆賬後票房+餐飲收入，剩50%",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netFactor",
+          "factor": 0.5
+        },
+        {
+          "kind": "foodFactor",
+          "factor": 0.5
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea016",
+      "message": "廁所出現偷拍之狼，登上社會新聞版面",
+      "weight": 0.005,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "當週起連四週每片上座率*0.5",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.5,
+          "scope": "all",
+          "duration": 4
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea017",
+      "message": "獲網路票選最受觀眾歡迎電影院獎",
+      "weight": 0.005,
+      "repeatable": false,
+      "triggerText": "anytime；需和ea018相隔至少一年",
+      "resultText": "當週起連四週每片上座率*1.2",
+      "condition": {
+        "eventGap": {
+          "ids": [
+            "ea018"
+          ],
+          "weeks": 50
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 4
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea018",
+      "message": "獲公會認證年度電影院經營楷模",
+      "weight": 0.005,
+      "repeatable": false,
+      "triggerText": "anytime；需和ea017相隔至少一年",
+      "resultText": "當週起連四週每片上座率*1.2",
+      "condition": {
+        "eventGap": {
+          "ids": [
+            "ea017"
+          ],
+          "weeks": 50
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 4
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea019",
+      "message": "同區另一家電影院無預警倒閉",
+      "weight": 0.005,
+      "repeatable": false,
+      "triggerText": "anytime",
+      "resultText": "當週起連12週每片上座率*1.2",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "duration": 12
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea020",
+      "message": "附近有新捷運站通車",
+      "weight": 0.01,
+      "repeatable": false,
+      "triggerText": "anytime，但location在中型城市、小城鎮除外",
+      "resultText": "當週起連四週每片上座率*1.5",
+      "condition": {
+        "excludedLocations": [
+          "LOC07",
+          "LOC08"
+        ]
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.5,
+          "scope": "all",
+          "duration": 4
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "eb013",
+      "message": "教育訓練失能，造成環境清潔髒亂",
+      "weight": 0.05,
+      "repeatable": true,
+      "triggerText": "玩家設定人力預算<((廳數+1)*9000)",
+      "resultText": "當週所有影片上座率*0.3",
+      "condition": {
+        "staffBelow": 9000
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 0.3,
+          "scope": "all"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "eb014",
+      "message": "股東安排親戚進入管理層",
+      "weight": 0.03,
+      "repeatable": false,
+      "triggerText": "anytime",
+      "resultText": "當週起連24週，拆賬後票房+餐飲收入，剩90%",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netFactor",
+          "factor": 0.9,
+          "duration": 24
+        },
+        {
+          "kind": "foodFactor",
+          "factor": 0.9,
+          "duration": 24
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "eb015",
+      "message": "長期排班失衡，引發基層人力不滿",
+      "weight": 0.05,
+      "repeatable": true,
+      "triggerText": "玩家設定人力預算<((廳數+1)*9000)",
+      "resultText": "depend on option",
+      "condition": {
+        "staffBelow": 9000
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "介入調整改善",
+          "resultText": "當週餐飲收入*1.1；人力預算最低值為(廳數+1)*12000，仍可向上調整",
+          "effects": [
+            {
+              "kind": "foodFactor",
+              "factor": 1.1
+            },
+            {
+              "kind": "minimum",
+              "field": "staffing",
+              "value": "hallsPlus1*12000"
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "無暇處理",
+          "resultText": "當週餐飲收入*0.1",
+          "effects": [
+            {
+              "kind": "foodFactor",
+              "factor": 0.1
+            }
+          ]
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "eb016",
+      "message": "網路流傳待遇不佳、福利差",
+      "weight": 0.005,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "depend on option",
+      "condition": {},
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "發布新的獎勵制度",
+          "resultText": "當週所有影片上座率*1.1，餐飲收入*1.5；人力預算最低值為(廳數+1)*15000，仍可向上調整",
+          "effects": [
+            {
+              "kind": "attendance",
+              "factor": 1.1,
+              "scope": "all"
+            },
+            {
+              "kind": "foodFactor",
+              "factor": 1.5
+            },
+            {
+              "kind": "minimum",
+              "field": "staffing",
+              "value": "hallsPlus1*15000"
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "不做回應",
+          "resultText": "當週所有影片上座率*0.7，餐飲收入*0.1",
+          "effects": [
+            {
+              "kind": "attendance",
+              "factor": 0.7,
+              "scope": "all"
+            },
+            {
+              "kind": "foodFactor",
+              "factor": 0.1
+            }
+          ]
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec017",
+      "message": "因線上訂票系統屢出問題而遭網友發起抵制",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "發生過ec008",
+      "resultText": "depend on option",
+      "condition": {
+        "priorEvent": "ec008"
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "無動於衷",
+          "resultText": "每片上座率*0.9、特別場上座率*0.5",
+          "effects": [
+            {
+              "kind": "attendance",
+              "factor": 0.9,
+              "scope": "all"
+            },
+            {
+              "kind": "specialFactor",
+              "factor": 0.5
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "系統升級",
+          "resultText": "硬體維護強制+200,000",
+          "effects": [
+            {
+              "kind": "expense",
+              "field": "maintenance",
+              "value": 200000
+            }
+          ]
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec018",
+      "message": "股東決議全數影廳更換放映系統",
+      "weight": 0.005,
+      "repeatable": false,
+      "triggerText": "anytime",
+      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來一週停業全部收入歸0，再接下來24週全部上座率*1.2",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "expense",
+          "field": "maintenance",
+          "value": "halls*500000"
+        },
+        {
+          "kind": "shutdown",
+          "delay": 1
+        },
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "all",
+          "delay": 2,
+          "duration": 24
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ee025",
+      "message": "包場業務經營得宜",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "當週主打片上座率*1.5",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.5,
+          "scope": "featured"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec026",
+      "message": "會員招募計劃成功",
+      "weight": 0.03,
+      "repeatable": false,
+      "triggerText": "anytime",
+      "resultText": "當週起連12週主打片上座率*1.1",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.1,
+          "scope": "featured",
+          "duration": 12
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec027",
+      "message": "信用卡優惠合作銀行增加",
+      "weight": 0.05,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "該年度上座率*1.1",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.1,
+          "scope": "all",
+          "untilYearEnd": true
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec028",
+      "message": "劇組租借為拍攝場地",
+      "weight": 0.01,
+      "repeatable": true,
+      "triggerText": "anytime",
+      "resultText": "depend on option",
+      "condition": {},
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "同意租借",
+          "resultText": "獲得其它收入$100,000；接下來一週每片上座率*0.9",
+          "effects": [
+            {
+              "kind": "income",
+              "value": 100000
+            },
+            {
+              "kind": "attendance",
+              "factor": 0.9,
+              "scope": "all",
+              "delay": 1
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "挽拒",
+          "resultText": "unchanged",
+          "effects": []
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec029",
+      "message": "特別場觀眾評價好，敲碗加碼",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "2025-2026年，且兩過內舉辦過特別場",
+      "resultText": "當週特別場出售人數基數變200人",
+      "condition": {
+        "years": [
+          2025,
+          2026
+        ],
+        "recentSpecial": 2
+      },
+      "effects": [
+        {
+          "kind": "specialBase",
+          "value": 200
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec030",
+      "message": "影展期間場地獲觀眾好評，回訪觀眾增加",
+      "weight": 0.2,
+      "repeatable": false,
+      "triggerText": "在ee001-ee004選擇OK的兩週後",
+      "resultText": "average片的上座率*1.2",
+      "condition": {
+        "afterChoice": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "choice": "1",
+          "weeks": 2
+        }
+      },
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.2,
+          "scope": "average"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ef007",
+      "message": "接到電話通知解散經營團隊",
+      "weight": 0.33,
+      "repeatable": false,
+      "triggerText": "該年年終年度損益為負，支出為收入的10倍以上，隔年W2~W4間",
+      "resultText": "跳至年度會議結算成績；按鍵「下一年度」變成「退出」",
+      "condition": {
+        "years": [
+          2023,
+          2026
+        ],
+        "weeks": [
+          2,
+          4
+        ],
+        "previousAnnualExpenseRatio": 10
+      },
+      "effects": [
+        {
+          "kind": "end"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ef008",
+      "message": "現金流嚴重不足",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "連十二週營業利益為負值",
+      "resultText": "depend on option",
+      "condition": {
+        "weeklyLosses": 12
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "繼續硬撐",
+          "resultText": "unchanged",
+          "effects": []
+        },
+        {
+          "id": "2",
+          "label": "提案請求股東增資",
+          "resultText": "該年度人力、餐飲、硬體設定後，實際支出會變設定值的1.1倍",
+          "effects": [
+            {
+              "kind": "costFactor",
+              "field": "personnel",
+              "factor": 1.1,
+              "untilYearEnd": true
+            },
+            {
+              "kind": "costFactor",
+              "field": "goods",
+              "factor": 1.1,
+              "untilYearEnd": true
+            },
+            {
+              "kind": "costFactor",
+              "field": "maintenance",
+              "factor": 1.1,
+              "untilYearEnd": true
+            }
+          ]
+        }
+      ],
+      "enabled": true
     }
   ]
 }

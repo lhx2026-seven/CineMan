@@ -37,6 +37,7 @@
         const deduction=-money(f.gross*Math.abs(c.share))||0;
         append('gross',f.id,r.bookedAt,r.accountingYear??yearOf(r.bookedAt),f.gross,deduction);
         c.paidShare+=deduction;
+        if(r.netFactor!==undefined&&r.netFactor!==1){if(!Number.isFinite(r.netFactor)||r.netFactor<0||r.netFactor>1)throw Error('事件票房倍率錯誤');const loss=money(Math.max(0,f.gross+deduction)*(1-r.netFactor));if(loss)append('eventLoss',f.id,r.bookedAt,r.accountingYear??yearOf(r.bookedAt),0,-loss);}
       }
       state.lastGrossWeek=r.earnedAt;
     }
@@ -65,7 +66,7 @@
     const seen=new Set(),shares={};
     for(const r of saved.receipts){
       const key=`${r.type}/${r.filmID}/${r.at}`;
-      if(seen.has(key)||!['gross','rental','guarantee'].includes(r.type)||!saved.contracts[r.filmID]||!Number.isInteger(r.at)||r.at<1||r.at>now||!Number.isInteger(r.accountingYear)||![yearOf(r.at),yearOf(r.at)-1].includes(r.accountingYear)||!Number.isSafeInteger(r.gross)||r.gross<0||!Number.isSafeInteger(r.deduction)||r.deduction>0||r.net!==r.gross+r.deduction)throw Error('拆帳收據錯誤');
+      if(seen.has(key)||!['gross','rental','guarantee','eventLoss'].includes(r.type)||!saved.contracts[r.filmID]||!Number.isInteger(r.at)||r.at<1||r.at>now||!Number.isInteger(r.accountingYear)||![yearOf(r.at),yearOf(r.at)-1].includes(r.accountingYear)||!Number.isSafeInteger(r.gross)||r.gross<0||!Number.isSafeInteger(r.deduction)||r.deduction>0||r.net!==r.gross+r.deduction)throw Error('拆帳收據錯誤');
       seen.add(key);if(r.type==='gross')shares[r.filmID]=(shares[r.filmID]||0)+r.deduction;
     }
     for(const [id,c]of Object.entries(saved.contracts))if(c.id!==id||!['hit','bomb','average','special'].includes(c.tier)||!Number.isFinite(c.share)||c.share>0||c.share< -1||!Number.isSafeInteger(c.guarantee)||c.guarantee>0||!Number.isSafeInteger(c.rental)||c.rental>0||!Number.isInteger(c.releasedAt)||c.releasedAt<1||c.releasedAt>now||typeof c.rentalPaid!=='boolean'||c.closedAt!==null&&(!Number.isInteger(c.closedAt)||c.closedAt<c.releasedAt||c.closedAt>now)||c.paidShare!==(shares[id]||0))throw Error('片商合約存檔錯誤');
