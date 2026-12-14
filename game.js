@@ -51,7 +51,7 @@ function initGame() {
   let property = null, activation = null;
   let movies = null;
   let boxOffice=null,distributor=null,rent=null,propertyTax=null,managementFee=null,operatingExpenses=null,utilityBills=null,foodRevenue=null,merchandise=null,advancing=false,annualMeeting=null;
-  let eventState=null,eventBudgetState=null,baseAllocation=null,vatState=null;
+  let eventState=null,eventBudgetState=null,baseAllocation=null,vatState=null,hallManagement=CinemaHalls.create();
   let checkpoint = null, currentAllocation = null, restoring = true, bootFailed = false, storeAvailable = true;
   let saveQueue = Promise.resolve(false), saveRevision = 0,financialSummary=null,paymentNoticeAcknowledgedWeek=0,eventNoticeAcknowledged={week:0,ids:[]};
   const gameDate = {year:2022,week:1};
@@ -68,8 +68,8 @@ function initGame() {
     message.hidden = true;
     try {
       baseAllocation = await CinemaVenue.assign(id, runId, checkpoint?.allocation, property.locationID);
-      const allocation = CinemaEventRules.project(baseAllocation,eventState,currentWeek());
-      movies=CinemaMovieRules.resolve(CinemaMovieDatabase,runId,Math.max(1,allocation.screenCount),gameDate.year,gameDate.week,checkpoint?.movies);
+      const allocation = projectedVenue();
+      movies=CinemaMovieRules.resolve(CinemaMovieDatabase,runId,Math.max(1,CinemaHalls.operating(allocation).screenCount),gameDate.year,gameDate.week,checkpoint?.movies);
       movies=CinemaBoxOffice.hydrate(CinemaMovieDatabase,CinemaEventRules.reissue(movies,eventState,currentWeek()));
       boxOffice=CinemaBoxOffice.resolveLedger(checkpoint?.boxOffice,currentWeek());
       foodRevenue=CinemaConcessions.resolve(checkpoint?.foodRevenue,currentWeek());
@@ -89,7 +89,7 @@ function initGame() {
       renderMovieWeek(restoredDraft||{});
       CinemaVenue.render(allocation);
       renderSpecialPricing(allocation);
-      venueScreenCount = Math.max(1,allocation.screenCount);
+      venueScreenCount = Math.max(1,CinemaHalls.operating(allocation).screenCount);
       const share = document.querySelector('#featured-share');
       const capacity = CinemaFilms.screeningCapacity(venueScreenCount,id);
       let slots = capacity - 1;
@@ -272,10 +272,11 @@ function initGame() {
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
     }
   }
+  function projectedVenue(week=currentWeek()){return CinemaHalls.project(CinemaEventRules.project(baseAllocation,eventState,week),hallManagement,week);}
   function projectEventVenue(){
-    const before=currentAllocation,projected=CinemaEventRules.project(baseAllocation,eventState,currentWeek());
+    const before=currentAllocation,projected=projectedVenue();
     if(JSON.stringify(projected)!==JSON.stringify(before)){
-      const values=formValues();currentAllocation=projected;venueScreenCount=Math.max(1,projected.screenCount);CinemaVenue.render(projected);
+      const values=formValues();currentAllocation=projected;venueScreenCount=Math.max(1,CinemaHalls.operating(projected).screenCount);CinemaVenue.render(projected);
       const draft=restoredDraft;restoredDraft=values;renderSpecialPricing(projected);restoredDraft=draft;
       form.elements.featuredSlots.max=String(CinemaFilms.screeningCapacity(venueScreenCount,id));
     }
@@ -529,6 +530,7 @@ function initGame() {
       }
       annualMeeting=CinemaMeeting.resolve(checkpoint?.annualMeeting,gameDate.year,gameDate.week,runId);
       eventState=CinemaEventRules.resolve(checkpoint?.eventState,currentWeek(),CinemaEventDatabase);
+      hallManagement=CinemaHalls.resolve(checkpoint?.hallManagement,currentWeek());
       eventBudgetState=checkpoint?.eventBudgetState?structuredClone(checkpoint.eventBudgetState):null;
       if(property.hasSpace){const now=currentWeek();activation=CinemaActivation.resolve(checkpoint?.activation,property.activationType,Number(form.elements.activationRate.value),now);form.elements.activationRate.value=String(activation.rate);}
       setBudgetLocks(checkpoint?.budgetLocks || {});
@@ -617,6 +619,7 @@ function initGame() {
       form.elements[`${item}Enabled`].setAttribute('aria-expanded', String(enabled));
     }
     const shutdown=isShutdownWeek();updateFilmSelectionLock(shutdown);
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=advancing||!venueReady||!!annualMeeting||pendingWeeklyEvent()||!!screen?.pendingAlteration||!!screen?.underConstructionUntil;}
     const featured = form.querySelector('input[name="featuredFilm"]:checked');
     document.querySelector('#next-week').disabled = advancing || !venueReady || (!annualMeeting&&pendingWeeklyEvent()) || (!annualMeeting&&!shutdown&&(movies?.current.length>0||CinemaBoxOffice.carryCandidate(movies,boxOffice))&&!featured);
     updateFeaturedShare(featured,shutdown);
@@ -650,7 +653,7 @@ function initGame() {
     const values=formValues();
     const budgetLocks=Object.fromEntries(['maintenance','consumables'].map(name=>[name,form.elements[name].dataset.eventLocked ? (checkpoint?.budgetLocks?.[name]||false) : form.elements[name].disabled ? document.querySelector(`#${name}-lock`).title || true : false]));
     const snapshot={cinemaID:id,cinemaName:cinema.name,runId,year:gameDate.year,week:gameDate.week,
-      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,exclusiveFood,property,eventState,eventBudgetState,vat:vatState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
+      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,hallManagement,exclusiveFood,property,eventState,eventBudgetState,vat:vatState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
       tabID:tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       reportTabID:reportTabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       detailsOpen:document.querySelector('#venue-details-title').getAttribute('aria-expanded')==='true'};
@@ -699,6 +702,25 @@ function initGame() {
     // checkpoint if this page's in-flight IndexedDB transaction is interrupted.
     saveDraft(true);
   });
+  const hallDialog=document.querySelector('#hall-alter-dialog'),hallForm=document.querySelector('#hall-alter-form'),hallInput=document.querySelector('#hall-rename-input');
+  let hallRequest=null;
+  document.querySelector('#venue-screens').addEventListener('click',event=>{
+    const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent())return;
+    const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
+    const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen),cost=CinemaHalls.COSTS[kind].toLocaleString('zh-TW');
+    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?`將${name}改為`:`${{close:'關閉',demolish:'拆除',reopen:'重新開放'}[kind]}${name}`;
+    document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
+    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付 ${cost} 元，列入下週雜支。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付 ${cost} 元。下週永久移除此廳，租金不變。費用列入下週雜支。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`}[kind];
+    document.querySelector('#hall-alter-error').textContent='';hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
+  });
+  document.querySelector('#hall-alter-cancel').addEventListener('click',()=>hallDialog.close());
+  hallForm.addEventListener('submit',event=>{
+    event.preventDefault();if(!hallRequest||advancing||annualMeeting||pendingWeeklyEvent())return;
+    try{
+      const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value);
+      hallManagement=next;projectEventVenue();updateControls();hallRequest=null;hallDialog.close();saveDraft();
+    }catch(error){document.querySelector('#hall-alter-error').textContent=error.message;}
+  });
   document.querySelector('#next-week').addEventListener('click',()=>advanceWeek(!!annualMeeting));
   const ticketConfirmDialog=document.querySelector('#ticket-confirm-dialog');
   const paymentNoticeDialog=document.querySelector('#payment-notice-dialog');
@@ -745,19 +767,20 @@ function initGame() {
     try {
       const values=formValues(),finishing=annualMeeting?.settled===true,earlyClosing=!finishing&&CinemaEventRules.ending(eventState,currentWeek()),closing=(gameDate.week===50||earlyClosing)&&!finishing;
       if(finishing){
-        const next=CinemaBoxOffice.completeYear({database:CinemaMovieDatabase,movies,cinemaID:id,allocation:currentAllocation},boxOffice);
+        const next=CinemaBoxOffice.completeYear({database:CinemaMovieDatabase,movies,cinemaID:id,allocation:CinemaHalls.operating(currentAllocation)},boxOffice);
         movies=next.movies;gameDate.year=next.year;gameDate.week=next.week;annualMeeting=null;
         exclusiveFood=CinemaFood.nextYear(`${id}/${runId}`,gameDate.year,exclusiveFood);renderExclusiveFood();
       }else{
         captureActivation();
         for(const [name,old]of Object.entries(eventBudgetState?.restore||{}))if(old.surcharge)values[name]=String(Number(values[name])-old.surcharge);
         const sourceWeek=currentWeek(),eventSettings=CinemaEventRules.settings(eventState,sourceWeek),sourceProfit=financialSummary.weekly.profit;
-        const settlementAllocation=currentAllocation.screenCount?currentAllocation:{...baseAllocation,screenCount:1,totalSeats:1,screens:[{type:'A',name:'停止營業',size:1,underConstructionUntil:999999}],counts:{A:1,B:0,C:0,EXTRA:0}};
+        const activeAllocation=CinemaHalls.operating(currentAllocation);
+        const settlementAllocation=activeAllocation.screenCount?activeAllocation:{...baseAllocation,screenCount:1,totalSeats:1,screens:[{type:'A',name:'停止營業',size:1,underConstructionUntil:999999}],counts:{A:1,B:0,C:0,EXTRA:0}};
         const next=CinemaBoxOffice.advance({database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
         const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero):null;
-        const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,currentAllocation.totalSeats),{zero:eventSettings.foodZero,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
+        const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
         const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
-        const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),[],eventSettings.expenses,eventSettings.costFactors);
+        const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),CinemaHalls.expenses(hallManagement,sourceWeek),eventSettings.expenses,eventSettings.costFactors);
         eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
         restoreEventBudgets(values);
         operatingExpenses=nextExpenses;merchandise=nextMerchandise;foodRevenue=nextFood;activation=nextActivation;movies=next.movies;boxOffice=next.ledger;gameDate.year=next.year;gameDate.week=next.week;
@@ -777,7 +800,7 @@ function initGame() {
       prepareEvents();updateControls();renderFinance();
       renderBulletin();
       if(annualMeeting?.settled){activateReport(reportTabs.find(tab=>tab.id==='tab-annual'));document.querySelector('#annual-meeting-section').scrollIntoView({block:'start',behavior:'smooth'});}
-      checkpoint={...checkpoint,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,activation,annualMeeting,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,eventState,eventBudgetState,values,year:gameDate.year,week:gameDate.week};
+      checkpoint={...checkpoint,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,activation,annualMeeting,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,hallManagement,eventState,eventBudgetState,values,year:gameDate.year,week:gameDate.week};
       saveDraft();
     }catch(error){document.querySelector('#dialog-save-status').textContent=error.message;document.querySelector('#week-dialog').showModal();console.error('Weekly settlement failed:',error);}
     finally{advancing=false;updateControls();}

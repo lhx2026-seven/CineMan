@@ -30,11 +30,20 @@
     document.querySelector('#venue-extra-names').textContent = extras.size ? `含 ${allocation.counts.EXTRA} 個特殊廳：${Array.from(extras, ([name,n]) => `${name}廳 × ${n}`).join('、')}` : '無特殊廳';
     document.querySelector('#venue-details-title').textContent = '影廳明細';
     const rows = allocation.screens.map((screen,index) => {
-      const tr = document.createElement('tr');
-      const label = screen.underConstructionUntil ? `${index+1}廳（改裝中）` : screen.type === 'EXTRA' ? `${index+1}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${index+1}廳`;
-      for (const value of [label, screen.size.toLocaleString('zh-TW')]) {
+      const tr = document.createElement('tr'),number=(screen.eventScreenID??index)+1;
+      const label = screen.underConstructionUntil ? `${number}廳（改裝中）` : screen.type === 'EXTRA' ? `${number}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${number}廳`;
+      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
+      const title=screen.displayName?`${screen.displayName}${screen.type==='EXTRA'?`（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）`:''}`:label;
+      tr.dataset.screenId=String(screen.eventScreenID??index);
+      for (const value of [title+status, screen.size.toLocaleString('zh-TW')]) {
         const cell = document.createElement('td'); cell.textContent = value; tr.append(cell);
       }
+      const actions=document.createElement('td');actions.className='hall-actions';
+      const wrap=document.createElement('div');wrap.className='hall-action-buttons';wrap.hidden=document.querySelector('#hall-alter-toggle').getAttribute('aria-expanded')!=='true';
+      for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除']]){
+        const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil;wrap.append(button);
+      }
+      actions.append(wrap);tr.insertBefore(actions,tr.lastElementChild);
       return tr;
     });
     document.querySelector('#venue-screens').replaceChildren(...rows);
@@ -47,6 +56,10 @@
     const expanded = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(expanded));
     document.querySelector('#venue-details-panel').hidden = !expanded;
+  });
+  document.querySelector('#hall-alter-toggle').addEventListener('click',event=>{
+    const button=event.currentTarget,expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));
+    document.querySelectorAll('.hall-action-buttons').forEach(wrap=>wrap.hidden=!expanded);
   });
   root.CinemaVenue = {assign, render};
 })(globalThis);

@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CineMan｜電影院營業中</title>
-<link rel="stylesheet" href="game.css?v=cd83d5cae9f4">
+<link rel="stylesheet" href="game.css?v=b218d4da8f69">
 <link rel="icon" type="image/x-icon" href="assets/brand/favicon.ico?v=brand2">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/icon-32.png?v=brand2">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/brand/icon-16.png?v=brand2">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/icon-180.png?v=brand2">
 <link rel="manifest" href="manifest.webmanifest?v=brand2">
 <meta name="theme-color" content="#000000">
-<script src="game-runtime.js?v=b2979f4cc058" defer></script>
+<script src="game-runtime.js?v=ce270c16591b" defer></script>
 </head>
 <body class="game-page page-entering">
 <svg class="brand-filter-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="brand-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 0 0 0 0"/><feComponentTransfer><feFuncA type="linear" slope="8" intercept="-4.5"/></feComponentTransfer></filter></defs></svg>
@@ -30,7 +30,7 @@
       <div id="venue-data" hidden>
         <dl class="venue-totals"><div><dt><svg class="venue-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4Q12 7 21 4v12Q12 19 3 16ZM6 21h12"/></svg>影廳數</dt><dd><strong id="venue-screen-count">—</strong><span>廳</span></dd></div><div><dt><svg class="venue-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13V6a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v7M5 10H3v8h18v-8h-2M6 13h12v5M6 18v3m12-3v3"/></svg>總座位數</dt><dd><strong id="venue-seat-count">—</strong><span>席</span></dd></div></dl>
         <p class="venue-extras" id="venue-extra-names"></p>
-        <button type="button" class="venue-details-toggle" id="venue-details-title" aria-expanded="false" aria-controls="venue-details-panel">影廳明細</button><div id="venue-details-panel" class="venue-table-scroll" hidden><table class="venue-table"><thead><tr><th scope="col">廳別</th><th scope="col">座位數</th></tr></thead><tbody id="venue-screens"></tbody></table></div>
+        <button type="button" class="venue-details-toggle" id="venue-details-title" aria-expanded="false" aria-controls="venue-details-panel">影廳明細</button><div id="venue-details-panel" class="venue-table-scroll" hidden><table class="venue-table"><thead><tr><th scope="col">廳別</th><th scope="col" class="hall-actions-heading"><button type="button" id="hall-alter-toggle" aria-expanded="false"><span aria-hidden="true">🚧</span> 異動</button></th><th scope="col">座位數</th></tr></thead><tbody id="venue-screens"></tbody></table></div>
       </div>
       <button type="button" class="venue-retry" id="venue-retry" hidden>重試載入</button>
     </section>
@@ -216,5 +216,14 @@
 </dialog>
 <dialog id="week-dialog"><form method="dialog"><p class="overline">CineMan</p><h2>本週暫時無法結算</h2><p>請檢查本週配置後重試。</p><p id="dialog-save-status"></p><button class="gold-button" value="close">繼續調整</button></form></dialog>
 <footer class="site-footer">©2026 CineMan · Developed by <a href="https://www.facebook.com/FRONTDELIBERATIONCINEMA" target="_blank" rel="noopener noreferrer">電影解放陣線</a></footer>
+<dialog id="hall-alter-dialog" aria-labelledby="hall-alter-title">
+  <form id="hall-alter-form">
+    <h2 id="hall-alter-title">影廳異動</h2>
+    <label id="hall-rename-label">新廳名<input id="hall-rename-input" type="text" maxlength="24" autocomplete="off" placeholder="請輸入廳名"></label>
+    <p id="hall-alter-message"></p>
+    <p id="hall-alter-error" role="alert"></p>
+    <div class="hall-dialog-actions"><button type="button" id="hall-alter-cancel">取消</button><button type="submit" id="hall-alter-confirm">確定</button></div>
+  </form>
+</dialog>
 </body>
 </html>
