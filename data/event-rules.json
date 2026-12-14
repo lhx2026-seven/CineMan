@@ -667,7 +667,7 @@
         {
           "kind": "expense",
           "field": "maintenance",
-          "value": "halls*100000"
+          "value": "halls*500000"
         },
         {
           "kind": "shutdown",
@@ -1478,7 +1478,7 @@
         {
           "kind": "minimum",
           "field": "maintenance",
-          "value": 100000
+          "value": 30000
         }
       ]
     },

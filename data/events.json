@@ -1002,13 +1002,13 @@
       "weight": 0.005,
       "repeatable": false,
       "triggerText": "anytime",
-      "resultText": "財報硬體項目強制+(100,000*影廳數)；接下來一週停業全部收入歸0，再接下來24週全部上座率*1.2",
+      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來一週停業全部收入歸0，再接下來24週全部上座率*1.2",
       "condition": {},
       "effects": [
         {
           "kind": "expense",
           "field": "maintenance",
-          "value": "halls*100000"
+          "value": "halls*500000"
         },
         {
           "kind": "shutdown",
@@ -2200,7 +2200,7 @@
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
-      "resultText": "當週每片上座率*0.9；硬體維護最低值提高為100,000，仍可向上調整",
+      "resultText": "當週每片上座率*0.9；硬體維護最低值提高為30,000，仍可向上調整",
       "condition": {},
       "effects": [
         {
@@ -2211,7 +2211,7 @@
         {
           "kind": "minimum",
           "field": "maintenance",
-          "value": 100000
+          "value": 30000
         }
       ],
       "enabled": true
