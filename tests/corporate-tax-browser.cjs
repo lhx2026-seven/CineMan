@@ -1,0 +1,40 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8068';
+(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+for(const width of[390,1440]){
+ const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error')console.error('browser:',msg.text());});
+ // Deterministic festival cash exposes income that the old ticket-only formula omitted.
+ await page.addInitScript(()=>{let db;Object.defineProperty(window,'CinemaEventDatabase',{get:()=>db,set:value=>{db={...value,events:value.events.map(e=>({...e,condition:e.id==='ee001'?{calendar:[[2022,2,2]]}:{cinemas:['test-excluded']}}))};}});});
+ await page.goto(`${base}/game.html?cinema=C03&fresh=1&run=corporate-tax-${width}`);await page.locator('#venue-data').waitFor();await page.evaluate(()=>CinemaSave.setEnabled(true));await page.locator('#tab-films').click();await page.locator('.film-select').first().click();await page.locator('#next-week').click();await page.locator('#ticket-confirm').click();await page.waitForFunction(()=>document.querySelector('.week-badge').textContent==='2022 W2');
+ for(let i=0;i<4;i++){if(await page.locator('#payment-notice-dialog').isVisible())await page.locator('#payment-notice-ok').click();else if(await page.locator('#event-notice-dialog').isVisible())await page.locator('#event-notice-actions button').first().click();else break;}
+ async function check(){return page.evaluate(()=>{
+  const read=id=>Number(document.querySelector('#'+id).textContent.replaceAll(',',''))||0;
+  const income=read('annual-net-box-office')+read('annual-concessions')+read('annual-other-income'),expenses=['personnel','goods','maintenance','marketing','other','utilities','rent'].reduce((sum,k)=>sum+read('annual-'+k),0),profit=income-expenses;
+  const company=profit<=120000?0:Math.round(Math.min(profit*.2,(profit-120000)*.5));const raw=company+read('annual-net-box-office')*.075,tax=Math.sign(raw)*Math.round(Math.abs(raw))||0;
+  return{income,expenses,company,tax,displayTax:-read('annual-income-tax'),profit,displayProfit:read('annual-profit')};
+ });}
+ const result=await check();assert(result.income>=2000000);assert(result.company>100000);assert.equal(result.displayTax,result.tax);assert.equal(result.displayProfit,result.profit-result.tax);
+ await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const before=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));
+ await page.reload();await page.locator('#venue-data').waitFor();assert.deepEqual(await check(),result);
+ const after=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));for(const key of['boxOffice','distributor','operatingExpenses','foodRevenue','merchandise'])assert.deepEqual(after[key],before[key]);assert.deepEqual(errors,[]);
+ console.log('PASS',width,'other-income-inclusive company tax, untouched entertainment, annual profit and immutable reload');
+ if(width===390){
+  const ledgerBefore=await page.evaluate(async()=>{
+   const saved=await CinemaSave.getByRun(new URL(location.href).searchParams.get('run'));saved.year=2023;saved.week=1;saved.annualMeeting=null;
+   let movies=CinemaMovieRules.create(saved.runId,saved.allocation.screenCount);for(let n=1;n<=51;n++)movies=CinemaMovieRules.releaseWeek(CinemaMovieDatabase,movies,2022+Math.floor((n-1)/50),(n-1)%50+1);saved.movies=CinemaBoxOffice.hydrate(CinemaMovieDatabase,movies);saved.values.featuredFilm=movies.current[0];
+   saved.boxOffice={version:1,lastSettledWeek:50,receipts:[],totalsByMovie:{MV0001:5000000},byYear:{2022:5000000}};saved.operatingExpenses=CinemaOperatingExpenses.create();
+   for(let week=1;week<=50;week++){
+    const ticket={earnedAt:week,bookedAt:week+1,total:100000,films:[{id:'MV0001',gross:100000}],...(week===50?{accountingYear:2022}:{})};saved.boxOffice.receipts.push(ticket);
+    saved.operatingExpenses=CinemaOperatingExpenses.advance(saved.operatingExpenses,ticket,{staffing:30000,foodCost:10000,maintenance:10000,marketing:10000,consumables:0},{earnedAt:week,bookedAt:week+1,items:{poster:{produced:0,price:0},figure:{produced:0,price:0}}});
+   }
+   delete saved.distributor;delete saved.activation;saved.eventState.annualProfits[2022]=987654321;saved.eventState.annualFinancials={2022:{income:1,expenses:1}};await CinemaSave.save(saved);return{boxOffice:saved.boxOffice,operatingExpenses:saved.operatingExpenses};
+  });
+  await page.reload();await page.locator('#venue-data').waitFor();await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
+  const migrated=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));
+  assert.equal(migrated.eventState.annualFinancials[2022].taxVersion,2);assert.notEqual(migrated.eventState.annualProfits[2022],987654321);
+  const expected=await page.evaluate(s=>CinemaFinancialTotals.annualTrend(2022,s).points.at(-1).profit,migrated);assert.equal(migrated.eventState.annualProfits[2022],expected);assert.deepEqual(migrated.operatingExpenses,ledgerBefore.operatingExpenses);assert.deepEqual(migrated.boxOffice.receipts.map(r=>[r.earnedAt,r.total]),ledgerBefore.boxOffice.receipts.map(r=>[r.earnedAt,r.total]));assert.deepEqual(errors,[]);
+  console.log('PASS complete prior-year tax-summary migration/version without rewriting historical receipt amounts');
+ }
+ await page.close();
+}
+await browser.close();})().catch(error=>{console.error(error);process.exit(1)});

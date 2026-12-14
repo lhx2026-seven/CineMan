@@ -81,7 +81,7 @@ function initGame() {
       managementFee=CinemaManagementFee.sync(checkpoint?.managementFee,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
       operatingExpenses=CinemaOperatingExpenses.resolve(checkpoint?.operatingExpenses,currentWeek());
       utilityBills=CinemaUtilityBills.sync(checkpoint?.utilityBills,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
-      for(let year=2022;year<gameDate.year;year++)if(eventState.annualProfits[year]===undefined||!eventState.annualFinancials?.[year]){
+      for(let year=2022;year<gameDate.year;year++)if(eventState.annualProfits[year]===undefined||eventState.annualFinancials?.[year]?.taxVersion!==CinemaFinancialTotals.TAX_VERSION){
         const first=(year-2022)*50+1,last=first+49;
         const complete=state=>state.receipts.filter(r=>r.earnedAt>=first&&r.earnedAt<=last).length===50;
         if(complete(boxOffice)&&complete(operatingExpenses)){const trend=CinemaFinancialTotals.annualTrend(year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState});eventState=CinemaEventRules.closeYear(eventState,year,trend.points.at(-1).profit,trend);}
@@ -380,7 +380,8 @@ function initGame() {
     document.querySelector('#annual-other-income').textContent=income?income.annual.toLocaleString('zh-TW'):'—';
     document.querySelector('#annual-box-office').textContent=(boxOffice?.byYear[gameDate.year]||0).toLocaleString('zh-TW');
     financialSummary=Object.fromEntries(['weekly','annual'].map(period=>[period,CinemaFinancialTotals.calculate({ticket:net[period],food:concessions[period],merchandise:merchIncome[period],other:income?.[period]||0},{...expenses[period],utilities:utilities[period],premises:rental[period]+realEstateTax[period]+management[period]+eventTotals[period==='weekly'?'premisesWeekly':'premisesAnnual']})]));
-    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses);
+    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual);
+    financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
     financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-financialSummary.annual.tax;
     document.querySelector('#annual-income-tax').textContent=(-financialSummary.annual.tax||0).toLocaleString('zh-TW');
     if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit,financialSummary.annual);

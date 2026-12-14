@@ -172,7 +172,7 @@
     const gross=s.shutdown?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
     if(!next.receipts.some(r=>r.earnedAt===ctx.week))next.receipts.push({earnedAt:ctx.week,bookedAt:ctx.week+1,accountingYear:yearOf(ctx.week),gross});return next;
   }
-  function closeYear(state,year,profit,financials){if(!Number.isSafeInteger(profit))throw Error('年度事件損益錯誤');return{...state,annualProfits:{...state.annualProfits,[year]:profit},...(financials?{annualFinancials:{...state.annualFinancials,[year]:{income:financials.income,expenses:financials.expenses}}}:{})};}
+  function closeYear(state,year,profit,financials){if(!Number.isSafeInteger(profit))throw Error('年度事件損益錯誤');return{...state,annualProfits:{...state.annualProfits,[year]:profit},...(financials?{annualFinancials:{...state.annualFinancials,[year]:{income:financials.income,expenses:financials.expenses,...(financials.taxVersion!==undefined?{taxVersion:financials.taxVersion}:{})}}}:{})};}
   function ending(state,week){return state.effects.some(e=>e.kind==='end'&&e.start<=week);}
   function billing(state,week,rent,tax){
     if(state.feeReceipts.some(r=>r.week===week))return state;

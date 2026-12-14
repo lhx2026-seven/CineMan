@@ -1,5 +1,6 @@
 'use strict';
 (function(root){
+  const TAX_VERSION=2;
   const INCOME=['ticket','food','merchandise','other'];
   const EXPENSES=['personnel','goods','maintenance','marketing','other','utilities','premises'];
   function calculate(income,expenses){
@@ -8,14 +9,20 @@
     if(!Number.isSafeInteger(revenue)||!Number.isSafeInteger(cost)||!Number.isSafeInteger(revenue-cost))throw Error('財報合計超出範圍');
     return{income:revenue,expenses:cost,profit:revenue-cost};
   }
-  // Positive net-ticket surplus at 5%, plus signed entertainment tax through 2025.
-  function incomeTax(year,netTicket,totalExpenses){
-    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
-    const base=netTicket-totalExpenses;
+  // Income Tax Act Article 5: company threshold and marginal relief.
+  function corporateIncomeTax(taxableIncome){
+    if(!Number.isSafeInteger(taxableIncome))throw Error('營所稅課稅所得額錯誤');
+    if(taxableIncome<=120000)return 0;
+    return Math.round(Math.min(taxableIncome*.2,(taxableIncome-120000)*.5));
+  }
+  // Keep the existing entertainment component; company income includes every income row.
+  function incomeTax(year,netTicket,totalExpenses,otherIncome=0){
+    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses,otherIncome].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
+    const base=netTicket+otherIncome-totalExpenses;
     if(!Number.isSafeInteger(base))throw Error('預扣稅金基礎超出範圍');
-    const numerator=Math.max(0,base)*2+(year<=2025?netTicket*3:0);
-    if(!Number.isSafeInteger(numerator))throw Error('預扣稅金超出範圍');
-    const value=numerator/40;
+    const entertainment=year<=2025?netTicket*3/40:0;
+    const value=corporateIncomeTax(base)+entertainment;
+    if(!Number.isSafeInteger(Math.trunc(value)))throw Error('預扣稅金超出範圍');
     return Math.sign(value)*Math.round(Math.abs(value))||0;
   }
   // Reconstruct displayed cumulative after-tax profit from immutable bookings.
@@ -40,11 +47,11 @@
     let ticket=0,income=0,expenses=0;
     const points=buckets.map((bucket,index)=>{
       ticket+=bucket.ticket;income+=bucket.income;expenses+=bucket.expenses;
-      const profit=calculate({ticket,other:income},{other:expenses}).profit-incomeTax(year,ticket,expenses);
+      const profit=calculate({ticket,other:income},{other:expenses}).profit-incomeTax(year,ticket,expenses,income);
       if(!Number.isSafeInteger(profit))throw Error('年度走勢金額超出範圍');
       return{week:index+1,profit};
     });
-    return{year,income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
+    return{year,taxVersion:TAX_VERSION,income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
   }
-  const api={calculate,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
+  const api={TAX_VERSION,calculate,corporateIncomeTax,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
 })(globalThis);
