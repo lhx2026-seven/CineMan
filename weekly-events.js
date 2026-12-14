@@ -17,7 +17,10 @@
     if(!initialized){dialog.addEventListener('cancel',event=>event.preventDefault());initialized=true;}
     const event=pending[0];activeID=event.id;
     const title=document.querySelector('#event-notice-title');title.textContent=event.title;title.classList.toggle('sr-only',event.title==='本週大事');
-    document.querySelector('#event-notice-message').textContent=event.message;
+    const message=document.querySelector('#event-notice-message');message.replaceChildren();
+    dialog.dataset.warning=String(event.warning===true);
+    if(event.warning===true){const icon=document.createElement('span');icon.className='event-warning';icon.setAttribute('role','img');icon.setAttribute('aria-label','警示');icon.textContent='⚠';message.append(icon);}
+    message.append(document.createTextNode(event.message));
     const status=document.querySelector('#event-notice-status');status.hidden=true;status.textContent='';
     const choices=event.choices||[],actions=document.querySelector('#event-notice-actions');
     const buttons=(choices.length?choices:[{id:null,label:'了解'}]).map(choice=>{

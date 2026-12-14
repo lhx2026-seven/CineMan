@@ -734,3 +734,4 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .brand-filter-defs { position:absolute;overflow:hidden;pointer-events:none; }
 .brand-glow { position:absolute;inset:0;pointer-events:none;filter:blur(.08em);opacity:1; }
 .brand-glow-soft { filter:blur(.24em);opacity:.8; }
+.event-warning { display:inline-block; margin-inline-end:.4em; color:#ffbf60; font-size:1.1em; vertical-align:baseline; }

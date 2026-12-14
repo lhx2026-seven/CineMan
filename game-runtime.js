@@ -439,7 +439,10 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     if(!initialized){dialog.addEventListener('cancel',event=>event.preventDefault());initialized=true;}
     const event=pending[0];activeID=event.id;
     const title=document.querySelector('#event-notice-title');title.textContent=event.title;title.classList.toggle('sr-only',event.title==='本週大事');
-    document.querySelector('#event-notice-message').textContent=event.message;
+    const message=document.querySelector('#event-notice-message');message.replaceChildren();
+    dialog.dataset.warning=String(event.warning===true);
+    if(event.warning===true){const icon=document.createElement('span');icon.className='event-warning';icon.setAttribute('role','img');icon.setAttribute('aria-label','警示');icon.textContent='⚠';message.append(icon);}
+    message.append(document.createTextNode(event.message));
     const status=document.querySelector('#event-notice-status');status.hidden=true;status.textContent='';
     const choices=event.choices||[],actions=document.querySelector('#event-notice-actions');
     const buttons=(choices.length?choices:[{id:null,label:'了解'}]).map(choice=>{
@@ -2433,7 +2436,14 @@ globalThis.CinemaEventDatabase={"version":1,"events":[{"id":"ea001","message":"�
     if(d.applied){if(d.choice===choiceID)return state;throw Error('事件已完成決策');}
     const choice=d.choices.find(c=>c.id===choiceID);if(!choice)throw Error('事件選項不存在');d.choice=choiceID;apply(d,next,ctx,choice.effects);return next;
   }
-  function notice(state,week){const d=state.draws.find(d=>d.week===week);if(!d||state.acknowledged.includes(d.key)||postShutdown(state,week)&&!RECOVERY_EVENTS.includes(d.id))return[];return[{id:d.key,title:'本週大事',message:d.message,choices:d.applied?[]:d.choices.map(c=>({id:c.id,label:c.label}))}];}
+  function adverseEffect(e){
+    if(['expense','lock','minimum','shutdown','foodZero','spaceZero','ticketZero','closeHall','upgrade','end','sellLand','raiseRent'].includes(e.kind))return true;
+    if(['attendance','regularGross','foodFactor','netFactor','specialFactor'].includes(e.kind))return e.set===0||e.factor<1;
+    if(e.kind==='costFactor')return e.factor>(e.field==='personnel'?1.2:1);
+    return e.kind==='fact'&&e.value===true&&['blockedExit','extinguisher','recheck','shutdownOrder','labor','foodDanger'].includes(e.name);
+  }
+  function warning(event){return(event.effects||[]).some(adverseEffect)||(event.choices||[]).some(choice=>(choice.effects||[]).some(adverseEffect));}
+  function notice(state,week){const d=state.draws.find(d=>d.week===week);if(!d||state.acknowledged.includes(d.key)||postShutdown(state,week)&&!RECOVERY_EVENTS.includes(d.id))return[];return[{id:d.key,title:'本週大事',message:d.message,warning:warning(d),choices:d.applied?[]:d.choices.map(c=>({id:c.id,label:c.label}))}];}
   function acknowledge(state,key){if(state.acknowledged.includes(key))return state;const d=state.draws.find(d=>d.key===key);if(!d?.applied)throw Error('請先完成事件決策');return{...state,acknowledged:[...state.acknowledged,key]};}
   function pending(state,week){return notice(state,week).length>0;}
   function effects(state,week){return state.effects.filter(e=>active(e,week));}
@@ -2488,7 +2498,7 @@ globalThis.CinemaEventDatabase={"version":1,"events":[{"id":"ea001","message":"�
     return{...state,feeReceipts:[...state.feeReceipts,{week,year:yearOf(week),rentDelta,taxDelta}]};
   }
   function totals(state,now,year){const result={weekly:0,annual:0,premisesWeekly:0,premisesAnnual:0};for(const r of state?.receipts||[])if(r.accountingYear===year){result.annual+=r.gross;if(r.bookedAt===now)result.weekly+=r.gross;}for(const r of state?.feeReceipts||[])if(r.year===year){result.premisesAnnual+=r.rentDelta+r.taxDelta;if(r.week===now)result.premisesWeekly+=r.rentDelta+r.taxDelta;}return result;}
-  const api={RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
+  const api={adverseEffect,warning,RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
 })(globalThis);
 
 ;
