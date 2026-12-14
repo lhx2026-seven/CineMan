@@ -6,7 +6,7 @@ for(const format of['IMAX','4DX'])for(const kind of['demolish','split']){
  for(let n=0;n<10000;n++){
   const result=H.submit(H.create(),allocation,1,0,kind,null,kind==='split'?{seats:[150,150]}:{},String(n));rejected+=!result.request.contractApproved;
   assert.equal(result.request.contractRate,.99);assert.deepEqual(H.resolve(result.state,1),result.state);
-  if(!result.request.contractApproved){assert.equal(result.reason,'contract');assert.equal(result.request.boardApproved,false);assert.equal(result.request.reviewApproved,null);assert.equal(result.state.actions.length,0);assert.equal(H.expenses(result.state,1).length,0);assert.equal(H.boardTerms(result.state,1).ordinal,2);}
+  if(!result.request.contractApproved){assert.equal(result.reason,'contract');assert.equal(result.request.boardApproved,true);assert.equal(result.request.reviewApproved,true);assert.equal(result.state.actions.length,0);assert.equal(H.expenses(result.state,1).length,0);assert.equal(H.boardTerms(result.state,1).ordinal,2);}
   assert.equal(H.submit(H.create(),allocation,1,0,kind,null,kind==='split'?{seats:[150,150]}:{},String(n)).approved,result.approved);
  }
  assert(rejected>9800&&rejected<9980,rejected);console.log('PASS',format,kind,'contract rejection',rejected,'/ 10000, frozen replay and no fees/work');

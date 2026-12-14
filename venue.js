@@ -41,7 +41,7 @@
       const actions=document.createElement('td');actions.className='hall-actions';
       const wrap=document.createElement('div');wrap.className='hall-action-buttons';wrap.hidden=document.querySelector('#hall-alter-toggle').getAttribute('aria-expanded')!=='true';
       for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除'],['split','分割'],['merge','合併']]){
-        const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil;wrap.append(button);
+        const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil||(kind==='split'&&screen.size<40);wrap.append(button);
       }
       actions.append(wrap);tr.insertBefore(actions,tr.lastElementChild);
       return tr;

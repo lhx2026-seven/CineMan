@@ -38,3 +38,9 @@ assert(!H.project(base,work,5,{effects:[effect,{kind:'closeHall',screenID:child.
 const late=H.change(H.create(),base,2,0,'split',null,{seats:[100,200]});assert.equal(H.project(base,late,5,{effects:[{...effect,screenID:0,start:1,readyAt:2}]}).screens.find(s=>s.eventScreenID===0).type,'C');
 assert.equal(H.expenses(work,1)[0].amount,100000);assert.equal(H.expenses(merged,2)[0].amount,100000);
 console.log('PASS split/merge, 30-hall cumulative reservations, seat conservation, special-to-normal conversion, stable new IDs, event upgrades/closures on new halls and chronological replay');
+assert.throws(()=>H.change(H.create(),base,1,1,'split',null,{seats:[19,131]}),/至少20席/);
+assert.equal(H.project(base,H.change(H.create(),base,1,1,'split',null,{seats:[20,130]}),2).totalSeats,base.totalSeats);
+const cap={screens:[200,200,100].map((size,i)=>({eventScreenID:i,type:'B',name:`${size}席`,size})),screenCount:3,totalSeats:500,counts:{B:3}};
+assert.equal(H.project(cap,H.change(H.create(),cap,1,0,'merge',null,{screenIDs:[1,2]}),2).screens[0].size,500);
+const tooBig=structuredClone(cap);tooBig.screens[2].size=101;tooBig.totalSeats=501;assert.throws(()=>H.change(H.create(),tooBig,1,0,'merge',null,{screenIDs:[1,2]}),/最多500席/);
+console.log('PASS split minimum 20 seats and merge maximum 500 seats, inclusive boundaries and no seat inflation');

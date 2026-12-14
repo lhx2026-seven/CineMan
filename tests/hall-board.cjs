@@ -31,6 +31,6 @@ let cross=H.submit(H.create(),base,1,0,'split',null,{seats:[50,50]},'mixed').sta
 cross=H.submit(cross,H.project(base,cross,1),1,1,'merge',null,{screenIDs:[2]},'mixed').state;
 cross=H.submit(cross,H.project(base,cross,1),1,3,'demolish',null,{},'mixed').state;
 assert.deepEqual(cross.requests.map(r=>[r.kind,r.ordinal,r.rate]),[['split',1,.5],['merge',2,.99],['demolish',3,.99]]);
-const legacyRequest=structuredClone(cross);for(const r of legacyRequest.requests){delete r.reviewRate;delete r.reviewApproved;delete r.boardApproved;}assert.deepEqual(H.resolve(legacyRequest,1),legacyRequest);assert.equal(H.boardTerms(cross,51).rate,.5);
+const legacyRequest=structuredClone(cross);for(const r of legacyRequest.requests){delete r.approvalVersion;delete r.contractRate;delete r.contractApproved;delete r.reviewRate;delete r.reviewApproved;delete r.boardApproved;}assert.deepEqual(H.resolve(legacyRequest,1),legacyRequest);assert.equal(H.boardTerms(cross,51).rate,.5);
 CinemaRules.seededRandom=originalRandom;
 console.log('PASS split/merge/demolition share one annual counter, reset next year, existing approval records remain valid');
