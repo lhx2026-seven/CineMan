@@ -272,7 +272,7 @@ function initGame() {
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
     }
   }
-  function projectedVenue(week=currentWeek()){return CinemaHalls.project(CinemaEventRules.project(baseAllocation,eventState,week),hallManagement,week);}
+  function projectedVenue(week=currentWeek()){return CinemaHalls.project(baseAllocation,hallManagement,week,eventState);}
   function projectEventVenue(){
     const before=currentAllocation,projected=projectedVenue();
     if(JSON.stringify(projected)!==JSON.stringify(before)){
@@ -562,7 +562,7 @@ function initGame() {
   function newFormatPrices(){
     const upgrades=eventState?.effects.filter(e=>e.kind==='upgrade'&&e.readyAt===currentWeek())||[];
     if(!upgrades.length||!baseAllocation)return new Set();
-    const before=CinemaEventRules.project(baseAllocation,eventState,currentWeek()-1);
+    const before=projectedVenue(currentWeek()-1);
     return new Set(upgrades.filter(e=>!before.screens.some(s=>s.type==='EXTRA'&&s.name.replace(/\s*\([^)]*\)$/, '')===e.format)).map(e=>'ticketExtra_'+e.format.replace(/[^a-zA-Z0-9]/g,'')));
   }
   function updateTicketLocks(){
@@ -704,20 +704,34 @@ function initGame() {
   });
   const hallDialog=document.querySelector('#hall-alter-dialog'),hallForm=document.querySelector('#hall-alter-form'),hallInput=document.querySelector('#hall-rename-input');
   let hallRequest=null;
+  const splitFields=document.querySelector('#hall-split-fields'),splitCount=document.querySelector('#hall-split-count'),splitSeats=document.querySelector('#hall-split-seats'),mergeFields=document.querySelector('#hall-merge-fields'),mergeOptions=document.querySelector('#hall-merge-options');
+  function renderSplitSeats(){
+    if(hallRequest?.kind!=='split')return;
+    const screen=currentAllocation.screens.find(s=>s.eventScreenID===hallRequest.screenID),count=Number(splitCount.value);splitSeats.replaceChildren();
+    if(!Number.isSafeInteger(count)||count<2||count>30)return;
+    const rows=Array.from({length:count},(_,i)=>{const label=document.createElement('label');label.textContent=`第${i+1}廳座位`;const input=document.createElement('input');input.type='number';input.min='1';input.max=String(screen.size);input.step='1';input.required=true;input.value=String(Math.floor(screen.size/count)+(i<screen.size%count?1:0));label.append(input);return label;});splitSeats.append(...rows);
+  }
+  splitCount.addEventListener('input',renderSplitSeats);
+  mergeOptions.addEventListener('change',event=>{if(mergeOptions.querySelectorAll('input:checked').length>3){event.target.checked=false;document.querySelector('#hall-alter-error').textContent='每次最多合併3廳';}else document.querySelector('#hall-alter-error').textContent='';});
   document.querySelector('#venue-screens').addEventListener('click',event=>{
     const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen),cost=CinemaHalls.COSTS[kind].toLocaleString('zh-TW');
-    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放'}[kind]}${name}`;
+    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放',split:'分割',merge:'合併'}[kind]}${name}`;
     document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
-    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付${cost}元。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`}[kind];
+    splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
+    if(kind==='split'){splitCount.value='2';renderSplitSeats();}
+    if(kind==='merge')for(const candidate of currentAllocation.screens){
+      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
+    }
+    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付${cost}元。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`,split:`分割需支付${cost}元。下週生效，總座位不可增加，最多30廳。完工後為一般廳。`,merge:`合併需支付${cost}元。下週合為一個一般廳，座位數合計不變。`}[kind];
     document.querySelector('#hall-alter-error').textContent='';hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
   });
   document.querySelector('#hall-alter-cancel').addEventListener('click',()=>hallDialog.close());
   hallForm.addEventListener('submit',event=>{
     event.preventDefault();if(!hallRequest||advancing||annualMeeting||pendingWeeklyEvent())return;
     try{
-      const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value);
+      const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value,{seats:[...splitSeats.querySelectorAll('input')].map(input=>Number(input.value)),screenIDs:[...mergeOptions.querySelectorAll('input:checked')].map(input=>Number(input.value))});
       hallManagement=next;projectEventVenue();updateControls();hallRequest=null;hallDialog.close();saveDraft();
     }catch(error){document.querySelector('#hall-alter-error').textContent=error.message;}
   });

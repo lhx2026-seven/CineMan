@@ -32,7 +32,7 @@
     const rows = allocation.screens.map((screen,index) => {
       const tr = document.createElement('tr'),number=(screen.eventScreenID??index)+1;
       const label = screen.underConstructionUntil ? `${number}廳（改裝中）` : screen.type === 'EXTRA' ? `${number}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${number}廳`;
-      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
+      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
       const title=screen.displayName?`${screen.displayName}${screen.type==='EXTRA'?`（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）`:''}`:label;
       tr.dataset.screenId=String(screen.eventScreenID??index);
       for (const value of [title+status, screen.size.toLocaleString('zh-TW')]) {
@@ -40,7 +40,7 @@
       }
       const actions=document.createElement('td');actions.className='hall-actions';
       const wrap=document.createElement('div');wrap.className='hall-action-buttons';wrap.hidden=document.querySelector('#hall-alter-toggle').getAttribute('aria-expanded')!=='true';
-      for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除']]){
+      for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除'],['split','分割'],['merge','合併']]){
         const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil;wrap.append(button);
       }
       actions.append(wrap);tr.insertBefore(actions,tr.lastElementChild);

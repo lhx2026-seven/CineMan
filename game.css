@@ -366,9 +366,9 @@ body[data-cinema="baogong"] .counter-shade { background:linear-gradient(0deg,#03
 .venue-table { border-collapse:collapse; table-layout:fixed; width:100%; font-size:11px; font-variant-numeric:tabular-nums; }
 .venue-table th, .venue-table td { text-align:left; padding:7px 4px; border-bottom:1px solid #ffffff0b; color:#b8ac96; }
 .venue-table th { font-weight:400; color:#dec59b; }
-.venue-table th:first-child { width:40%; }
-.venue-table .hall-actions-heading { width:40%; }
-.venue-table th:last-child { width:20%; }
+.venue-table th:first-child { width:28%; }
+.venue-table .hall-actions-heading { width:54%; }
+.venue-table th:last-child { width:18%; white-space:nowrap; }
 .venue-table th:last-child, .venue-table td:last-child { text-align:right; }
 .venue-retry { min-height:44px; background:#b9934a18; color:#f6d9a4; border:1px solid var(--line); border-radius:6px; padding:8px 16px; }
 @media(max-width:760px) {
@@ -744,10 +744,10 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 #hall-alter-toggle { display:inline-flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; }
 .hall-alter-icon { width:18px; height:18px; color:inherit; }
 .venue-table .hall-actions-heading,.venue-table .hall-actions { text-align:center; }
-.hall-action-buttons { display:flex; justify-content:center; gap:4px; }
+.hall-action-buttons { display:flex; justify-content:center; gap:1px; }
 /* Keep identical geometry when collapsed, including native scrollbar layout. */
 .hall-action-buttons[hidden] { display:flex; visibility:hidden; pointer-events:none; }
-.hall-action-buttons button { min-height:0; height:16px; padding:1px 4px; border-radius:3px; font-size:10px; line-height:12px; white-space:nowrap; }
+.hall-action-buttons button { min-height:0; height:16px; padding:1px; border-radius:3px; font-size:10px; line-height:12px; white-space:nowrap; }
 .hall-action-buttons button:disabled { opacity:.35; cursor:default; }
 #hall-alter-dialog { text-align:left; }
 #hall-alter-title { font-size:18px; margin:0 0 18px; }
@@ -759,3 +759,11 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 #hall-alter-error { color:#ffb296; font-size:14px; }
 body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-rename-input,#hall-alter-dialog .ticket-confirm-actions button) { border-color:var(--line); }
 body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-alter-dialog .ticket-confirm-actions button) { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 8%,#0b0a09); }
+
+#hall-split-fields label { display:grid; grid-template-columns:1fr 90px; align-items:center; gap:8px; margin:6px 0; font-size:12px; color:#b9aa93; }
+#hall-split-fields input { width:100%; min-height:32px; background:#100e0b; color:#dec59b; border:1px solid #a8937055; border-radius:5px; padding:4px 8px; font:inherit; }
+#hall-split-seats { max-height:220px; overflow:auto; }
+#hall-merge-fields { padding:8px 0; border:0; margin:0; color:#b9aa93; font-size:12px; }
+#hall-merge-options { display:grid; gap:8px; max-height:220px; overflow:auto; }
+#hall-merge-options label { display:flex; align-items:center; gap:6px; }
+#hall-merge-options input { accent-color:var(--gold); }

@@ -368,7 +368,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
 'use strict';
 (function(root){
   // One place to tune player-initiated alteration fees.
-  const COSTS=Object.freeze({rename:100000,close:100000,demolish:100000,reopen:100000});
+  const COSTS=Object.freeze({rename:100000,close:100000,demolish:100000,reopen:100000,split:100000,merge:100000});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
   function create(){return{version:1,actions:[]};}
   function resolve(saved,now){
@@ -376,28 +376,51 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     if(saved.version!==1||!Array.isArray(saved.actions))throw Error('影廳異動存檔錯誤');
     for(const [i,a]of saved.actions.entries()){
       if(a.id!==`hall/${i+1}`||!Object.hasOwn(COSTS,a.kind)||!Number.isSafeInteger(a.screenID)||a.screenID<0||!Number.isSafeInteger(a.week)||a.week<1||a.week>now||a.effectiveAt!==a.week+(a.kind==='rename'?0:1)||!Number.isSafeInteger(a.cost)||a.cost<0||i&&a.week<saved.actions[i-1].week)throw Error('影廳異動紀錄錯誤');
+      if(['split','merge'].includes(a.kind)){
+        if(!Array.isArray(a.targets)||new Set(a.targets).size!==a.targets.length||a.targets[0]!==a.screenID||a.targets.some(id=>!Number.isSafeInteger(id)||id<0)||!Array.isArray(a.outputs)||a.outputs.some(s=>!Number.isSafeInteger(s.eventScreenID)||s.eventScreenID<0||!Number.isSafeInteger(s.size)||s.size<1||!['A','B','C','D'].includes(s.type))||new Set(a.outputs.map(s=>s.eventScreenID)).size!==a.outputs.length||a.outputs[0]?.eventScreenID!==a.screenID)throw Error('影廳工程存檔錯誤');
+        if(a.kind==='split'&&(a.targets.length!==1||a.outputs.length<2||a.outputs.length>30)||a.kind==='merge'&&(a.targets.length<2||a.targets.length>3||a.outputs.length!==1))throw Error('影廳工程數量錯誤');
+      }
       if(a.kind==='rename'&&(typeof a.name!=='string'||!a.name.trim()||[...a.name].length>12))throw Error('影廳名稱存檔錯誤');
     }
     return structuredClone(saved);
   }
-  function project(allocation,state,week){
-    let screens=allocation.screens.map(s=>({...s}));
-    for(const a of state.actions){
-      if(a.effectiveAt>week)continue;
+  function project(allocation,state,week,events={effects:[]}){
+    let screens=allocation.screens.map((s,i)=>({...s,eventScreenID:s.eventScreenID??i}));
+    // Replay structural changes and event work in time order, including newly created halls.
+    const timeline=state.actions.filter(a=>a.effectiveAt<=week).map(a=>({at:a.effectiveAt,order:1,a}));
+    for(const e of events.effects||[]){
+      if(!['upgrade','closeHall'].includes(e.kind)||e.start>week)continue;
+      timeline.push({at:e.start,order:0,e});
+      if(e.kind==='upgrade'&&e.readyAt>e.start&&e.readyAt<=week)timeline.push({at:e.readyAt,order:0,e});
+    }
+    timeline.sort((a,b)=>a.at-b.at||a.order-b.order);
+    for(const item of timeline){
+      if(item.e){
+        const e=item.e;if(e.kind==='closeHall')screens=screens.filter(s=>s.eventScreenID!==e.screenID);
+        else{const s=screens.find(s=>s.eventScreenID===e.screenID);if(s){if(item.at<e.readyAt)s.underConstructionUntil=e.readyAt;else{delete s.underConstructionUntil;s.type='EXTRA';s.name=e.format;}}}
+        continue;
+      }
+      const a=item.a;
       if(a.kind==='demolish'){screens=screens.filter(s=>s.eventScreenID!==a.screenID);continue;}
       const s=screens.find(s=>s.eventScreenID===a.screenID);if(!s)continue;
-      if(a.kind==='rename')s.displayName=a.name;
+      if(['split','merge'].includes(a.kind)){
+        if(!a.targets.every(id=>screens.some(s=>s.eventScreenID===id)))continue;
+        const selected=screens.filter(s=>a.targets.includes(s.eventScreenID));
+        if(a.outputs.reduce((n,s)=>n+s.size,0)>selected.reduce((n,s)=>n+s.size,0)||screens.length-selected.length+a.outputs.length>30)throw Error('影廳工程超出廳數或座位上限');
+        const index=screens.indexOf(s),closed=selected.every(s=>s.closed);
+        screens=screens.filter(s=>!a.targets.includes(s.eventScreenID));screens.splice(Math.min(index,screens.length),0,...a.outputs.map(s=>({...s,...(closed?{closed:true}:{})})));
+      }else if(a.kind==='rename')s.displayName=a.name;
       else s.closed=a.kind==='close';
     }
-    for(const s of screens){const pending=state.actions.find(a=>a.screenID===s.eventScreenID&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;}
+    for(const s of screens){const pending=state.actions.find(a=>(a.targets||[a.screenID]).includes(s.eventScreenID)&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;}
     const counts=Object.fromEntries(Object.keys(allocation.counts).map(k=>[k,0]));for(const s of screens)counts[s.type]=(counts[s.type]||0)+1;
-    return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+s.size,0),counts};
+    return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+s.size,0),counts,nextScreenID:Math.max(...allocation.screens.map((s,i)=>s.eventScreenID??i),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1};
   }
   function operating(allocation){
     const screens=allocation.screens.filter(s=>!s.closed),counts=Object.fromEntries(Object.keys(allocation.counts).map(k=>[k,0]));for(const s of screens)counts[s.type]=(counts[s.type]||0)+1;
     return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+s.size,0),counts};
   }
-  function change(state,allocation,week,screenID,kind,name){
+  function change(state,allocation,week,screenID,kind,name,options={}){
     if(!Object.hasOwn(COSTS,kind))throw Error('不支援的影廳異動');
     const s=allocation.screens.find(s=>s.eventScreenID===screenID);if(!s)throw Error('影廳已不存在');
     if(s.pendingAlteration)throw Error('此廳已有待執行異動');
@@ -412,7 +435,23 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       const available=allocation.screens.filter(other=>other!==s&&!other.closed&&!other.underConstructionUntil&&!['close','demolish'].includes(other.pendingAlteration));
       if(!available.length)throw Error('至少保留一廳營運');
     }
-    const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:COSTS[kind],...(kind==='rename'?{name}:{})};
+    let structure={};
+    if(['split','merge'].includes(kind)){
+      const targets=kind==='split'?[screenID]:[screenID,...(options.screenIDs||[]).filter(id=>id!==screenID)];
+      if(new Set(targets).size!==targets.length||kind==='merge'&&(targets.length<2||targets.length>3))throw Error('請選2至3個廳合併');
+      const selected=targets.map(id=>allocation.screens.find(s=>s.eventScreenID===id));
+      if(selected.some(s=>!s||s.pendingAlteration||s.underConstructionUntil))throw Error('所選影廳無法異動');
+      const seats=kind==='split'?options.seats:[selected.reduce((n,s)=>n+s.size,0)];
+      if(!Array.isArray(seats)||seats.length<1||kind==='split'&&seats.length<2||seats.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
+      if(seats.reduce((n,s)=>n+s,0)>selected.reduce((n,s)=>n+s.size,0))throw Error('分割後座位總數不可增加');
+      let count=allocation.screenCount;
+      for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
+      if(count-targets.length+seats.length>30)throw Error('分割後最多30廳');
+      let nextID=Math.max(allocation.nextScreenID||0,Math.max(...allocation.screens.map(s=>s.eventScreenID),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1);
+      const outputs=seats.map((size,i)=>({eventScreenID:i===0?screenID:nextID++,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(i===0&&s.displayName?{displayName:s.displayName}:{})}));
+      structure={targets,outputs};
+    }
+    const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:COSTS[kind],...(kind==='rename'?{name}:{}),...structure};
     return{...state,actions:[...state.actions,a]};
   }
   const expenses=(state,week)=>state.actions.filter(a=>a.week===week&&a.cost>0).map(a=>({id:a.id,amount:a.cost}));
@@ -455,7 +494,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const rows = allocation.screens.map((screen,index) => {
       const tr = document.createElement('tr'),number=(screen.eventScreenID??index)+1;
       const label = screen.underConstructionUntil ? `${number}廳（改裝中）` : screen.type === 'EXTRA' ? `${number}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${number}廳`;
-      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
+      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
       const title=screen.displayName?`${screen.displayName}${screen.type==='EXTRA'?`（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）`:''}`:label;
       tr.dataset.screenId=String(screen.eventScreenID??index);
       for (const value of [title+status, screen.size.toLocaleString('zh-TW')]) {
@@ -463,7 +502,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       }
       const actions=document.createElement('td');actions.className='hall-actions';
       const wrap=document.createElement('div');wrap.className='hall-action-buttons';wrap.hidden=document.querySelector('#hall-alter-toggle').getAttribute('aria-expanded')!=='true';
-      for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除']]){
+      for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'開放':'關閉'],['demolish','拆除'],['split','分割'],['merge','合併']]){
         const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil;wrap.append(button);
       }
       actions.append(wrap);tr.insertBefore(actions,tr.lastElementChild);
@@ -2931,7 +2970,7 @@ function initGame() {
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
     }
   }
-  function projectedVenue(week=currentWeek()){return CinemaHalls.project(CinemaEventRules.project(baseAllocation,eventState,week),hallManagement,week);}
+  function projectedVenue(week=currentWeek()){return CinemaHalls.project(baseAllocation,hallManagement,week,eventState);}
   function projectEventVenue(){
     const before=currentAllocation,projected=projectedVenue();
     if(JSON.stringify(projected)!==JSON.stringify(before)){
@@ -3221,7 +3260,7 @@ function initGame() {
   function newFormatPrices(){
     const upgrades=eventState?.effects.filter(e=>e.kind==='upgrade'&&e.readyAt===currentWeek())||[];
     if(!upgrades.length||!baseAllocation)return new Set();
-    const before=CinemaEventRules.project(baseAllocation,eventState,currentWeek()-1);
+    const before=projectedVenue(currentWeek()-1);
     return new Set(upgrades.filter(e=>!before.screens.some(s=>s.type==='EXTRA'&&s.name.replace(/\s*\([^)]*\)$/, '')===e.format)).map(e=>'ticketExtra_'+e.format.replace(/[^a-zA-Z0-9]/g,'')));
   }
   function updateTicketLocks(){
@@ -3363,20 +3402,34 @@ function initGame() {
   });
   const hallDialog=document.querySelector('#hall-alter-dialog'),hallForm=document.querySelector('#hall-alter-form'),hallInput=document.querySelector('#hall-rename-input');
   let hallRequest=null;
+  const splitFields=document.querySelector('#hall-split-fields'),splitCount=document.querySelector('#hall-split-count'),splitSeats=document.querySelector('#hall-split-seats'),mergeFields=document.querySelector('#hall-merge-fields'),mergeOptions=document.querySelector('#hall-merge-options');
+  function renderSplitSeats(){
+    if(hallRequest?.kind!=='split')return;
+    const screen=currentAllocation.screens.find(s=>s.eventScreenID===hallRequest.screenID),count=Number(splitCount.value);splitSeats.replaceChildren();
+    if(!Number.isSafeInteger(count)||count<2||count>30)return;
+    const rows=Array.from({length:count},(_,i)=>{const label=document.createElement('label');label.textContent=`第${i+1}廳座位`;const input=document.createElement('input');input.type='number';input.min='1';input.max=String(screen.size);input.step='1';input.required=true;input.value=String(Math.floor(screen.size/count)+(i<screen.size%count?1:0));label.append(input);return label;});splitSeats.append(...rows);
+  }
+  splitCount.addEventListener('input',renderSplitSeats);
+  mergeOptions.addEventListener('change',event=>{if(mergeOptions.querySelectorAll('input:checked').length>3){event.target.checked=false;document.querySelector('#hall-alter-error').textContent='每次最多合併3廳';}else document.querySelector('#hall-alter-error').textContent='';});
   document.querySelector('#venue-screens').addEventListener('click',event=>{
     const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen),cost=CinemaHalls.COSTS[kind].toLocaleString('zh-TW');
-    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放'}[kind]}${name}`;
+    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放',split:'分割',merge:'合併'}[kind]}${name}`;
     document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
-    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付${cost}元。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`}[kind];
+    splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
+    if(kind==='split'){splitCount.value='2';renderSplitSeats();}
+    if(kind==='merge')for(const candidate of currentAllocation.screens){
+      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
+    }
+    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付${cost}元。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`,split:`分割需支付${cost}元。下週生效，總座位不可增加，最多30廳。完工後為一般廳。`,merge:`合併需支付${cost}元。下週合為一個一般廳，座位數合計不變。`}[kind];
     document.querySelector('#hall-alter-error').textContent='';hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
   });
   document.querySelector('#hall-alter-cancel').addEventListener('click',()=>hallDialog.close());
   hallForm.addEventListener('submit',event=>{
     event.preventDefault();if(!hallRequest||advancing||annualMeeting||pendingWeeklyEvent())return;
     try{
-      const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value);
+      const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value,{seats:[...splitSeats.querySelectorAll('input')].map(input=>Number(input.value)),screenIDs:[...mergeOptions.querySelectorAll('input:checked')].map(input=>Number(input.value))});
       hallManagement=next;projectEventVenue();updateControls();hallRequest=null;hallDialog.close();saveDraft();
     }catch(error){document.querySelector('#hall-alter-error').textContent=error.message;}
   });
