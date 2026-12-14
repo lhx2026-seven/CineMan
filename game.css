@@ -743,7 +743,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .venue-table .hall-actions-heading,.venue-table .hall-actions { text-align:center; }
 .hall-action-buttons { display:flex; justify-content:center; gap:4px; }
 .hall-action-buttons[hidden] { display:none; }
-.hall-action-buttons button { white-space:nowrap; }
+.hall-action-buttons button { min-height:0; height:16px; padding:1px 4px; border-radius:3px; font-size:10px; line-height:12px; white-space:nowrap; }
 .hall-action-buttons button:disabled { opacity:.35; cursor:default; }
 #hall-alter-dialog { text-align:left; }
 #hall-alter-title { font-size:18px; margin:0 0 18px; }
