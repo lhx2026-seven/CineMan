@@ -11,7 +11,13 @@ for(const width of[390,1440]){
  await p.locator('#venue-data').waitFor();await p.waitForFunction(()=>!document.body.classList.contains('page-entering'));await p.evaluate(async()=>{await CinemaSave.setEnabled(true);document.querySelector('[name=staffing]').dispatchEvent(new Event('input',{bubbles:true}));});
  async function saved(){await p.waitForTimeout(250);return p.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));}
  const initial=await saved(),target=initial.allocation.screens.findIndex(s=>s.type==='EXTRA'&&s.name.startsWith('IMAX')),other=target===1?2:1;assert(target>=0);
- await p.locator('#venue-details-title').click();await p.locator('#hall-alter-toggle').click();assert.equal(await p.locator('#hall-alter-toggle').getAttribute('aria-expanded'),'true');
+ await p.locator('#venue-details-title').click();
+ // Exercise classic scrollbars too; headless overlay scrollbars hide this class of shift.
+ if(width===1440)await p.addStyleTag({content:'#venue-details-panel::-webkit-scrollbar{width:16px;height:16px}'});
+ const geometry=()=>p.locator('#venue-profile,#hall-alter-toggle,#venue-details-panel,#venue-screens tr,#venue-screens td').evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return[r.x,r.y,r.width,r.height,e.scrollWidth,e.clientWidth]}));
+ const collapsed=await geometry();assert(await p.locator('.hall-action-buttons').first().isHidden());
+ for(let i=0;i<4;i++){await p.locator('#hall-alter-toggle').click();assert.deepEqual(await geometry(),collapsed);}
+ await p.locator('#hall-alter-toggle').click();assert.deepEqual(await geometry(),collapsed);assert.equal(await p.locator('#hall-alter-toggle').getAttribute('aria-expanded'),'true');
  const row=id=>p.locator(`#venue-screens tr[data-screen-id="${id}"]`);
  await row(target).locator('[data-hall-action=rename]').click();await p.locator('#hall-rename-input').fill('星光廳');await p.locator('#hall-alter-cancel').click();assert.equal((await saved()).hallManagement.actions.length,0);
  await row(target).locator('[data-hall-action=rename]').click();await p.locator('#hall-rename-input').fill('星光廳');await p.locator('#hall-alter-confirm').click();assert((await row(target).textContent()).includes('星光廳'));assert.equal(await p.locator('[name=ticketExtra_IMAX]').inputValue(),initial.values.ticketExtra_IMAX);assert.equal((await saved()).hallManagement.actions.length,1);
