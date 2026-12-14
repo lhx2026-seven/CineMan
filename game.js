@@ -396,6 +396,7 @@ function initGame() {
     document.querySelector('#annual-pretax-profit').textContent=taxPresentation.preTaxProfit.toLocaleString('zh-TW');
     document.querySelector('#report-weekly caption').textContent=`${displayPeriod()} 週報，依本週實際入帳收入與已出帳支出列計`;
     document.querySelector('#report-annual caption').textContent=`${gameDate.year} 年報，依本年度累計入帳收支及預扣稅金列計`;
+    updateHallControls();
   }
   function renderProperty() {
     const location=CinemaDatabase.locations.find(location=>location.locationID===property.locationID);
@@ -596,6 +597,12 @@ function initGame() {
     const carry=form.querySelector('#carry-film');carry.disabled=shutdown||document.querySelector('#carry-feature').hidden;
     if(shutdown)carry.checked=false;document.querySelector('#carry-feature-button').disabled=carry.disabled;
   }
+  function hasHallProfit(){return Number.isFinite(financialSummary?.annual.afterTaxProfit)&&financialSummary.annual.afterTaxProfit>0;}
+  function updateHallControls(){
+    const disabled=!venueReady||advancing||!!annualMeeting||pendingWeeklyEvent()||!hasHallProfit();
+    const toggle=document.querySelector('#hall-alter-toggle');toggle.disabled=disabled;toggle.title='年度累計稅後損益大於0才可異動';
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!!screen?.pendingAlteration||!!screen?.underConstructionUntil;}
+  }
   function updateControls() {
     applyEventBudgets();
     updateTicketLocks();updateActivationLock();
@@ -619,7 +626,7 @@ function initGame() {
       form.elements[`${item}Enabled`].setAttribute('aria-expanded', String(enabled));
     }
     const shutdown=isShutdownWeek();updateFilmSelectionLock(shutdown);
-    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=advancing||!venueReady||!!annualMeeting||pendingWeeklyEvent()||!!screen?.pendingAlteration||!!screen?.underConstructionUntil;}
+    updateHallControls();
     const featured = form.querySelector('input[name="featuredFilm"]:checked');
     document.querySelector('#next-week').disabled = advancing || !venueReady || (!annualMeeting&&pendingWeeklyEvent()) || (!annualMeeting&&!shutdown&&(movies?.current.length>0||CinemaBoxOffice.carryCandidate(movies,boxOffice))&&!featured);
     updateFeaturedShare(featured,shutdown);
@@ -714,7 +721,7 @@ function initGame() {
   splitCount.addEventListener('input',renderSplitSeats);
   mergeOptions.addEventListener('change',event=>{if(mergeOptions.querySelectorAll('input:checked').length>3){event.target.checked=false;document.querySelector('#hall-alter-error').textContent='每次最多合併3廳';}else document.querySelector('#hall-alter-error').textContent='';});
   document.querySelector('#venue-screens').addEventListener('click',event=>{
-    const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent())return;
+    const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent()||!hasHallProfit())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen),cost=CinemaHalls.COSTS[kind].toLocaleString('zh-TW');
     hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放',split:'分割',merge:'合併'}[kind]}${name}`;
@@ -731,6 +738,7 @@ function initGame() {
   hallForm.addEventListener('submit',event=>{
     event.preventDefault();if(!hallRequest||advancing||annualMeeting||pendingWeeklyEvent())return;
     try{
+      if(!hasHallProfit())throw Error('年度累計稅後損益大於0才可異動');
       const next=CinemaHalls.change(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value,{seats:[...splitSeats.querySelectorAll('input')].map(input=>Number(input.value)),screenIDs:[...mergeOptions.querySelectorAll('input:checked')].map(input=>Number(input.value))});
       hallManagement=next;projectEventVenue();updateControls();hallRequest=null;hallDialog.close();saveDraft();
     }catch(error){document.querySelector('#hall-alter-error').textContent=error.message;}

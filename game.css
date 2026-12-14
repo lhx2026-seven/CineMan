@@ -748,7 +748,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 /* Keep identical geometry when collapsed, including native scrollbar layout. */
 .hall-action-buttons[hidden] { display:flex; visibility:hidden; pointer-events:none; }
 .hall-action-buttons button { min-height:0; height:16px; padding:1px; border-radius:3px; font-size:10px; line-height:12px; white-space:nowrap; }
-.hall-action-buttons button:disabled { opacity:.35; cursor:default; }
+#hall-alter-toggle:disabled,.hall-action-buttons button:disabled { opacity:.35; cursor:default; }
 #hall-alter-dialog { text-align:left; }
 #hall-alter-title { font-size:18px; margin:0 0 18px; }
 #hall-alter-dialog:has(#hall-rename-label:not([hidden])) #hall-alter-title { margin-bottom:4px; }
