@@ -733,6 +733,7 @@ function initGame() {
       const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
     }
     document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週硬體。`,demolish:`拆除需支付${cost}元。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週硬體。`,split:`分割需支付${cost}元。下週生效，總座位不可增加，最多30廳。完工後為一般廳。`,merge:`合併需支付${cost}元。下週合為一個一般廳，座位數合計不變。`}[kind];
+    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))document.querySelector('#hall-alter-message').textContent+='合約未期滿，99%否決。';
     if(['demolish','split','merge'].includes(kind))document.querySelector('#hall-alter-message').textContent+=`股東否決機率${CinemaHalls.boardTerms(hallManagement,currentWeek()).rate*100}%。通過後，建管處${CinemaHalls.REVIEW_RATES[kind]*100}%不通過。`;
     document.querySelector('#hall-alter-error').textContent='';hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
   });
@@ -743,7 +744,7 @@ function initGame() {
       if(!hasHallProfit(hallRequest.kind))throw Error('可用年度稅後獲利不足以支付異動費用');
       const result=CinemaHalls.submit(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value,{seats:[...splitSeats.querySelectorAll('input')].map(input=>Number(input.value)),screenIDs:[...mergeOptions.querySelectorAll('input:checked')].map(input=>Number(input.value))},runId);
       hallManagement=result.state;
-      if(!result.approved){document.querySelector('#hall-alter-message').textContent=result.reason==='building'?'建管處審查不通過，不收費。':'股東否決本次異動，不收費。';document.querySelector('#hall-alter-error').textContent='';splitFields.hidden=true;mergeFields.hidden=true;splitSeats.replaceChildren();hallRequest=null;document.querySelector('#hall-alter-confirm').disabled=true;updateHallControls();saveDraft();return;}
+      if(!result.approved){document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?'合約未期滿，申請遭否決，不收費。':result.reason==='building'?'建管處審查不通過，不收費。':'股東否決本次異動，不收費。';document.querySelector('#hall-alter-error').textContent='';splitFields.hidden=true;mergeFields.hidden=true;splitSeats.replaceChildren();hallRequest=null;document.querySelector('#hall-alter-confirm').disabled=true;updateHallControls();saveDraft();return;}
       projectEventVenue();updateControls();hallRequest=null;hallDialog.close();saveDraft();
     }catch(error){document.querySelector('#hall-alter-error').textContent=error.message;}
   });
