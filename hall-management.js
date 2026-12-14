@@ -3,6 +3,7 @@
   // One place to tune player-initiated alteration fees.
   const COSTS=Object.freeze({rename:100000,close:100000,demolish:100000,reopen:100000,split:100000,merge:100000});
   const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
+  const REVIEW_RATES=Object.freeze({demolish:.2,split:.3,merge:.3});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
   function create(){return{version:1,actions:[]};}
   function resolve(saved,now){
@@ -20,6 +21,7 @@
       if(!Array.isArray(saved.requests))throw Error('股東表決存檔錯誤');
       for(const [i,r]of saved.requests.entries())if(r.id!==`hall-board/${i+1}`||!BOARD_KINDS.includes(r.kind)||!Number.isSafeInteger(r.week)||r.week<1||r.week>now||r.year!==yearOf(r.week)||!Number.isSafeInteger(r.ordinal)||r.ordinal<1||r.rate!==(r.ordinal===1?.5:.99)||typeof r.approved!=='boolean')throw Error('股東表決紀錄錯誤');
     }
+    for(const r of saved.requests||[])if(r.reviewRate!==undefined&&(r.reviewRate!==REVIEW_RATES[r.kind]||typeof r.boardApproved!=='boolean'||(r.boardApproved?typeof r.reviewApproved!=='boolean':r.reviewApproved!==null)||r.approved!==(r.boardApproved&&r.reviewApproved===true)))throw Error('建管處審查紀錄錯誤');
     return structuredClone(saved);
   }
   function project(allocation,state,week,events={effects:[]}){
@@ -102,10 +104,12 @@
   function submit(state,allocation,week,screenID,kind,name,options,seed){
     const candidate=change(state,allocation,week,screenID,kind,name,options);
     if(!BOARD_KINDS.includes(kind))return{state:candidate,approved:true};
-    const terms=boardTerms(state,week),request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,...terms,approved:root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate};
+    const terms=boardTerms(state,week),boardApproved=root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate;
+    const reviewRate=REVIEW_RATES[kind],reviewApproved=boardApproved?root.CinemaRules.seededRandom(`halls/building/v1/${seed}/${terms.year}/${terms.ordinal}/${kind}`)()>=reviewRate:null;
+    const request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,...terms,boardApproved,reviewRate,reviewApproved,approved:boardApproved&&reviewApproved===true};
     const next={...(request.approved?candidate:state),requests:[...(state.requests||[]),request]};
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
-    return{state:next,approved:request.approved,request};
+    return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':null};
   }
-  const api={available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const api={REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);

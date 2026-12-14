@@ -5,7 +5,7 @@ let run;for(let n=0;n<1000;n++){const r='hall-management/'+n,p=P.draw(DB,'C04',r
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
 for(const width of[390,1440]){
  const p=await b.newPage({viewport:{width,height:1100},reducedMotion:'reduce'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.addInitScript(()=>{let rules;Object.defineProperty(globalThis,'CinemaRules',{get:()=>rules,set:v=>rules={...v,seededRandom:seed=>seed.startsWith('halls/board/v1/')?()=>.999999:v.seededRandom(seed)}});let db;Object.defineProperty(globalThis,'CinemaEventDatabase',{get:()=>db,set:v=>db={...v,events:v.events.map(e=>({...e,condition:{cinemas:['off']}}))}});});
+ await p.addInitScript(()=>{let rules;Object.defineProperty(globalThis,'CinemaRules',{get:()=>rules,set:v=>rules={...v,seededRandom:seed=>(seed.startsWith('halls/board/v1/')||seed.startsWith('halls/building/v1/'))?()=>.999999:v.seededRandom(seed)}});let db;Object.defineProperty(globalThis,'CinemaEventDatabase',{get:()=>db,set:v=>db={...v,events:v.events.map(e=>({...e,condition:{cinemas:['off']}}))}});});
  await p.goto(`${base}/game.html?cinema=C04&fresh=1&run=${encodeURIComponent(run)}`);
  // Deterministic seed includes IMAX; production allocation stays unchanged.
  await p.locator('#venue-data').waitFor();await p.waitForFunction(()=>!document.body.classList.contains('page-entering'));await p.evaluate(async()=>{await CinemaSave.setEnabled(true);document.querySelector('[name=staffing]').dispatchEvent(new Event('input',{bubbles:true}));});
