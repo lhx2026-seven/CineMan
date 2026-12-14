@@ -708,9 +708,9 @@ function initGame() {
     const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen),cost=CinemaHalls.COSTS[kind].toLocaleString('zh-TW');
-    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?`將${name}改為`:`${{close:'關閉',demolish:'拆除',reopen:'重新開放'}[kind]}${name}`;
+    hallRequest={screenID,kind};document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重新開放'}[kind]}${name}`;
     document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
-    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付 ${cost} 元，列入下週雜支。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付 ${cost} 元。下週永久移除此廳，租金不變。費用列入下週雜支。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`}[kind];
+    document.querySelector('#hall-alter-message').textContent={rename:`改名需支付${cost}元。`,close:`關閉需支付 ${cost} 元。下週起停止排片，仍需支付營運成本，可重新開放。費用列入下週雜支。`,demolish:`拆除需支付 ${cost} 元。下週永久移除此廳，租金不變。費用列入下週雜支。`,reopen:`重新開放需支付 ${cost} 元。下週起恢復排片，費用列入下週雜支。`}[kind];
     document.querySelector('#hall-alter-error').textContent='';hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
   });
   document.querySelector('#hall-alter-cancel').addEventListener('click',()=>hallDialog.close());

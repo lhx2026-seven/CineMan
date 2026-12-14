@@ -751,6 +751,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .hall-action-buttons button:disabled { opacity:.35; cursor:default; }
 #hall-alter-dialog { text-align:left; }
 #hall-alter-title { font-size:18px; margin:0 0 18px; }
+#hall-alter-dialog:has(#hall-rename-label:not([hidden])) #hall-alter-title { margin-bottom:4px; }
 #hall-rename-label { display:grid; gap:8px; }
 #hall-rename-label[hidden] { display:none; }
 #hall-rename-input { width:100%; box-sizing:border-box; min-height:44px; padding:8px; color:#dec59b; background:#100e0b; border:1px solid #a8937055; border-radius:5px; font:inherit; }
