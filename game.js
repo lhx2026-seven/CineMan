@@ -303,7 +303,7 @@ function initGame() {
   function renderBulletin(){
     if(annualMeeting){
       CinemaEvents.render({events:[]});
-      CinemaMeeting.render({state:annualMeeting,seed:runId,cinemaName:cinema.name,trend:CinemaFinancialTotals.annualTrend(gameDate.year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState}),figures:{...CinemaMeeting.summary(gameDate.year,boxOffice,activation,foodRevenue,merchandise,distributor),knownIncome:financialSummary?.annual.income??0,expenses:financialSummary?.annual.expenses??null,preTaxProfit:financialSummary?.annual.profit??null,profit:financialSummary?.annual.afterTaxProfit??null},topFive:secondRun?CinemaMeeting.topWeeks(gameDate.year,boxOffice):CinemaMeeting.topFilms(gameDate.year,boxOffice,CinemaMovieDatabase),rankingByWeek:secondRun});
+      CinemaMeeting.render({state:annualMeeting,seed:runId,cinemaName:cinema.name,trend:CinemaFinancialTotals.annualTrend(gameDate.year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState}),figures:{...CinemaMeeting.summary(gameDate.year,boxOffice,activation,foodRevenue,merchandise,distributor),knownIncome:financialSummary?.annual.income??0,expenses:financialSummary?.annual.expenses??null,preTaxProfit:financialSummary?.annual.reportedPreTaxProfit??null,profit:financialSummary?.annual.afterTaxProfit??null},topFive:secondRun?CinemaMeeting.topWeeks(gameDate.year,boxOffice):CinemaMeeting.topFilms(gameDate.year,boxOffice,CinemaMovieDatabase),rankingByWeek:secondRun});
     }else{
       document.querySelector('#annual-meeting-section').hidden=true;
       const week=currentWeek();
@@ -382,16 +382,16 @@ function initGame() {
     financialSummary=Object.fromEntries(['weekly','annual'].map(period=>[period,CinemaFinancialTotals.calculate({ticket:net[period],food:concessions[period],merchandise:merchIncome[period],other:income?.[period]||0},{...expenses[period],utilities:utilities[period],premises:rental[period]+realEstateTax[period]+management[period]+eventTotals[period==='weekly'?'premisesWeekly':'premisesAnnual']})]));
     vatState=CinemaVAT.snapshot({distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},gameDate.year,gameDate.week,annualMeeting?.settled===true);
     const vat=vatState.current;
-    document.querySelector('#annual-vat').textContent=(-vat.net||0).toLocaleString('zh-TW');
-    document.querySelector('#annual-vat-status').textContent=`${annualMeeting?.settled?'應繳':'暫估應繳'} NT$${vat.payable.toLocaleString('zh-TW')} · 結轉留抵 NT$${vat.credit.toLocaleString('zh-TW')}${vat.credit?'（非退現金）':''}`;
     financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual,vat.net);
     financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
-    financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-vat.net-financialSummary.annual.tax;
-    document.querySelector('#annual-income-tax').textContent=(-financialSummary.annual.tax||0).toLocaleString('zh-TW');
+    const taxPresentation=CinemaFinancialTotals.taxPresentation(financialSummary.annual.profit,financialSummary.annual.tax,vat,vatState.closed);
+    financialSummary.annual.afterTaxProfit=taxPresentation.afterTaxProfit;
+    financialSummary.annual.reportedPreTaxProfit=taxPresentation.preTaxProfit;
+    document.querySelector('#annual-income-tax').textContent=(-taxPresentation.tax||0).toLocaleString('zh-TW');
     if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit,financialSummary.annual);
     document.querySelector('#annual-profit').textContent=financialSummary.annual.afterTaxProfit.toLocaleString('zh-TW');
     document.querySelector('#weekly-profit').textContent=financialSummary.weekly.profit.toLocaleString('zh-TW');
-    document.querySelector('#annual-pretax-profit').textContent=financialSummary.annual.profit.toLocaleString('zh-TW');
+    document.querySelector('#annual-pretax-profit').textContent=taxPresentation.preTaxProfit.toLocaleString('zh-TW');
     document.querySelector('#report-weekly caption').textContent=`${displayPeriod()} 週報，依本週實際入帳收入與已出帳支出列計`;
     document.querySelector('#report-annual caption').textContent=`${gameDate.year} 年報，依本年度累計入帳收支及預扣稅金列計`;
   }

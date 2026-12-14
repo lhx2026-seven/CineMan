@@ -26,6 +26,12 @@
     if(!Number.isSafeInteger(Math.trunc(value)))throw Error('預扣稅金超出範圍');
     return Math.sign(value)*Math.round(Math.abs(value))||0;
   }
+  // Reclassify declared VAT into the single visible tax line, without changing profit.
+  function taxPresentation(grossProfit,incomeTax,vat,declared=false){
+    if(![grossProfit,incomeTax,vat.net,vat.payable].every(Number.isSafeInteger)||vat.payable<0||typeof declared!=='boolean')throw Error('稅金顯示資料錯誤');
+    const declaredVAT=declared?vat.payable:0;
+    return{tax:incomeTax+declaredVAT,preTaxProfit:grossProfit-vat.net+declaredVAT,afterTaxProfit:grossProfit-vat.net-incomeTax};
+  }
   // Reconstruct displayed cumulative after-tax profit from immutable bookings.
   // 51 is the virtual year-end close that recognizes operating W50 receipts.
   function annualTrend(year,states={}){
@@ -54,5 +60,5 @@
     });
     return{year,taxVersion:TAX_VERSION,vat:vat.at(-1),income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
   }
-  const api={TAX_VERSION,calculate,corporateIncomeTax,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
+  const api={TAX_VERSION,calculate,corporateIncomeTax,incomeTax,taxPresentation,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
 })(globalThis);
