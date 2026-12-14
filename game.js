@@ -51,7 +51,7 @@ function initGame() {
   let property = null, activation = null;
   let movies = null;
   let boxOffice=null,distributor=null,rent=null,propertyTax=null,managementFee=null,operatingExpenses=null,utilityBills=null,foodRevenue=null,merchandise=null,advancing=false,annualMeeting=null;
-  let eventState=null,eventBudgetState=null,baseAllocation=null;
+  let eventState=null,eventBudgetState=null,baseAllocation=null,vatState=null;
   let checkpoint = null, currentAllocation = null, restoring = true, bootFailed = false, storeAvailable = true;
   let saveQueue = Promise.resolve(false), saveRevision = 0,financialSummary=null,paymentNoticeAcknowledgedWeek=0,eventNoticeAcknowledged={week:0,ids:[]};
   const gameDate = {year:2022,week:1};
@@ -380,9 +380,13 @@ function initGame() {
     document.querySelector('#annual-other-income').textContent=income?income.annual.toLocaleString('zh-TW'):'—';
     document.querySelector('#annual-box-office').textContent=(boxOffice?.byYear[gameDate.year]||0).toLocaleString('zh-TW');
     financialSummary=Object.fromEntries(['weekly','annual'].map(period=>[period,CinemaFinancialTotals.calculate({ticket:net[period],food:concessions[period],merchandise:merchIncome[period],other:income?.[period]||0},{...expenses[period],utilities:utilities[period],premises:rental[period]+realEstateTax[period]+management[period]+eventTotals[period==='weekly'?'premisesWeekly':'premisesAnnual']})]));
-    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual);
+    vatState=CinemaVAT.snapshot({distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},gameDate.year,gameDate.week,annualMeeting?.settled===true);
+    const vat=vatState.current;
+    document.querySelector('#annual-vat').textContent=(-vat.net||0).toLocaleString('zh-TW');
+    document.querySelector('#annual-vat-status').textContent=`${annualMeeting?.settled?'應繳':'暫估應繳'} NT$${vat.payable.toLocaleString('zh-TW')} · 結轉留抵 NT$${vat.credit.toLocaleString('zh-TW')}${vat.credit?'（非退現金）':''}`;
+    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual,vat.net);
     financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
-    financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-financialSummary.annual.tax;
+    financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-vat.net-financialSummary.annual.tax;
     document.querySelector('#annual-income-tax').textContent=(-financialSummary.annual.tax||0).toLocaleString('zh-TW');
     if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit,financialSummary.annual);
     document.querySelector('#annual-profit').textContent=financialSummary.annual.afterTaxProfit.toLocaleString('zh-TW');
@@ -645,7 +649,7 @@ function initGame() {
     const values=formValues();
     const budgetLocks=Object.fromEntries(['maintenance','consumables'].map(name=>[name,form.elements[name].dataset.eventLocked ? (checkpoint?.budgetLocks?.[name]||false) : form.elements[name].disabled ? document.querySelector(`#${name}-lock`).title || true : false]));
     const snapshot={cinemaID:id,cinemaName:cinema.name,runId,year:gameDate.year,week:gameDate.week,
-      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,exclusiveFood,property,eventState,eventBudgetState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
+      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,exclusiveFood,property,eventState,eventBudgetState,vat:vatState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
       tabID:tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       reportTabID:reportTabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       detailsOpen:document.querySelector('#venue-details-title').getAttribute('aria-expanded')==='true'};

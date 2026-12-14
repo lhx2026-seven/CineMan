@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
-  const TAX_VERSION=2;
+  const TAX_VERSION=3;
+  const VAT=root.CinemaVAT||(typeof module!=='undefined'&&module.exports?require('./vat-rules.js'):null);
   const INCOME=['ticket','food','merchandise','other'];
   const EXPENSES=['personnel','goods','maintenance','marketing','other','utilities','premises'];
   function calculate(income,expenses){
@@ -16,9 +17,9 @@
     return Math.round(Math.min(taxableIncome*.2,(taxableIncome-120000)*.5));
   }
   // Keep the existing entertainment component; company income includes every income row.
-  function incomeTax(year,netTicket,totalExpenses,otherIncome=0){
-    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses,otherIncome].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
-    const base=netTicket+otherIncome-totalExpenses;
+  function incomeTax(year,netTicket,totalExpenses,otherIncome=0,vatAdjustment=0){
+    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses,otherIncome,vatAdjustment].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
+    const base=netTicket+otherIncome-totalExpenses-vatAdjustment;
     if(!Number.isSafeInteger(base))throw Error('預扣稅金基礎超出範圍');
     const entertainment=year<=2025?netTicket*3/40:0;
     const value=corporateIncomeTax(base)+entertainment;
@@ -44,14 +45,14 @@
     add(states.operatingExpenses,'expenses','bookedAt','total',(r,at)=>r.accountingYear??yearOf(at));
     for(const key of ['rent','propertyTax','managementFee','utilityBills'])add(states[key],'expenses','week','amount',r=>r.year);
     for(const r of states.eventState?.feeReceipts||[])if(r.year===year){const index=r.week-base-1;if(index<0||index>50)throw Error('事件費用週次錯誤');buckets[index].expenses+=r.rentDelta+r.taxDelta;}
-    let ticket=0,income=0,expenses=0;
+    const vat=VAT.timeline(states,year);let ticket=0,income=0,expenses=0;
     const points=buckets.map((bucket,index)=>{
       ticket+=bucket.ticket;income+=bucket.income;expenses+=bucket.expenses;
-      const profit=calculate({ticket,other:income},{other:expenses}).profit-incomeTax(year,ticket,expenses,income);
+      const profit=calculate({ticket,other:income},{other:expenses}).profit-vat[index].net-incomeTax(year,ticket,expenses,income,vat[index].net);
       if(!Number.isSafeInteger(profit))throw Error('年度走勢金額超出範圍');
       return{week:index+1,profit};
     });
-    return{year,taxVersion:TAX_VERSION,income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
+    return{year,taxVersion:TAX_VERSION,vat:vat.at(-1),income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
   }
   const api={TAX_VERSION,calculate,corporateIncomeTax,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
 })(globalThis);

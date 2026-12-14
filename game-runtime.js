@@ -2172,10 +2172,69 @@ globalThis.CinemaAnnualResponses = {
 })(globalThis);
 
 ;
+// Source: vat-rules.js
+'use strict';
+(function(root){
+  const VERSION=1,yearOf=week=>2022+Math.floor((week-1)/50);
+  const TAXABLE_EVENT_RENTS=new Set(['ee001','ee002','ee003','ee004','ec028']);
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  function calculate(outputBase,inputBase,openingCredit=0){
+    if(![outputBase,inputBase,openingCredit].every(valid))throw Error('營業稅資料錯誤');
+    const output=Math.round(outputBase/21),input=Math.round(inputBase/21),net=output-input;
+    return{outputBase,inputBase,output,input,net,openingCredit,payable:Math.max(0,net-openingCredit),credit:Math.max(0,openingCredit-net)};
+  }
+  // Explicit game invoice policy: ordinary purchases only; event extras, payroll,
+  // rent, fines, compensation and property taxes do not establish input invoices.
+  function buckets(states={}){
+    const years=new Map();
+    function add(year,at,side,amount){
+      if(!Number.isInteger(year)||year<2022||!Number.isInteger(at)||!valid(amount))throw Error('營業稅收據錯誤');
+      const index=at-(year-2022)*50-1;if(index<0||index>50)throw Error('營業稅年度歸屬錯誤');
+      if(!years.has(year))years.set(year,Array.from({length:51},()=>({outputBase:0,inputBase:0})));
+      const bucket=years.get(year)[index];bucket[side]+=amount;if(!valid(bucket[side]))throw Error('營業稅金額超出範圍');
+    }
+    for(const r of states.distributor?.receipts||[]){
+      const year=r.accountingYear??yearOf(r.at);
+      if(r.type==='gross'&&valid(r.gross))add(year,r.at,'outputBase',r.gross);
+      if(['gross','rental','guarantee'].includes(r.type)&&Number.isSafeInteger(r.deduction)&&r.deduction<0)add(year,r.at,'inputBase',-r.deduction);
+    }
+    for(const [key,amount]of[['foodRevenue','gross'],['merchandise','total'],['activation','gross']])for(const r of states[key]?.receipts||[])if(valid(r[amount]))add(r.accountingYear??yearOf(r.bookedAt),r.bookedAt,'outputBase',r[amount]);
+    for(const r of states.eventState?.receipts||[])if(valid(r.gross)&&states.eventState.draws?.some(d=>d.week===r.earnedAt&&d.applied&&d.choice==='1'&&TAXABLE_EVENT_RENTS.has(d.id)))add(r.accountingYear??yearOf(r.bookedAt),r.bookedAt,'outputBase',r.gross);
+    for(const r of states.operatingExpenses?.receipts||[]){
+      if(!r.inputs||!r.amounts)continue;
+      let amount=0;for(const field of['goods','maintenance','marketing']){const cost=r.amounts[field],extra=r.inputs.eventAdjustments?.[field]??0;if(!valid(cost)||!valid(extra)||extra>cost)throw Error('營業稅進項分類錯誤');amount+=cost-extra;}
+      add(r.accountingYear??yearOf(r.bookedAt),r.bookedAt,'inputBase',amount);
+    }
+    for(const key of['utilityBills','managementFee'])for(const r of states[key]?.receipts||[])if(valid(r.amount))add(r.year??yearOf(r.week),r.week,'inputBase',r.amount);
+    return years;
+  }
+  function timelineFrom(data,year){
+    if(!Number.isInteger(year)||year<2022)throw Error('營業稅年度錯誤');
+    let openingCredit=0;
+    for(const prior of [...data.keys()].filter(y=>y<year).sort((a,b)=>a-b)){
+      const totals=data.get(prior).reduce((sum,b)=>({outputBase:sum.outputBase+b.outputBase,inputBase:sum.inputBase+b.inputBase}),{outputBase:0,inputBase:0});openingCredit=calculate(totals.outputBase,totals.inputBase,openingCredit).credit;
+    }
+    let outputBase=0,inputBase=0;
+    return(data.get(year)||Array.from({length:51},()=>({outputBase:0,inputBase:0}))).map((b,index)=>{outputBase+=b.outputBase;inputBase+=b.inputBase;return{week:index+1,...calculate(outputBase,inputBase,openingCredit)};});
+  }
+  function timeline(states,year){return timelineFrom(buckets(states),year);}
+  function annual(states,year){return timeline(states,year).at(-1);}
+  function snapshot(states,year,week,closed=false){
+    if(!Number.isInteger(week)||week<1||week>50)throw Error('營業稅週次錯誤');
+    const data=buckets(states),settlements=[];for(let y=2022;y<year;y++)settlements.push({year:y,...timelineFrom(data,y).at(-1)});
+    const current=timelineFrom(data,year)[closed?50:week-1];
+    if(closed)settlements.push({year,...current});
+    return{version:VERSION,year,week,closed,settlements,current};
+  }
+  const api={VERSION,calculate,buckets,timeline,annual,snapshot};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaVAT=api;
+})(globalThis);
+
+;
 // Source: financial-totals.js
 'use strict';
 (function(root){
-  const TAX_VERSION=2;
+  const TAX_VERSION=3;
+  const VAT=root.CinemaVAT||(typeof module!=='undefined'&&module.exports?require('./vat-rules.js'):null);
   const INCOME=['ticket','food','merchandise','other'];
   const EXPENSES=['personnel','goods','maintenance','marketing','other','utilities','premises'];
   function calculate(income,expenses){
@@ -2191,9 +2250,9 @@ globalThis.CinemaAnnualResponses = {
     return Math.round(Math.min(taxableIncome*.2,(taxableIncome-120000)*.5));
   }
   // Keep the existing entertainment component; company income includes every income row.
-  function incomeTax(year,netTicket,totalExpenses,otherIncome=0){
-    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses,otherIncome].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
-    const base=netTicket+otherIncome-totalExpenses;
+  function incomeTax(year,netTicket,totalExpenses,otherIncome=0,vatAdjustment=0){
+    if(!Number.isInteger(year)||year<2022||![netTicket,totalExpenses,otherIncome,vatAdjustment].every(Number.isSafeInteger)||totalExpenses<0)throw Error('預扣稅金基礎資料錯誤');
+    const base=netTicket+otherIncome-totalExpenses-vatAdjustment;
     if(!Number.isSafeInteger(base))throw Error('預扣稅金基礎超出範圍');
     const entertainment=year<=2025?netTicket*3/40:0;
     const value=corporateIncomeTax(base)+entertainment;
@@ -2219,14 +2278,14 @@ globalThis.CinemaAnnualResponses = {
     add(states.operatingExpenses,'expenses','bookedAt','total',(r,at)=>r.accountingYear??yearOf(at));
     for(const key of ['rent','propertyTax','managementFee','utilityBills'])add(states[key],'expenses','week','amount',r=>r.year);
     for(const r of states.eventState?.feeReceipts||[])if(r.year===year){const index=r.week-base-1;if(index<0||index>50)throw Error('事件費用週次錯誤');buckets[index].expenses+=r.rentDelta+r.taxDelta;}
-    let ticket=0,income=0,expenses=0;
+    const vat=VAT.timeline(states,year);let ticket=0,income=0,expenses=0;
     const points=buckets.map((bucket,index)=>{
       ticket+=bucket.ticket;income+=bucket.income;expenses+=bucket.expenses;
-      const profit=calculate({ticket,other:income},{other:expenses}).profit-incomeTax(year,ticket,expenses,income);
+      const profit=calculate({ticket,other:income},{other:expenses}).profit-vat[index].net-incomeTax(year,ticket,expenses,income,vat[index].net);
       if(!Number.isSafeInteger(profit))throw Error('年度走勢金額超出範圍');
       return{week:index+1,profit};
     });
-    return{year,taxVersion:TAX_VERSION,income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
+    return{year,taxVersion:TAX_VERSION,vat:vat.at(-1),income:ticket+income,expenses,points,min:Math.min(...points.map(p=>p.profit)),max:Math.max(...points.map(p=>p.profit))};
   }
   const api={TAX_VERSION,calculate,corporateIncomeTax,incomeTax,annualTrend};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinancialTotals=api;
 })(globalThis);
@@ -2566,7 +2625,7 @@ function initGame() {
   let property = null, activation = null;
   let movies = null;
   let boxOffice=null,distributor=null,rent=null,propertyTax=null,managementFee=null,operatingExpenses=null,utilityBills=null,foodRevenue=null,merchandise=null,advancing=false,annualMeeting=null;
-  let eventState=null,eventBudgetState=null,baseAllocation=null;
+  let eventState=null,eventBudgetState=null,baseAllocation=null,vatState=null;
   let checkpoint = null, currentAllocation = null, restoring = true, bootFailed = false, storeAvailable = true;
   let saveQueue = Promise.resolve(false), saveRevision = 0,financialSummary=null,paymentNoticeAcknowledgedWeek=0,eventNoticeAcknowledged={week:0,ids:[]};
   const gameDate = {year:2022,week:1};
@@ -2895,9 +2954,13 @@ function initGame() {
     document.querySelector('#annual-other-income').textContent=income?income.annual.toLocaleString('zh-TW'):'—';
     document.querySelector('#annual-box-office').textContent=(boxOffice?.byYear[gameDate.year]||0).toLocaleString('zh-TW');
     financialSummary=Object.fromEntries(['weekly','annual'].map(period=>[period,CinemaFinancialTotals.calculate({ticket:net[period],food:concessions[period],merchandise:merchIncome[period],other:income?.[period]||0},{...expenses[period],utilities:utilities[period],premises:rental[period]+realEstateTax[period]+management[period]+eventTotals[period==='weekly'?'premisesWeekly':'premisesAnnual']})]));
-    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual);
+    vatState=CinemaVAT.snapshot({distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},gameDate.year,gameDate.week,annualMeeting?.settled===true);
+    const vat=vatState.current;
+    document.querySelector('#annual-vat').textContent=(-vat.net||0).toLocaleString('zh-TW');
+    document.querySelector('#annual-vat-status').textContent=`${annualMeeting?.settled?'應繳':'暫估應繳'} NT$${vat.payable.toLocaleString('zh-TW')} · 結轉留抵 NT$${vat.credit.toLocaleString('zh-TW')}${vat.credit?'（非退現金）':''}`;
+    financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual,vat.net);
     financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
-    financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-financialSummary.annual.tax;
+    financialSummary.annual.afterTaxProfit=financialSummary.annual.profit-vat.net-financialSummary.annual.tax;
     document.querySelector('#annual-income-tax').textContent=(-financialSummary.annual.tax||0).toLocaleString('zh-TW');
     if(annualMeeting?.settled&&!annualMeeting.early)eventState=CinemaEventRules.closeYear(eventState,gameDate.year,financialSummary.annual.afterTaxProfit,financialSummary.annual);
     document.querySelector('#annual-profit').textContent=financialSummary.annual.afterTaxProfit.toLocaleString('zh-TW');
@@ -3160,7 +3223,7 @@ function initGame() {
     const values=formValues();
     const budgetLocks=Object.fromEntries(['maintenance','consumables'].map(name=>[name,form.elements[name].dataset.eventLocked ? (checkpoint?.budgetLocks?.[name]||false) : form.elements[name].disabled ? document.querySelector(`#${name}-lock`).title || true : false]));
     const snapshot={cinemaID:id,cinemaName:cinema.name,runId,year:gameDate.year,week:gameDate.week,
-      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,exclusiveFood,property,eventState,eventBudgetState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
+      values,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,exclusiveFood,property,eventState,eventBudgetState,vat:vatState,activation,annualMeeting,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,budgetLocks,paymentNoticeAcknowledgedWeek,eventNoticeAcknowledged,
       tabID:tabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       reportTabID:reportTabs.find(tab=>tab.getAttribute('aria-selected')==='true')?.id,
       detailsOpen:document.querySelector('#venue-details-title').getAttribute('aria-expanded')==='true'};

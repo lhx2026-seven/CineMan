@@ -10,13 +10,13 @@ for(const width of[390,1440]){
  async function check(){return page.evaluate(()=>{
   const read=id=>Number(document.querySelector('#'+id).textContent.replaceAll(',',''))||0;
   const income=read('annual-net-box-office')+read('annual-concessions')+read('annual-other-income'),expenses=['personnel','goods','maintenance','marketing','other','utilities','rent'].reduce((sum,k)=>sum+read('annual-'+k),0),profit=income-expenses;
-  const company=profit<=120000?0:Math.round(Math.min(profit*.2,(profit-120000)*.5));const raw=company+read('annual-net-box-office')*.075,tax=Math.sign(raw)*Math.round(Math.abs(raw))||0;
-  return{income,expenses,company,tax,displayTax:-read('annual-income-tax'),profit,displayProfit:read('annual-profit')};
+  const vat=-read('annual-vat'),netProfit=profit-vat;const company=netProfit<=120000?0:Math.round(Math.min(netProfit*.2,(netProfit-120000)*.5));const raw=company+read('annual-net-box-office')*.075,tax=Math.sign(raw)*Math.round(Math.abs(raw))||0;
+  return{income,expenses,vat,company,tax,displayTax:-read('annual-income-tax'),profit,displayProfit:read('annual-profit')};
  });}
- const result=await check();assert(result.income>=2000000);assert(result.company>100000);assert.equal(result.displayTax,result.tax);assert.equal(result.displayProfit,result.profit-result.tax);
- await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const before=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));
- await page.reload();await page.locator('#venue-data').waitFor();assert.deepEqual(await check(),result);
- const after=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));for(const key of['boxOffice','distributor','operatingExpenses','foodRevenue','merchandise'])assert.deepEqual(after[key],before[key]);assert.deepEqual(errors,[]);
+ const result=await check();assert(result.income>=2000000);assert(result.company>100000);assert.equal(result.displayTax,result.tax);assert.equal(result.displayProfit,result.profit-result.vat-result.tax);
+ await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const before=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(before.vat.version,1);assert.equal(before.vat.current.net,result.vat);assert.equal(before.vat.settlements.length,0);assert(before.vat.current.output>0);assert.equal(await page.locator('#report-weekly #annual-vat').count(),0);
+ await page.reload();await page.locator('#venue-data').waitFor();assert.deepEqual(await check(),result);await page.locator('#tab-annual').click();assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
+ const after=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));for(const key of['boxOffice','distributor','operatingExpenses','foodRevenue','merchandise'])assert.deepEqual(after[key],before[key]);assert.deepEqual(after.vat,before.vat);assert.deepEqual(errors,[]);
  console.log('PASS',width,'other-income-inclusive company tax, untouched entertainment, annual profit and immutable reload');
  if(width===390){
   const ledgerBefore=await page.evaluate(async()=>{
@@ -31,7 +31,7 @@ for(const width of[390,1440]){
   });
   await page.reload();await page.locator('#venue-data').waitFor();await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
   const migrated=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));
-  assert.equal(migrated.eventState.annualFinancials[2022].taxVersion,2);assert.notEqual(migrated.eventState.annualProfits[2022],987654321);
+  assert.equal(migrated.eventState.annualFinancials[2022].taxVersion,3);assert.notEqual(migrated.eventState.annualProfits[2022],987654321);
   const expected=await page.evaluate(s=>CinemaFinancialTotals.annualTrend(2022,s).points.at(-1).profit,migrated);assert.equal(migrated.eventState.annualProfits[2022],expected);assert.deepEqual(migrated.operatingExpenses,ledgerBefore.operatingExpenses);assert.deepEqual(migrated.boxOffice.receipts.map(r=>[r.earnedAt,r.total]),ledgerBefore.boxOffice.receipts.map(r=>[r.earnedAt,r.total]));assert.deepEqual(errors,[]);
   console.log('PASS complete prior-year tax-summary migration/version without rewriting historical receipt amounts');
  }

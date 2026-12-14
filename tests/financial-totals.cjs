@@ -33,8 +33,8 @@ const states={
  utilityBills:{receipts:[{week:8,year:2022,amount:2000}]},propertyTax:{receipts:[{week:46,year:2022,amount:300}]}
 };
 const before=JSON.stringify(states),trend=F.annualTrend(2022,states),profit=w=>trend.points[w-1].profit;
-assert.equal(trend.points.length,51);assert.equal(profit(1),-925);assert.equal(profit(2),6825);assert.equal(profit(3),7325);assert.equal(profit(4),-3525);assert.equal(profit(8),-5525);assert.equal(profit(46),-5825);assert.equal(profit(50),-5825);assert.equal(profit(51),-2625);assert.equal(trend.min,-5825);assert.equal(trend.max,7325);assert.equal(JSON.stringify(states),before);
-const nextYear=F.annualTrend(2023,states);assert.equal(nextYear.points[0].profit,-500+999999-F.incomeTax(2023,-500,0,999999));
+assert.equal(trend.points.length,51);assert.equal(profit(1),-925);assert.equal(profit(2),6777);assert.equal(profit(3),7254);assert.equal(profit(4),-3644);assert.equal(profit(8),-5549);assert.equal(profit(46),-5849);assert.equal(profit(50),-5849);assert.equal(profit(51),-2649);assert.equal(trend.min,-5849);assert.equal(trend.max,7254);assert.equal(JSON.stringify(states),before);
+const nextYear=F.annualTrend(2023,states);assert.equal(nextYear.points[0].profit,-500+999999-47619-F.incomeTax(2023,-500,0,999999,47619));
 for(const year of[2022,2025,2026]){
  const s={distributor:{receipts:[{at:(year-2022)*50+1,accountingYear:year,net:100000}]},rent:{receipts:[{week:(year-2022)*50+4,year,amount:80000}]}};
  const t=F.annualTrend(year,s);assert.equal(t.points[0].profit,100000-F.incomeTax(year,100000,0));assert.equal(t.points[3].profit,20000-F.incomeTax(year,100000,80000));
