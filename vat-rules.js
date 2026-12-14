@@ -27,7 +27,7 @@
     for(const r of states.eventState?.receipts||[])if(valid(r.gross)&&states.eventState.draws?.some(d=>d.week===r.earnedAt&&d.applied&&d.choice==='1'&&TAXABLE_EVENT_RENTS.has(d.id)))add(r.accountingYear??yearOf(r.bookedAt),r.bookedAt,'outputBase',r.gross);
     for(const r of states.operatingExpenses?.receipts||[]){
       if(!r.inputs||!r.amounts)continue;
-      let amount=0;for(const field of['goods','maintenance','marketing']){const cost=r.amounts[field],extra=r.inputs.eventAdjustments?.[field]??0;if(!valid(cost)||!valid(extra)||extra>cost)throw Error('營業稅進項分類錯誤');amount+=cost-extra;}
+      let amount=0;for(const field of['goods','maintenance','marketing']){const cost=r.amounts[field],extra=(r.inputs.eventAdjustments?.[field]??0)+(r.inputs.eventExpenses||[]).filter(e=>e.field===field).reduce((n,e)=>n+e.amount,0);if(!valid(cost)||!valid(extra)||extra>cost)throw Error('營業稅進項分類錯誤');amount+=cost-extra;}
       add(r.accountingYear??yearOf(r.bookedAt),r.bookedAt,'inputBase',amount);
     }
     for(const key of['utilityBills','managementFee'])for(const r of states[key]?.receipts||[])if(valid(r.amount))add(r.year??yearOf(r.week),r.week,'inputBase',r.amount);

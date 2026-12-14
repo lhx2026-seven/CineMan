@@ -3,14 +3,14 @@
   const KEYS=Object.freeze(['personnel','goods','maintenance','marketing','other']);
   const whole=value=>Math.round(value+Number.EPSILON*Math.max(1,Math.abs(value))*4);
   function number(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw Error('營運支出參數錯誤');return n;}
-  function eventTotal(events){
-    if(!Array.isArray(events)||events.some(e=>!e||typeof e.id!=='string'||!e.id||!Number.isSafeInteger(e.amount)||e.amount<0)||new Set(events.map(e=>e.id)).size!==events.length)throw Error('事件支出紀錄錯誤');
-    return events.reduce((sum,e)=>sum+e.amount,0);
+  function eventTotal(events,field){
+    if(!Array.isArray(events)||events.some(e=>!e||typeof e.id!=='string'||!e.id||!Number.isSafeInteger(e.amount)||e.amount<0||e.field!==undefined&&!['other','maintenance'].includes(e.field))||new Set(events.map(e=>e.id)).size!==events.length)throw Error('事件支出紀錄錯誤');
+    return events.filter(e=>field===undefined||(e.field||'other')===field).reduce((sum,e)=>sum+e.amount,0);
   }
   function calculate(inputs){
     for(const key of['staffing','foodCost','maintenance','marketing','specialSessions','posterQuantity','posterPrice','figureQuantity','figurePrice'])number(inputs[key]);
     if(inputs.specialSessions>5)throw Error('特別場場數錯誤');
-    const amounts={personnel:whole(inputs.staffing*1.2+inputs.specialSessions*500),goods:whole(inputs.foodCost+inputs.posterQuantity*inputs.posterPrice*.1+inputs.figureQuantity*inputs.figurePrice*.2),maintenance:inputs.maintenance,marketing:inputs.marketing,other:inputs.consumables===undefined?0:whole(number(inputs.consumables)+inputs.specialSessions*5000+eventTotal(inputs.eventExpenses??[]))};
+    const amounts={personnel:whole(inputs.staffing*1.2+inputs.specialSessions*500),goods:whole(inputs.foodCost+inputs.posterQuantity*inputs.posterPrice*.1+inputs.figureQuantity*inputs.figurePrice*.2),maintenance:inputs.maintenance,marketing:inputs.marketing,other:inputs.consumables===undefined?0:whole(number(inputs.consumables)+inputs.specialSessions*5000+eventTotal(inputs.eventExpenses??[],'other'))};
     if(inputs.costFactors!==undefined){
       const factors=inputs.costFactors;if(!factors||Object.keys(factors).some(k=>!['personnel','goods','maintenance'].includes(k))||Object.values(factors).some(f=>!Number.isFinite(f)||f<1))throw Error('事件成本倍率錯誤');
       amounts.personnel=whole(inputs.staffing*(factors.personnel??1.2)+inputs.specialSessions*500);
@@ -18,6 +18,7 @@
       amounts.maintenance=whole(inputs.maintenance*(factors.maintenance??1));
     }
     if(inputs.eventAdjustments!==undefined){if(!inputs.eventAdjustments||Object.keys(inputs.eventAdjustments).some(k=>!KEYS.includes(k)))throw Error('事件支出項目錯誤');for(const key of KEYS)amounts[key]+=number(inputs.eventAdjustments[key]??0);}
+    amounts.maintenance+=eventTotal(inputs.eventExpenses??[],'maintenance');
     if(KEYS.some(key=>!Number.isSafeInteger(amounts[key])||amounts[key]<0))throw Error('營運支出超出範圍');
     return amounts;
   }

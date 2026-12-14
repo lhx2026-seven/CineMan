@@ -1,11 +1,11 @@
 const{chromium}=require('playwright'),assert=require('node:assert/strict');
 globalThis.CinemaRules=require('../assignment-rules.js');const P=require('../property-rules.js'),DB=require('../data/cinemas.json');
 const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8068';let run;
-for(let n=0;n<1000;n++){const r='hall-construction/'+n,p=P.draw(DB,'C04',r),a=CinemaRules.generate(DB,'C04',r,null,p.locationID);if(a.screenCount>=4&&a.screens.some(s=>s.type==='EXTRA'&&s.name.startsWith('IMAX'))){run=r;break;}}assert(run);
+for(let n=0;n<1000;n++){const r='hall-management/'+n,p=P.draw(DB,'C04',r),a=CinemaRules.generate(DB,'C04',r,null,p.locationID);if(a.screenCount>=4&&a.screens.some(s=>s.type==='EXTRA'&&s.name.startsWith('IMAX'))){run=r;break;}}assert(run);
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
 for(const width of[320,390,1440]){
  const p=await b.newPage({viewport:{width,height:1000},reducedMotion:'reduce'}),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.addInitScript(()=>{let db;Object.defineProperty(globalThis,'CinemaEventDatabase',{get:()=>db,set:v=>db={...v,events:v.events.map(e=>({...e,condition:{cinemas:['off']}}))}});});
+ await p.addInitScript(()=>{let rules;Object.defineProperty(globalThis,'CinemaRules',{get:()=>rules,set:v=>rules={...v,seededRandom:seed=>seed.startsWith('halls/board/v1/')?()=>.999999:v.seededRandom(seed)}});let db;Object.defineProperty(globalThis,'CinemaEventDatabase',{get:()=>db,set:v=>db={...v,events:v.events.map(e=>({...e,condition:{cinemas:['off']}}))}});});
  await p.goto(`${base}/game.html?cinema=C04&fresh=1&run=${encodeURIComponent(run)}`);await p.locator('#venue-data').waitFor();await p.waitForFunction(()=>!document.body.classList.contains('page-entering'));
  await p.evaluate(async()=>{await CinemaSave.setEnabled(true);document.querySelector('[name=staffing]').dispatchEvent(new Event('input',{bubbles:true}));});
  async function save(){await p.waitForTimeout(250);return p.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));}

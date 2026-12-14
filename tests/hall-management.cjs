@@ -9,12 +9,12 @@ const next=H.project(base,state,2);assert.equal(next.screenCount,2);assert.equal
 const expenses=H.expenses(state,1);assert.equal(expenses.reduce((n,e)=>n+e.amount,0),300000);assert.deepEqual(H.expenses(state,2),[]);
 assert.deepEqual(H.project(base,H.resolve(state,2),2),next);assert.deepEqual(base,original);
 state=H.change(state,next,2,0,'reopen');assert.equal(H.operating(H.project(base,state,2)).screenCount,1);assert.equal(H.operating(H.project(base,state,3)).screenCount,2);assert.equal(H.expenses(state,2)[0].amount,100000);
-const inputs={consumables:0,staffing:20000,foodCost:1000,maintenance:10000,marketing:0,specialSessions:0,posterQuantity:0,posterPrice:0,figureQuantity:0,figurePrice:0,eventExpenses:expenses};assert.equal(O.calculate(inputs).other,300000);
+const inputs={consumables:0,staffing:20000,foodCost:1000,maintenance:10000,marketing:0,specialSessions:0,posterQuantity:0,posterPrice:0,figureQuantity:0,figurePrice:0,eventExpenses:expenses};assert.equal(O.calculate(inputs).other,0);assert.equal(O.calculate(inputs).maintenance,310000);
 console.log('PASS hall identity/IMAX format, scheduled close/reopen/demolition, retained costs, last-open guard, frozen fees, no repeated expenses and reload');
 let yearEnd=H.change(H.create(),base,50,0,'rename','新廳名');
 const v={staffing:'20000',foodCost:'0',maintenance:'10000',marketing:'0',consumables:'0'},m={earnedAt:50,bookedAt:51,items:{poster:{produced:0,price:0},figure:{produced:0,price:0}}};
 const ledger=O.advance(O.create(),{earnedAt:50,bookedAt:51,accountingYear:2022},v,m,H.expenses(yearEnd,50));
-assert.equal(ledger.receipts[0].amounts.other,100000);assert.equal(ledger.receipts[0].accountingYear,2022);assert.deepEqual(O.resolve(ledger,51),ledger);assert.deepEqual(H.expenses(H.resolve(yearEnd,51),51),[]);
+assert.equal(ledger.receipts[0].amounts.other,0);assert.equal(ledger.receipts[0].amounts.maintenance,110000);assert.equal(ledger.receipts[0].accountingYear,2022);assert.deepEqual(O.resolve(ledger,51),ledger);assert.deepEqual(H.expenses(H.resolve(yearEnd,51),51),[]);
 assert.equal(H.project(base,H.resolve(yearEnd,51),51).screens[0].displayName,'新廳名');
 console.log('PASS W50 alteration fee belongs to the ending year, survives year boundary, and is not charged again');
 const work=H.change(H.create(),base,1,0,'split',null,{seats:[100,200]});

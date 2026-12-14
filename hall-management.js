@@ -2,6 +2,7 @@
 (function(root){
   // One place to tune player-initiated alteration fees.
   const COSTS=Object.freeze({rename:100000,close:100000,demolish:100000,reopen:100000,split:100000,merge:100000});
+  const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
   function create(){return{version:1,actions:[]};}
   function resolve(saved,now){
@@ -14,6 +15,10 @@
         if(a.kind==='split'&&(a.targets.length!==1||a.outputs.length<2||a.outputs.length>30)||a.kind==='merge'&&(a.targets.length<2||a.targets.length>3||a.outputs.length!==1))throw Error('影廳工程數量錯誤');
       }
       if(a.kind==='rename'&&(typeof a.name!=='string'||!a.name.trim()||[...a.name].length>12))throw Error('影廳名稱存檔錯誤');
+    }
+    if(saved.requests!==undefined){
+      if(!Array.isArray(saved.requests))throw Error('股東表決存檔錯誤');
+      for(const [i,r]of saved.requests.entries())if(r.id!==`hall-board/${i+1}`||!BOARD_KINDS.includes(r.kind)||!Number.isSafeInteger(r.week)||r.week<1||r.week>now||r.year!==yearOf(r.week)||!Number.isSafeInteger(r.ordinal)||r.ordinal<1||r.rate!==(r.ordinal===1?.5:.99)||typeof r.approved!=='boolean')throw Error('股東表決紀錄錯誤');
     }
     return structuredClone(saved);
   }
@@ -87,6 +92,20 @@
     const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:COSTS[kind],...(kind==='rename'?{name}:{}),...structure};
     return{...state,actions:[...state.actions,a]};
   }
-  const expenses=(state,week)=>state.actions.filter(a=>a.week===week&&a.cost>0).map(a=>({id:a.id,amount:a.cost}));
-  const api={COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const expenses=(state,week)=>state.actions.filter(a=>a.week===week&&a.cost>0).map(a=>({id:a.id,amount:a.cost,field:'maintenance'}));
+  function available(profit,state,week){return Number.isFinite(profit)?profit-expenses(state,week).reduce((n,e)=>n+e.amount,0):0;}
+  function boardTerms(state,week){
+    const year=yearOf(week),legacy=state.actions.filter(a=>BOARD_KINDS.includes(a.kind)&&!a.boardRequest&&yearOf(a.week)===year).length;
+    const ordinal=legacy+(state.requests||[]).filter(r=>r.year===year).length+1;
+    return{year,ordinal,rate:ordinal===1?.5:.99};
+  }
+  function submit(state,allocation,week,screenID,kind,name,options,seed){
+    const candidate=change(state,allocation,week,screenID,kind,name,options);
+    if(!BOARD_KINDS.includes(kind))return{state:candidate,approved:true};
+    const terms=boardTerms(state,week),request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,...terms,approved:root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate};
+    const next={...(request.approved?candidate:state),requests:[...(state.requests||[]),request]};
+    if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
+    return{state:next,approved:request.approved,request};
+  }
+  const api={available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);
