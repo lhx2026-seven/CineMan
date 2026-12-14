@@ -362,13 +362,13 @@ body[data-cinema="baogong"] .counter-shade { background:linear-gradient(0deg,#03
 .venue-totals strong { font-size:22px; font-weight:400; color:#ecd1a0; font-variant-numeric:tabular-nums; }
 .venue-totals dd span { font-size:10px; color:#afa99f; }
 .venue-extras { grid-column:1/-1; grid-row:2; margin:5px 0 0; color:#bda67b; font-size:11px; line-height:1.7; }
-.venue-table-scroll { grid-column:1/-1; grid-row:3; margin-top:8px; max-height:260px; overflow:auto; scrollbar-gutter:stable; }
+.venue-table-scroll { grid-column:1/-1; grid-row:3; margin-top:8px; max-height:260px; overflow:auto; scrollbar-gutter:stable both-edges; }
 .venue-table { border-collapse:collapse; table-layout:fixed; width:100%; font-size:11px; font-variant-numeric:tabular-nums; }
 .venue-table th, .venue-table td { text-align:left; padding:7px 4px; border-bottom:1px solid #ffffff0b; color:#b8ac96; }
 .venue-table th { font-weight:400; color:#dec59b; }
-.venue-table th:first-child { width:28%; }
+.venue-table th:first-child { width:23%; }
 .venue-table .hall-actions-heading { width:54%; }
-.venue-table th:last-child { width:18%; white-space:nowrap; }
+.venue-table th:last-child { width:23%; white-space:nowrap; }
 .venue-table th:last-child, .venue-table td:last-child { text-align:right; }
 .venue-retry { min-height:44px; background:#b9934a18; color:#f6d9a4; border:1px solid var(--line); border-radius:6px; padding:8px 16px; }
 @media(max-width:760px) {
@@ -746,7 +746,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .venue-table .hall-actions-heading,.venue-table .hall-actions { text-align:center; }
 .hall-action-buttons { display:flex; justify-content:center; gap:1px; }
 /* Keep identical geometry when collapsed, including native scrollbar layout. */
-.hall-action-buttons[hidden] { display:flex; visibility:hidden; pointer-events:none; }
+.hall-action-buttons[hidden] { display:flex !important; visibility:hidden; pointer-events:none; }
 .hall-action-buttons button { min-height:0; height:16px; padding:1px; border-radius:3px; font-size:10px; line-height:12px; white-space:nowrap; }
 #hall-alter-toggle:disabled,.hall-action-buttons button:disabled { opacity:.35; cursor:default; }
 #hall-alter-dialog { text-align:left; }
