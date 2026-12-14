@@ -32,7 +32,7 @@
     const rows = allocation.screens.map((screen,index) => {
       const tr = document.createElement('tr'),number=(screen.eventScreenID??index)+1;
       const label = screen.underConstructionUntil ? `${number}廳（改裝中）` : screen.type === 'EXTRA' ? `${number}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${number}廳`;
-      const status=screen.pendingAlteration?`（下週${{close:'關閉',demolish:'拆除',reopen:'開放',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
+      const status=screen.pendingAlteration?`（待${{close:'關閉',demolish:'拆除',reopen:'開放',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
       const title=screen.displayName?`${screen.displayName}${screen.type==='EXTRA'?`（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）`:''}`:label;
       tr.dataset.screenId=String(screen.eventScreenID??index);
       for (const value of [title+status, screen.size.toLocaleString('zh-TW')]) {
