@@ -348,7 +348,7 @@
     },
     {
       "id": "eb003",
-      "message": "人力長期不足，引發資深員工離職潮",
+      "message": "資深員工爆離職潮",
       "weight": 1,
       "repeatable": true,
       "triggerText": "連四週玩家設定人力預算<((廳數+1)*9000)",
@@ -468,7 +468,7 @@
       "choices": [
         {
           "id": "1",
-          "label": "查清事實並對受害員工撫慰",
+          "label": "查清事實、安撫員工",
           "resultText": "財報人事支出強制加20,000",
           "effects": [
             {
