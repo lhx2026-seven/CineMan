@@ -11,13 +11,17 @@ for(const width of[390,1440]){
   const read=id=>Number(document.querySelector('#'+id).textContent.replaceAll(',',''))||0;
   const income=read('annual-net-box-office')+read('annual-concessions')+read('annual-other-income'),expenses=['personnel','goods','maintenance','marketing','other','utilities','rent'].reduce((sum,k)=>sum+read('annual-'+k),0),profit=income-expenses;
   const vat=vatData.net,netProfit=profit-vat;const company=netProfit<=120000?0:Math.round(Math.min(netProfit*.2,(netProfit-120000)*.5));const raw=company+read('annual-net-box-office')*.075,tax=Math.sign(raw)*Math.round(Math.abs(raw))||0;
-  return{income,expenses,vat,company,tax,displayTax:-read('annual-income-tax'),profit,displayProfit:read('annual-profit'),displayPreTax:read('annual-pretax-profit')};
+  return{income,expenses,vat,company,incomeTax:tax,tax:tax+vatData.payable,displayTax:-read('annual-income-tax'),profit,displayProfit:read('annual-profit'),displayPreTax:read('annual-pretax-profit')};
  },saved.vat.current);}
- const result=await check();assert(result.income>=2000000);assert(result.company>100000);assert.equal(result.displayTax,result.tax);assert.equal(result.displayProfit,result.profit-result.vat-result.tax);
+ const result=await check();assert(result.income>=2000000);assert(result.company>100000);assert.equal(result.displayTax,result.tax);assert.equal(result.displayProfit,result.profit-result.vat-result.incomeTax);
  await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const before=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(before.vat.version,1);assert.equal(before.vat.current.net,result.vat);assert.equal(before.vat.settlements.length,0);assert(before.vat.current.output>0);assert.equal(await page.locator('#annual-vat, #annual-vat-status').count(),0);assert.equal(await page.locator('#report-annual .ledger-tax').count(),1);assert.equal((await page.locator('#report-annual .ledger-tax span').textContent()).trim(),'預扣稅金');assert.equal(result.displayPreTax-result.displayTax,result.displayProfit);assert(!/暫估應繳|結轉留抵/.test(await page.locator('#report-annual').textContent()));
  await page.reload();await page.locator('#venue-data').waitFor();assert.deepEqual(await check(),result);await page.locator('#tab-annual').click();assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
  const after=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));for(const key of['boxOffice','distributor','operatingExpenses','foodRevenue','merchandise'])assert.deepEqual(after[key],before[key]);assert.deepEqual(after.vat,before.vat);assert.deepEqual(errors,[]);
  console.log('PASS',width,'other-income-inclusive company tax, untouched entertainment, annual profit and immutable reload');
+ await page.locator('#tab-films').click();await page.locator('.film-select').first().click();await page.locator('#next-week').click();await page.waitForFunction(()=>document.querySelector('.week-badge').textContent==='2022 W3');const nextWeekTax=await check();assert.equal(nextWeekTax.displayTax,nextWeekTax.tax);assert.equal(nextWeekTax.displayPreTax-nextWeekTax.displayTax,nextWeekTax.displayProfit);
+ const nextWeekSave=await page.evaluate(async()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(nextWeekSave.vat.closed,false);assert.equal(nextWeekSave.vat.settlements.length,0);assert.equal(nextWeekSave.boxOffice.receipts.length,before.boxOffice.receipts.length+1);
+ console.log('PASS',width,'next week refreshes cumulative VAT provision before year-end without repeated settlements');
+
  if(width===390){
   const ledgerBefore=await page.evaluate(async()=>{
    const saved=await CinemaSave.getByRun(new URL(location.href).searchParams.get('run'));saved.year=2023;saved.week=1;saved.annualMeeting=null;

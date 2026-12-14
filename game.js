@@ -384,7 +384,7 @@ function initGame() {
     const vat=vatState.current;
     financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual,vat.net);
     financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
-    const taxPresentation=CinemaFinancialTotals.taxPresentation(financialSummary.annual.profit,financialSummary.annual.tax,vat,vatState.closed);
+    const taxPresentation=CinemaFinancialTotals.taxPresentation(financialSummary.annual.profit,financialSummary.annual.tax,vat);
     financialSummary.annual.afterTaxProfit=taxPresentation.afterTaxProfit;
     financialSummary.annual.reportedPreTaxProfit=taxPresentation.preTaxProfit;
     document.querySelector('#annual-income-tax').textContent=(-taxPresentation.tax||0).toLocaleString('zh-TW');

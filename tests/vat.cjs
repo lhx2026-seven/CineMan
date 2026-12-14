@@ -23,9 +23,12 @@ assert.equal(F.incomeTax(2025,100000,0,50000,1000),22000); // Entertainment stay
 const trend=F.annualTrend(2023,carry);assert.equal(trend.points[1].profit,100000); // Opening credit affects cash due, not current profit.
 console.log('PASS inclusive 5/105, invoice exclusions, full-gross ticket output, distributor credit, theft, land exemption, W50/year carry, no double deduction/refund and VAT-exclusive income tax');
 
-const during=F.taxPresentation(105000,1000,{net:5000,payable:3000},false),closed=F.taxPresentation(105000,1000,{net:5000,payable:3000},true);
-assert.deepEqual(during,{tax:1000,preTaxProfit:100000,afterTaxProfit:99000});
+const during=F.taxPresentation(105000,1000,{net:5000,payable:3000}),closed=F.taxPresentation(105000,1000,{net:5000,payable:3000});
+assert.deepEqual(during,{tax:4000,preTaxProfit:103000,afterTaxProfit:99000});
 assert.deepEqual(closed,{tax:4000,preTaxProfit:103000,afterTaxProfit:99000});
 for(const result of[during,closed])assert.equal(result.preTaxProfit-result.tax,result.afterTaxProfit);
-assert.equal(F.taxPresentation(-42000,0,{net:-2000,payable:0},true).afterTaxProfit,-40000);
-console.log('PASS one-line tax presentation: no undeclared VAT, actual payable only at close, unchanged profit and no credit-as-cash refund');
+assert.equal(F.taxPresentation(-42000,0,{net:-2000,payable:0}).afterTaxProfit,-40000);
+console.log('PASS one-line tax presentation: cumulative VAT provision every week, unchanged profit and no credit-as-cash refund');
+
+const nextWeek=F.taxPresentation(126000,1000,{net:6000,payable:4000});assert.equal(nextWeek.tax,5000);assert.equal(nextWeek.preTaxProfit-nextWeek.tax,nextWeek.afterTaxProfit);
+console.log('PASS next-week VAT liability updates the cumulative tax line rather than repeatedly charging prior provisions');

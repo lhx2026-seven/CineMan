@@ -2259,11 +2259,11 @@ globalThis.CinemaAnnualResponses = {
     if(!Number.isSafeInteger(Math.trunc(value)))throw Error('預扣稅金超出範圍');
     return Math.sign(value)*Math.round(Math.abs(value))||0;
   }
-  // Reclassify declared VAT into the single visible tax line, without changing profit.
-  function taxPresentation(grossProfit,incomeTax,vat,declared=false){
-    if(![grossProfit,incomeTax,vat.net,vat.payable].every(Number.isSafeInteger)||vat.payable<0||typeof declared!=='boolean')throw Error('稅金顯示資料錯誤');
-    const declaredVAT=declared?vat.payable:0;
-    return{tax:incomeTax+declaredVAT,preTaxProfit:grossProfit-vat.net+declaredVAT,afterTaxProfit:grossProfit-vat.net-incomeTax};
+  // Include cumulative VAT payable in the weekly updated tax provision, without changing profit.
+  function taxPresentation(grossProfit,incomeTax,vat){
+    if(![grossProfit,incomeTax,vat.net,vat.payable].every(Number.isSafeInteger)||vat.payable<0)throw Error('稅金顯示資料錯誤');
+    const provisionVAT=vat.payable;
+    return{tax:incomeTax+provisionVAT,preTaxProfit:grossProfit-vat.net+provisionVAT,afterTaxProfit:grossProfit-vat.net-incomeTax};
   }
   // Reconstruct displayed cumulative after-tax profit from immutable bookings.
   // 51 is the virtual year-end close that recognizes operating W50 receipts.
@@ -2964,7 +2964,7 @@ function initGame() {
     const vat=vatState.current;
     financialSummary.annual.tax=CinemaFinancialTotals.incomeTax(gameDate.year,net.annual,financialSummary.annual.expenses,financialSummary.annual.income-net.annual,vat.net);
     financialSummary.annual.taxVersion=CinemaFinancialTotals.TAX_VERSION;
-    const taxPresentation=CinemaFinancialTotals.taxPresentation(financialSummary.annual.profit,financialSummary.annual.tax,vat,vatState.closed);
+    const taxPresentation=CinemaFinancialTotals.taxPresentation(financialSummary.annual.profit,financialSummary.annual.tax,vat);
     financialSummary.annual.afterTaxProfit=taxPresentation.afterTaxProfit;
     financialSummary.annual.reportedPreTaxProfit=taxPresentation.preTaxProfit;
     document.querySelector('#annual-income-tax').textContent=(-taxPresentation.tax||0).toLocaleString('zh-TW');
