@@ -368,7 +368,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "staffing",
           "value": "hallsPlus1*12000"
         }
@@ -1461,7 +1461,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "maintenance",
           "value": 500000
         }
@@ -1476,7 +1476,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "maintenance",
           "value": 100000
         }

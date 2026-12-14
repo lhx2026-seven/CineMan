@@ -76,7 +76,7 @@ for(const[id,choice,expected]of[
  assert.deepEqual(settings.locks,id==='ef001'?{staffing:ctx.minimums.staffing,maintenance:ctx.minimums.maintenance}:{},id);
  assert(Object.values(E.settings(s,ctx.week+1).expenses).every(v=>v===0),id+' costs expire');assert.deepEqual(E.resolve(s,ctx.week,db),s);
 }
-for(const[id,choice]of[['eb002','1'],['eb002','2'],['eb003','1'],['eb003','2'],['eb004',null],['eb009',null],['eb010',null],['eb011','1'],['eb012','1'],['ed004',null],['ed005',null],['ef001','2']]){
+for(const[id,choice]of[['eb002','1'],['eb002','2'],['eb003','1'],['eb003','2'],['eb004',null],['eb009',null],['eb011','1'],['eb012','1'],['ed004',null],['ed005',null],['ef001','2']]){
  const e=event(id),ctx=context(e);let s=E.begin(stateFor(e,ctx),ctx,{events:[e]});if(choice)s=E.decide(s,ctx,s.draws.at(-1).key,choice);assert(Object.keys(E.settings(s,ctx.week).locks).length,id+' still locks');
 }
 console.log('PASS requested event costs are additive for exactly one week; personnel/complaint/quantity/shutdown locks preserved');
@@ -147,3 +147,8 @@ for(const halls of [1,4]){
  assert(!E.eligible(follow,escalated,{...next,week:next.week+1}));assert.deepEqual(E.resolve(escalated,next.week,db),escalated);
 }
 console.log('PASS eb007/eb008: fixed 20000 compensation without lock, ignored complaint eligibility, quarter attendance, consumed follow-up, one-week expiry and reload.');
+
+for(const[id,field,value]of[['ea013','maintenance',500000],['ea014','maintenance',100000],['eb010','staffing',72000]]){
+ const e=event(id),ctx=context(e);const s=E.begin(stateFor(e,ctx),ctx,{events:[e]}),settings=E.settings(s,ctx.week);assert.equal(settings.minimums[field],value);assert.equal(settings.locks[field],undefined);assert.equal(E.settings(s,ctx.week+1).minimums[field],undefined);assert.deepEqual(E.resolve(s,ctx.week,db),s);
+}
+console.log('PASS ea013/ea014/eb010 editable minimums and one-week expiry; original attendance effects retained');

@@ -263,10 +263,11 @@ function initGame() {
       const control=form.elements[name];if(!control)continue;
       const old=eventBudgetState.restore[name]??={value:control.value,min:control.min,max:control.max,step:control.step,disabled:control.disabled};
       const extra=extras[name]||0,locked=Object.hasOwn(locks,name),baseValue=locked?locks[name]:Math.max(Number(control.value)-(old.surcharge||0),minimums[name]??0);
+      const minimum=minimums[name]??0,minimumMax=minimum>=Number(old.max)?minimum+Math.max(Number(old.max)-Number(old.min),Number(old.step)||1):Number(old.max);
       control.min=String((locked?Math.min(Number(old.min)||0,locks[name]):Math.max(Number(old.min),minimums[name]??0))+extra);
-      control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):Math.max(Number(old.max),minimums[name]??0))+extra);
+      control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):minimumMax)+extra);
       control.step=locked?'1':old.step;control.value=String(baseValue+extra);control.disabled=locked||old.disabled;
-      old.surcharge=extra;old.minimum=minimums[name]??0;
+      old.surcharge=extra;old.minimum=minimums[name]??0;old.minimumMax=old.minimum?minimumMax:0;
       if(locked)control.dataset.eventLocked='true';else delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
     }
@@ -512,7 +513,7 @@ function initGame() {
       renderYearVisuals();
       if(checkpoint?.eventBudgetState?.week===currentWeek())for(const [name,old]of Object.entries(checkpoint.eventBudgetState.restore)){
         const control=form.elements[name];if(!control||!old.surcharge&&!old.minimum)continue;
-        control.min=String(Math.max(Number(old.min),old.minimum||0)+(old.surcharge||0));control.max=String(Math.max(Number(old.max),old.minimum||0)+(old.surcharge||0));control.step=old.step;
+        control.min=String(Math.max(Number(old.min),old.minimum||0)+(old.surcharge||0));control.max=String(Math.max(Number(old.max),old.minimumMax||old.minimum||0)+(old.surcharge||0));control.step=old.step;
       }
       if (restoredDraft) {
         for (const control of form.elements) {

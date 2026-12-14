@@ -547,7 +547,7 @@
       "weight": 0.1,
       "repeatable": true,
       "triggerText": "2026年",
-      "resultText": "每片上座率*4；人力預算強制鎖定為(廳數+1)*12,000",
+      "resultText": "每片上座率*4；人力預算最低值提高為(廳數+1)*12,000，仍可向上調整",
       "condition": {
         "years": [
           2026,
@@ -561,7 +561,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "staffing",
           "value": "hallsPlus1*12000"
         }
@@ -2178,7 +2178,7 @@
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
-      "resultText": "當週每片上座率*0.7；硬體維護強制鎖定為500,000",
+      "resultText": "當週每片上座率*0.7；硬體維護最低值提高為500,000，仍可向上調整",
       "condition": {},
       "effects": [
         {
@@ -2187,7 +2187,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "maintenance",
           "value": 500000
         }
@@ -2200,7 +2200,7 @@
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
-      "resultText": "當週每片上座率*0.9；硬體維護強制鎖定為100,000",
+      "resultText": "當週每片上座率*0.9；硬體維護最低值提高為100,000，仍可向上調整",
       "condition": {},
       "effects": [
         {
@@ -2209,7 +2209,7 @@
           "scope": "all"
         },
         {
-          "kind": "lock",
+          "kind": "minimum",
           "field": "maintenance",
           "value": 100000
         }
