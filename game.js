@@ -720,8 +720,8 @@ function initGame() {
     if(!hallRequest||hallForm.dataset.result==='rejected')return;
     const {kind,screenID}=hallRequest,options=hallOptions(),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID),name=CinemaHalls.nameOf(screen);
     const cost=CinemaHalls.quote(currentAllocation,screenID,kind,options).toLocaleString('zh-TW'),selected=currentAllocation.screens.filter(s=>options.screenIDs.includes(s.eventScreenID));
-    let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。`:'請選擇要合併的影廳。'}[kind];
-    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='合約尚未到期，不得異動';
+    let text={rename:`改名每廳需支付$${cost}`,close:`關閉每廳需支付$${cost}`,reopen:`重啟每廳需支付$${cost}`,demolish:`拆除${name}需支付$${cost}`,split:`分割${name}需支付$${cost}`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}`:'請選擇要合併的影廳'}[kind];
+    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='；合約尚未到期，不得異動';
     document.querySelector('#hall-alter-message').textContent=text;
     let error='';
     if(kind==='split'){
@@ -770,7 +770,7 @@ function initGame() {
       hallManagement=result.state;
       if(!result.approved){
         document.querySelector('#hall-alter-title').textContent='申請結果';
-        document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?'合約未期滿，申請遭否決。':result.reason==='building'?'建管處審查未予核准。':'股東會否決本次異動。';
+        document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?'合約未期滿，申請遭否決':result.reason==='building'?'建管處審查未予核准':'股東會否決本次異動';
         document.querySelector('#hall-alter-error').textContent='';splitFields.hidden=true;mergeFields.hidden=true;splitSeats.replaceChildren();hallRequest=null;hallForm.dataset.result='rejected';
         document.querySelector('#hall-alter-confirm').disabled=true;document.querySelector('#hall-alter-confirm').hidden=true;document.querySelector('#hall-alter-cancel').textContent='了解';document.querySelector('#hall-alter-cancel').focus();
         updateHallControls();saveDraft();return;
