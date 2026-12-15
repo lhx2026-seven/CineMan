@@ -557,7 +557,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const rows = allocation.screens.map((screen,index) => {
       const tr = document.createElement('tr'),number=(screen.eventScreenID??index)+1;
       const label = screen.underConstructionUntil ? `${number}廳（改裝中）` : screen.type === 'EXTRA' ? `${number}廳（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）` : `${number}廳`;
-      const status=screen.pendingAlteration?`（待${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（已關閉）':'';
+      const status=screen.pendingAlteration?`（待${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[screen.pendingAlteration]}）`:screen.closed?'（關閉）':'';
       const title=screen.displayName?`${screen.displayName}${screen.type==='EXTRA'?`（${screen.name.replace(/\s*\([^)]*\)$/, '')}廳）`:''}`:label;
       tr.dataset.screenId=String(screen.eventScreenID??index);
       for (const value of [title+status, screen.size.toLocaleString('zh-TW')]) {
@@ -3486,7 +3486,7 @@ function initGame() {
     const {kind,screenID}=hallRequest,options=hallOptions(),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID),name=CinemaHalls.nameOf(screen);
     const cost=CinemaHalls.quote(currentAllocation,screenID,kind,options).toLocaleString('zh-TW'),selected=currentAllocation.screens.filter(s=>options.screenIDs.includes(s.eventScreenID));
     let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。完工後為一般廳。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.SEAT_SIZES.includes(selected.reduce((n,s)=>n+s.size,0))?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。完工後為一般廳。`:'請選擇要合併的影廳。'}[kind];
-    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='合約未期滿，99%否決。';
+    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='合約尚未到期，不得異動';
     document.querySelector('#hall-alter-message').textContent=text;
     let error='';
     if(kind==='split'){
