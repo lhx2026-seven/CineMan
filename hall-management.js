@@ -81,7 +81,7 @@
       if(['split','merge'].includes(a.kind)){
         if(!a.targets.every(id=>screens.some(s=>s.eventScreenID===id)))continue;
         const selected=screens.filter(s=>a.targets.includes(s.eventScreenID));
-        if(a.outputs.reduce((n,s)=>n+s.size,0)>selected.reduce((n,s)=>n+s.size,0)||screens.length-selected.length+a.outputs.length>30)throw Error('影廳工程超出廳數或座位上限');
+        if(a.outputs.reduce((n,s)=>n+s.size,0)>selected.reduce((n,s)=>n+s.size,0)||screens.length-selected.length+a.outputs.length>30)throw Error('分割後廳數過多');
         const index=screens.indexOf(s),closed=selected.every(s=>s.closed);
         screens=screens.filter(s=>!a.targets.includes(s.eventScreenID));screens.splice(Math.min(index,screens.length),0,...a.outputs.map(s=>({...s,...(closed?{closed:true}:{})})));
       }else if(a.kind==='rename')s.displayName=a.name;
@@ -98,8 +98,8 @@
   function change(state,allocation,week,screenID,kind,name,options={}){
     if(!Object.hasOwn(COSTS,kind))throw Error('不支援的影廳異動');
     const s=allocation.screens.find(s=>s.eventScreenID===screenID);if(!s)throw Error('影廳已不存在');
-    if(s.pendingAlteration)throw Error('此廳已有待執行異動');
-    if(s.underConstructionUntil)throw Error('改裝中的影廳暫不能異動');
+    if(s.pendingAlteration)throw Error('施工中暫無法異動');
+    if(s.underConstructionUntil)throw Error('施工中暫無法異動');
     if(kind==='rename'){
       name=String(name??'').trim();if(!name||[...name].length>10||/[\u0000-\u001f\u007f]/.test(name))throw Error('限10字');
       if(name===nameOf(s))throw Error('廳名未變更，不收費');
@@ -115,7 +115,7 @@
       const targets=kind==='split'?[screenID]:[screenID,...(options.screenIDs||[]).filter(id=>id!==screenID)];
       if(new Set(targets).size!==targets.length||kind==='merge'&&(targets.length<2||targets.length>3))throw Error('最多可選3個廳');
       const selected=targets.map(id=>allocation.screens.find(s=>s.eventScreenID===id));
-      if(selected.some(s=>!s||s.pendingAlteration||s.underConstructionUntil))throw Error('所選影廳無法異動');
+      if(selected.some(s=>!s||s.pendingAlteration||s.underConstructionUntil))throw Error('施工中暫無法異動');
       const originalTotal=selected.reduce((n,s)=>n+s.size,0),requested=kind==='split'?options.seats:[originalTotal];
       const seats=Array.isArray(requested)?requested.map(floorSeats):requested;
       if(!Array.isArray(requested)||requested.length<1||kind==='split'&&requested.length<2||requested.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');

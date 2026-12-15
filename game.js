@@ -602,7 +602,7 @@ function initGame() {
   function updateHallControls(){
     const disabled=!venueReady||advancing||!!annualMeeting||pendingWeeklyEvent()||!hasHallProfit();
     const toggle=document.querySelector('#hall-alter-toggle');toggle.disabled=disabled;toggle.title='可用年度稅後獲利須足以支付異動費用';
-    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
     applyEventBudgets();
@@ -714,7 +714,7 @@ function initGame() {
   let hallRequest=null;
   const splitFields=document.querySelector('#hall-split-fields'),splitCount=document.querySelector('#hall-split-count'),splitSeats=document.querySelector('#hall-split-seats'),mergeFields=document.querySelector('#hall-merge-fields'),mergeOptions=document.querySelector('#hall-merge-options');
   function hallOptions(){return{seats:[...splitSeats.querySelectorAll('select')].map(input=>Number(input.value)),screenIDs:[...mergeOptions.querySelectorAll('input:checked')].map(input=>Number(input.value))};}
-  const hiddenHallMessages=new Set(['廳名未變更，不收費','每廳座位須為正整數，分割至少2廳','分割後每廳至少20席','分割後座位總數不可增加','影廳工程超出廳數或座位上限']);
+  const hiddenHallMessages=new Set(['廳名未變更，不收費','每廳座位須為正整數，分割至少2廳','分割後每廳至少20席','分割後座位總數不可增加','不支援的影廳異動','影廳狀態已變更']);
   const hallErrorText=message=>hiddenHallMessages.has(message)?'':message;
   function refreshHallQuote(){
     if(!hallRequest||hallForm.dataset.result==='rejected')return;
@@ -744,9 +744,9 @@ function initGame() {
       for(const value of CinemaHalls.SEAT_SIZES.filter(n=>n<=screen.size)){const option=document.createElement('option');option.value=String(value);option.textContent=`${value}席`;select.append(option);}select.value=String(size);label.append(select);return label;});splitSeats.append(...rows);refreshHallQuote();
   }
   splitCount.addEventListener('input',renderSplitSeats);splitSeats.addEventListener('change',refreshHallQuote);
-  mergeOptions.addEventListener('change',event=>{if(mergeOptions.querySelectorAll('input:checked').length>3){event.target.checked=false;refreshHallQuote();document.querySelector('#hall-alter-error').textContent='每次最多合併3廳';}else refreshHallQuote();});
+  mergeOptions.addEventListener('change',event=>{if(mergeOptions.querySelectorAll('input:checked').length>3){event.target.checked=false;refreshHallQuote();document.querySelector('#hall-alter-error').textContent='超過合併廳數上限';}else refreshHallQuote();});
   document.querySelector('#venue-screens').addEventListener('click',event=>{
-    const button=event.target.closest('[data-hall-action]');if(!button||!venueReady||advancing||annualMeeting||pendingWeeklyEvent()||!hasHallProfit())return;
+    const button=event.target.closest('[data-hall-action]');if(!button||button.disabled||!venueReady||advancing||annualMeeting||pendingWeeklyEvent()||!hasHallProfit())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen);
     hallRequest={screenID,kind};delete hallForm.dataset.result;document.querySelector('#hall-alter-confirm').disabled=false;document.querySelector('#hall-alter-confirm').hidden=false;document.querySelector('#hall-alter-cancel').textContent='取消';document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[kind]}${name}`;
