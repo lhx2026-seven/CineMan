@@ -419,6 +419,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     }
     for(const r of saved.requests||[])if(r.reviewRate!==undefined&&(r.reviewRate!==REVIEW_RATES[r.kind]||typeof r.boardApproved!=='boolean'||(r.boardApproved?typeof r.reviewApproved!=='boolean':r.reviewApproved!==null)||r.approved!==(r.boardApproved&&r.reviewApproved===true&&(r.approvalVersion===2?r.contractApproved===true:true))))throw Error('建管處審查紀錄錯誤');
     for(const r of saved.requests||[]){
+      if(r.targets!==undefined&&(!Array.isArray(r.targets)||!r.targets.length||r.targets[0]!==r.screenID||new Set(r.targets).size!==r.targets.length||r.targets.some(id=>!Number.isSafeInteger(id)||id<0)||(r.kind==='merge'?r.targets.length<2||r.targets.length>3:r.targets.length!==1)))throw Error('影廳申請對象錯誤');
       if(r.approvalVersion!==undefined&&r.approvalVersion!==2)throw Error('影廳審查版本錯誤');
       if(r.contractRate===undefined)continue;
       if(![0,.5,.99].includes(r.contractRate))throw Error('影廳合約審查紀錄錯誤');
@@ -475,8 +476,13 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const screens=allocation.screens.filter(s=>!s.closed),counts=Object.fromEntries(Object.keys(allocation.counts).map(k=>[k,0]));for(const s of screens)counts[s.type]=(counts[s.type]||0)+1;
     return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+s.size,0),counts};
   }
+  function usedThisWeek(state,week,screenID,kind){
+    return [...state.actions,...(state.requests||[]),...(state.contractRequests||[])].some(r=>r.week===week&&r.kind===kind&&(r.targets||[r.screenID]).includes(screenID));
+  }
   function change(state,allocation,week,screenID,kind,name,options={}){
     if(!Object.hasOwn(COSTS,kind))throw Error('不支援的影廳異動');
+    const ids=kind==='merge'?[screenID,...(options.screenIDs||[])]:[screenID];
+    if(ids.some(id=>usedThisWeek(state,week,id,kind)))throw Error('本週已申請此項異動');
     const s=allocation.screens.find(s=>s.eventScreenID===screenID);if(!s)throw Error('影廳已不存在');
     if(s.pendingAlteration)throw Error('施工中暫無法異動');
     if(s.underConstructionUntil)throw Error('施工中暫無法異動');
@@ -545,12 +551,12 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const boardApproved=root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate;
     const reviewRate=REVIEW_RATES[kind],reviewApproved=boardApproved?root.CinemaRules.seededRandom(`halls/building/v1/${seed}/${terms.year}/${terms.ordinal}/${kind}`)()>=reviewRate:null;
     const contractApproved=boardApproved&&reviewApproved===true?(rate===0||root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/${terms.year}/${terms.ordinal}/${screenID}`)()>=rate):null;
-    const request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,format:allocation.screens.find(s=>s.eventScreenID===screenID)?.type==='EXTRA'?allocation.screens.find(s=>s.eventScreenID===screenID).name.replace(/\s*\([^)]*\)$/, '').toUpperCase():null,...terms,approvalVersion:2,contractRate:rate,contractApproved,boardApproved,reviewRate,reviewApproved,approved:boardApproved&&reviewApproved===true&&contractApproved===true};
+    const request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,targets:candidate.actions.at(-1).targets||[screenID],format:allocation.screens.find(s=>s.eventScreenID===screenID)?.type==='EXTRA'?allocation.screens.find(s=>s.eventScreenID===screenID).name.replace(/\s*\([^)]*\)$/, '').toUpperCase():null,...terms,approvalVersion:2,contractRate:rate,contractApproved,boardApproved,reviewRate,reviewApproved,approved:boardApproved&&reviewApproved===true&&contractApproved===true};
     const next={...(request.approved?candidate:state),requests:[...(state.requests||[]),request]};
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
     return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':contractApproved===false?'contract':null};
   }
-  const api={floorSeats,SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,cumulativeProfit,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const api={usedThisWeek,floorSeats,SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,cumulativeProfit,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);
 
 ;
@@ -3426,7 +3432,7 @@ function initGame() {
   function updateHallControls(){
     const disabled=!venueReady||advancing||!!annualMeeting||pendingWeeklyEvent()||!hasHallProfit();
     const toggle=document.querySelector('#hall-alter-toggle');toggle.disabled=disabled;toggle.title='歷年累計稅後獲利須足以支付異動費用';
-    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),screen.eventScreenID,button.dataset.hallAction)||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
     applyEventBudgets();
@@ -3577,7 +3583,7 @@ function initGame() {
     splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
     if(kind==='split'){splitCount.max=String(Math.min(4,Math.floor(screen.size/20)));splitCount.value='2';renderSplitSeats();}
     if(kind==='merge')for(const candidate of currentAllocation.screens){
-      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
+      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),candidate.eventScreenID,'merge')||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
     }
     refreshHallQuote();hallDialog.showModal();
     const hallConfirm=document.querySelector('#hall-alter-confirm');

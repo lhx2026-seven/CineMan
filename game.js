@@ -603,7 +603,7 @@ function initGame() {
   function updateHallControls(){
     const disabled=!venueReady||advancing||!!annualMeeting||pendingWeeklyEvent()||!hasHallProfit();
     const toggle=document.querySelector('#hall-alter-toggle');toggle.disabled=disabled;toggle.title='歷年累計稅後獲利須足以支付異動費用';
-    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),screen.eventScreenID,button.dataset.hallAction)||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
     applyEventBudgets();
@@ -754,7 +754,7 @@ function initGame() {
     splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
     if(kind==='split'){splitCount.max=String(Math.min(4,Math.floor(screen.size/20)));splitCount.value='2';renderSplitSeats();}
     if(kind==='merge')for(const candidate of currentAllocation.screens){
-      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
+      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),candidate.eventScreenID,'merge')||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
     }
     refreshHallQuote();hallDialog.showModal();
     const hallConfirm=document.querySelector('#hall-alter-confirm');
