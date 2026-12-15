@@ -486,6 +486,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名重複');
     }
     if(kind==='close'&&s.closed||kind==='reopen'&&!s.closed)throw Error('影廳狀態已變更');
+    if(['close','demolish'].includes(kind)&&allocation.screens.length<=1)throw Error('僅剩一廳，不得拆除');
     if(['close','demolish'].includes(kind)&&!s.closed){
       const available=allocation.screens.filter(other=>other!==s&&!other.closed&&!other.underConstructionUntil&&!['close','demolish'].includes(other.pendingAlteration));
       if(!available.length)throw Error('僅剩一廳，不得拆除');
@@ -591,7 +592,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       const actions=document.createElement('td');actions.className='hall-actions';
       const wrap=document.createElement('div');wrap.className='hall-action-buttons';wrap.hidden=document.querySelector('#hall-alter-toggle').getAttribute('aria-expanded')!=='true';
       for(const [kind,label]of [['rename','改名'],[screen.closed?'reopen':'close',screen.closed?'重啟':'關閉'],['demolish','拆除'],['split','分割'],['merge','合併']]){
-        const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=!!screen.pendingAlteration||!!screen.underConstructionUntil||(kind==='split'&&screen.size<40);wrap.append(button);
+        const button=document.createElement('button');button.type='button';button.dataset.hallAction=kind;button.textContent=label;button.disabled=(['close','demolish','merge'].includes(kind)&&allocation.screens.length<=1)||!!screen.pendingAlteration||!!screen.underConstructionUntil||(kind==='split'&&screen.size<40);wrap.append(button);
       }
       actions.append(wrap);tr.insertBefore(actions,tr.lastElementChild);
       return tr;
@@ -3412,7 +3413,7 @@ function initGame() {
   function updateHallControls(){
     const disabled=!venueReady||advancing||!!annualMeeting||pendingWeeklyEvent()||!hasHallProfit();
     const toggle=document.querySelector('#hall-alter-toggle');toggle.disabled=disabled;toggle.title='歷年累計稅後獲利須足以支付異動費用';
-    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
+    for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
     applyEventBudgets();

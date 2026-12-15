@@ -57,3 +57,5 @@ assert.equal(H.cumulativeProfit(100000,{},2022),100000);
 assert.equal(H.cumulativeProfit(undefined,{2022:800000},2023),0);
 assert.equal(H.available(H.cumulativeProfit(100000,{2022:800000},2023),H.change(H.create(),base,51,0,'rename','跨年廳'),51),850000);
 console.log('PASS cumulative hall funds include past gains/losses, exclude current-year duplicate, and reserve pending fees once');
+
+const single={screens:[{eventScreenID:0,type:'C',name:'100席',size:100,closed:true}],screenCount:1,totalSeats:0,counts:{C:1}};assert.throws(()=>H.change(H.create(),single,1,0,'demolish'),/僅剩一廳/);assert.equal(H.change(H.create(),single,1,0,'reopen').actions[0].kind,'reopen');

@@ -119,6 +119,7 @@
       if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名重複');
     }
     if(kind==='close'&&s.closed||kind==='reopen'&&!s.closed)throw Error('影廳狀態已變更');
+    if(['close','demolish'].includes(kind)&&allocation.screens.length<=1)throw Error('僅剩一廳，不得拆除');
     if(['close','demolish'].includes(kind)&&!s.closed){
       const available=allocation.screens.filter(other=>other!==s&&!other.closed&&!other.underConstructionUntil&&!['close','demolish'].includes(other.pendingAlteration));
       if(!available.length)throw Error('僅剩一廳，不得拆除');
