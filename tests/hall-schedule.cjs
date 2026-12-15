@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),H=require('../hall-management.js');globalThis.CinemaRules=require('../assignment-rules.js');const E=require('../event-rules.js'),db=require('../data/events.json');
+const base={screens:[200,100,50].map((size,eventScreenID)=>({eventScreenID,type:'C',name:`${size}席`,size})),screenCount:3,totalSeats:350,counts:{C:3}};
+let closed=H.change(H.create(),base,6,1,'close');assert.equal(H.project(base,closed,6).totalSeats,350);assert.equal(H.project(base,closed,7).totalSeats,250);assert.deepEqual(H.project(base,closed,7).screens.map(s=>s.eventScreenID),[0,1,2]);
+closed=H.change(closed,H.project(base,closed,7),7,1,'reopen');assert.equal(H.project(base,closed,8).totalSeats,350);
+const removed=H.change(H.create(),base,6,1,'demolish');assert.deepEqual(H.project(base,removed,7).screens.map(s=>s.eventScreenID),[0,2]);assert.equal(H.project(base,removed,7).totalSeats,250);
+const renamed=H.change(H.create(),base,5,0,'rename','星光廳');
+let split=H.change(renamed,H.project(base,renamed,6),6,0,'split',null,{seats:[100,100]});const a=split.actions.at(-1);assert.equal(a.effectiveAt,7);assert.equal(a.readyAt,19);assert.deepEqual(a.outputs.map(s=>s.eventScreenID),[3,4]);assert(a.outputs.every(s=>!s.displayName));
+for(let week=7;week<19;week++){const p=H.project(base,H.resolve(split,week),week);assert.equal(p.screenCount,2);assert.equal(p.totalSeats,150);assert(!p.screens.some(s=>s.eventScreenID===0||s.eventScreenID>=3));assert.equal(p.pendingHallWorks.length,1);}
+let p=H.project(base,split,19);assert.equal(p.screenCount,4);assert.equal(p.totalSeats,350);assert.deepEqual(p.screens.map(s=>H.nameOf(s)),['4廳','5廳','2廳','3廳']);assert.equal(p.pendingHallWorks.length,0);
+// Completion-day event upgrades apply to the newly opened hall, including after reload.
+const effect={kind:'upgrade',screenID:3,start:19,readyAt:20,format:'IMAX'};assert.equal(H.project(base,split,19,{effects:[effect]}).screens.find(s=>s.eventScreenID===3).underConstructionUntil,20);assert.equal(H.project(base,split,20,{effects:[effect]}).screens.find(s=>s.eventScreenID===3).name,'IMAX');
+let merge=H.change(H.create(),base,6,1,'merge',null,{screenIDs:[0]});assert.equal(merge.actions[0].outputs[0].eventScreenID,1);assert.deepEqual(H.project(base,merge,7).screens.map(s=>s.eventScreenID),[2]);assert.equal(H.project(base,merge,19).screens.find(s=>s.eventScreenID===1).size,300);assert.equal(H.nameOf(H.project(base,merge,19).screens.find(s=>s.eventScreenID===1)),'2廳');
+const namedMerge=H.change(renamed,H.project(base,renamed,6),6,0,'merge',null,{screenIDs:[1]});assert.equal(H.project(base,namedMerge,19).screens.find(s=>s.eventScreenID===0).displayName,'星光廳');
+const fire=db.events.find(e=>e.id==='ec019'),state=E.create(1);for(const[week,expected]of[[7,false],[18,false],[19,true],[20,true],[21,false]])assert.equal(E.eligible(fire,state,{week,cinemaID:'C03',property:{},allocation:H.project(base,split,week),database:{movies:[]},hallManagement:split}),expected);
+// Removed halls' identifiers are never recycled, even during another active work order.
+split=H.change(split,H.project(base,split,7),7,1,'split',null,{seats:[50,50]});assert.deepEqual(split.actions.at(-1).outputs.map(s=>s.eventScreenID),[5,6]);assert.equal(H.project(base,split,19).screenCount,3);assert.equal(H.project(base,split,20).screenCount,5);
+const many={screens:Array.from({length:29},(_,eventScreenID)=>({eventScreenID,type:'C',name:'100席',size:100})),screenCount:29,totalSeats:2900,counts:{C:29}},planned=H.change(H.create(),many,6,0,'split',null,{seats:[50,50]});assert.throws(()=>H.change(planned,H.project(many,planned,7),7,1,'split',null,{seats:[50,50]}),/廳數過多/);
+const cross=H.change(H.create(),base,49,0,'split',null,{seats:[100,100]});assert.equal(H.project(base,cross,61).screenCount,2);assert.equal(H.project(base,H.resolve(cross,62),62).screenCount,4);
+// Earlier completed saves retain their frozen immediate construction schedule.
+const legacy=structuredClone(merge);delete legacy.actions[0].readyAt;assert.equal(H.project(base,H.resolve(legacy,7),7).screenCount,2);
+console.log('PASS next-week closure/removal, 12-week hidden construction, all-new split IDs, retained merge name, completion-day events, ec019 completion window, concurrent reservations, year boundary and legacy saves');

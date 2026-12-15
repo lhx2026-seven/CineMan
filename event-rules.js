@@ -51,7 +51,7 @@
     const screens=ctx.allocation.screens;
     if(event.randomHall&&!screens.length)return false;
     if(c.normalSeats&&!screens.some(s=>s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=c.normalSeats)||c.format&&!screens.some(s=>s.type==='EXTRA'&&format(s)===c.format))return false;
-    if(c.recentHallWorks&&!(ctx.hallManagement?.actions||[]).some(a=>['split','merge'].includes(a.kind)&&a.effectiveAt<=now&&now-a.effectiveAt<c.recentHallWorks))return false;
+    if(c.recentHallWorks&&!(ctx.hallManagement?.actions||[]).some(a=>['split','merge'].includes(a.kind)&&(a.readyAt??a.effectiveAt)<=now&&now-(a.readyAt??a.effectiveAt)<c.recentHallWorks))return false;
     if(c.renameAbuse){
       const rule=c.renameAbuse,counts=new Map(screens.map((s,i)=>[s.eventScreenID??i,0]));
       for(const a of ctx.hallManagement?.actions||[])if(a.kind==='rename'&&a.week<=now&&now-a.week<rule.weeks&&counts.has(a.screenID))counts.set(a.screenID,counts.get(a.screenID)+1);

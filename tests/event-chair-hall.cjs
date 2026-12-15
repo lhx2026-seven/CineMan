@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');globalThis.CinemaRules=require('../assignment-rules.js');const E=require('../event-rules.js'),H=require('../hall-management.js'),db=require('../data/events.json');
 const event={...db.events.find(e=>e.id==='ea014'),condition:{}},base={screens:[{eventScreenID:0,type:'EXTRA',name:'IMAX',size:300},{eventScreenID:1,type:'C',name:'100席',size:100},{eventScreenID:2,type:'C',name:'100席',size:100}],screenCount:3,totalSeats:500,counts:{EXTRA:1,C:2}};
 let changes=H.change(H.create(),base,1,0,'rename','星光廳');changes=H.change(changes,H.project(base,changes,1),1,1,'demolish');changes=H.change(changes,H.project(base,changes,1),1,2,'split',null,{seats:[50,50]});
-const allocation=H.project(base,changes,2),valid=new Set(allocation.screens.map(s=>s.eventScreenID)),counts={};assert(!valid.has(1));assert(valid.has(3));
+const allocation=H.project(base,changes,14),valid=new Set(allocation.screens.map(s=>s.eventScreenID)),counts={};assert(!valid.has(1));assert(valid.has(3));assert(valid.has(4));
 for(let n=0;n<300;n++){
  const ctx={week:2,seed:'chair-hall/'+n,cinemaID:'C03',property:{locationID:'LOC01'},allocation,database:{movies:[]},movies:{current:[],history:[]}},state=E.begin(E.create(1),ctx,{events:[event]}),draw=state.draws[0];assert(valid.has(draw.screenID));counts[draw.screenID]=(counts[draw.screenID]||0)+1;
  const screen=allocation.screens.find(s=>s.eventScreenID===draw.screenID),name=screen.displayName||`${draw.screenID+1}廳`;assert.equal(draw.screenName,name);assert.equal(draw.message,`${name}座椅遭觀眾破壞`);assert.equal(E.settings(state,2).minimums.maintenance,30000);assert.equal(E.effects(state,2).find(e=>e.kind==='attendance').factor,.9);

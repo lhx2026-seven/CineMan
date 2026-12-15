@@ -2792,7 +2792,7 @@
       "message": "新影廳消防安檢未通過，遭勒令停業一週",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "影廳分割、合併後兩週內",
+      "triggerText": "影廳分割、合併落成當週及下一週",
       "resultText": "depend on option",
       "condition": {
         "recentHallWorks": 2
