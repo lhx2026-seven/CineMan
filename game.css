@@ -747,7 +747,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 /* Hall alterations stay in the middle column of the expanded venue table. */
 #hall-alter-toggle,.hall-action-buttons button { min-height:36px; padding:4px 6px; font-size:inherit; }
 #hall-alter-toggle { display:inline-flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; }
-.hall-alter-icon { width:18px; height:18px; color:inherit; }
+.hall-alter-icon { width:17px; height:17px; color:inherit; }
 .venue-table .hall-actions-heading,.venue-table .hall-actions { text-align:center; }
 .hall-action-buttons { display:flex; justify-content:center; gap:1px; }
 /* Keep identical geometry when collapsed, including native scrollbar layout. */
