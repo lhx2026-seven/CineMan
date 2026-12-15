@@ -9,8 +9,8 @@ const state=H.change(H.create(),base,1,0,'merge',null,{screenIDs:[1]});assert.eq
 const values={staffing:'0',foodCost:'0',maintenance:'10000',marketing:'0',consumables:'0'},merch={earnedAt:1,bookedAt:2,items:{poster:{produced:0,price:0},figure:{produced:0,price:0}}};
 const ledger=O.advance(O.create(),{earnedAt:1,bookedAt:2},values,merch,H.expenses(state,1),{}, {maintenance:1.1});assert.equal(ledger.receipts[0].amounts.maintenance,2011000);assert.deepEqual(O.resolve(ledger,2),ledger);
 const legacy=structuredClone(state);legacy.actions[0].cost=100000;assert.equal(H.expenses(H.resolve(legacy,2),1)[0].amount,100000);
-assert.throws(()=>H.change(H.create(),base,1,1,'split',null,{seats:[20,80]}),/固定級距/);
-const tiny={screens:[0,1].map(eventScreenID=>({eventScreenID,type:'D',name:'20席',size:20})),screenCount:2,totalSeats:40,counts:{D:2}};assert.throws(()=>H.change(H.create(),tiny,1,0,'merge',null,{screenIDs:[1]}),/固定級距/);
-for(const total of H.SEAT_SIZES)for(let count=2;count<=Math.min(30,Math.floor(total/20));count++){const seats=H.partitionSeats(total,count);assert.equal(seats.length,count);assert(seats.every(s=>H.SEAT_SIZES.includes(s)));assert(seats.reduce((n,s)=>n+s,0)<=total);}
-assert.deepEqual(H.partitionSeats(50,2),[20,20]);assert.equal(H.partitionSeats(1000,3).reduce((n,s)=>n+s,0),1000);assert.equal(H.partitionSeats(1000,30).reduce((n,s)=>n+s,0),1000);
+const roundedSplit=H.change(H.create(),base,1,1,'split',null,{seats:[20,80]});assert.deepEqual(roundedSplit.actions[0].outputs.map(s=>s.size),[20,50]);
+const tiny={screens:[0,1].map(eventScreenID=>({eventScreenID,type:'D',name:'20席',size:20})),screenCount:2,totalSeats:40,counts:{D:2}};assert.equal(H.change(H.create(),tiny,1,0,'merge',null,{screenIDs:[1]}).actions[0].outputs[0].size,20);
+for(const total of H.SEAT_SIZES)for(let count=2;count<=Math.min(4,Math.floor(total/20));count++){const seats=H.partitionSeats(total,count);assert.equal(seats.length,count);assert(seats.every(s=>H.SEAT_SIZES.includes(s)));assert(seats.reduce((n,s)=>n+s,0)<=total);}
+assert.deepEqual(H.partitionSeats(50,2),[20,20]);assert.equal(H.partitionSeats(1000,3).reduce((n,s)=>n+s,0),1000);assert.deepEqual(H.partitionSeats(1000,5),[]);assert.deepEqual(H.partitionSeats(1000,30),[]);
 console.log('PASS every listed price tier, merge by combined seats, split by original seats, admin fees, canonical partitions/limits, immutable old prices and fixed next-week hardware charge');

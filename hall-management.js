@@ -3,6 +3,7 @@
   // One place to tune player-initiated alteration fees.
   const COSTS=Object.freeze({rename:50000,close:50000,demolish:500000,reopen:50000,split:1000000,merge:1000000});
   const SEAT_SIZES=Object.freeze([20,50,100,150,200,250,300,500,800,1000]);
+  function floorSeats(seats){return SEAT_SIZES.filter(n=>n<=seats).at(-1)||0;}
   function price(kind,seats){
     if(!BOARD_KINDS.includes(kind))return COSTS[kind];
     if(!Number.isSafeInteger(seats)||seats<1)throw Error('影廳座位資料錯誤');
@@ -13,10 +14,10 @@
     if(!BOARD_KINDS.includes(kind))return COSTS[kind];
     const ids=kind==='merge'?[...new Set([screenID,...(options.screenIDs||[])])]:[screenID];
     const selected=ids.map(id=>allocation.screens.find(s=>s.eventScreenID===id));if(selected.some(s=>!s))throw Error('影廳已不存在');
-    return price(kind,selected.reduce((n,s)=>n+s.size,0));
+    const total=selected.reduce((n,s)=>n+s.size,0);return price(kind,kind==='merge'?(floorSeats(total)||total):total);
   }
   function partitionSeats(total,count){
-    if(!Number.isSafeInteger(count)||count<2||count>30||total<count*20)return[];
+    if(!Number.isSafeInteger(count)||count<2||count>4||total<count*20)return[];
     let sums=new Map([[0,{score:0,seats:[]}]]);const options=SEAT_SIZES.filter(n=>n<=total),mean=total/count;
     for(let i=0;i<count;i++){
       const next=new Map();for(const[sum,entry]of sums)for(const size of options){const value=sum+size;if(value>total)continue;const score=entry.score+(size-mean)**2;if(!next.has(value)||score<next.get(value).score)next.set(value,{score,seats:[...entry.seats,size]});}sums=next;
@@ -115,12 +116,13 @@
       if(new Set(targets).size!==targets.length||kind==='merge'&&(targets.length<2||targets.length>3))throw Error('請選2至3個廳合併');
       const selected=targets.map(id=>allocation.screens.find(s=>s.eventScreenID===id));
       if(selected.some(s=>!s||s.pendingAlteration||s.underConstructionUntil))throw Error('所選影廳無法異動');
-      const seats=kind==='split'?options.seats:[selected.reduce((n,s)=>n+s.size,0)];
-      if(!Array.isArray(seats)||seats.length<1||kind==='split'&&seats.length<2||seats.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
-      if(kind==='split'&&seats.some(n=>n<20))throw Error('分割後每廳至少20席');
-      if(kind==='split'&&seats.some(n=>!SEAT_SIZES.includes(n)))throw Error('分割後每廳座位數須符合固定級距');
-      if(kind==='merge'&&seats[0]>500)throw Error('合併後最多500席');
-      if(kind==='merge'&&!SEAT_SIZES.includes(seats[0]))throw Error('合併後座位數須符合固定級距');
+      const originalTotal=selected.reduce((n,s)=>n+s.size,0),requested=kind==='split'?options.seats:[originalTotal];
+      const seats=Array.isArray(requested)?requested.map(floorSeats):requested;
+      if(!Array.isArray(requested)||requested.length<1||kind==='split'&&requested.length<2||requested.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
+      if(kind==='split'&&requested.length>4)throw Error('單廳最多分割4廳');
+      if(kind==='split'&&requested.some(n=>n<20))throw Error('分割後每廳至少20席');
+      if(kind==='merge'&&originalTotal>500)throw Error('所選影廳合計最多500席');
+      if(kind==='merge'&&seats[0]<20)throw Error('合併後至少20席');
       if(seats.reduce((n,s)=>n+s,0)>selected.reduce((n,s)=>n+s.size,0))throw Error('分割後座位總數不可增加');
       let count=allocation.screenCount;
       for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
@@ -151,5 +153,5 @@
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
     return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':contractApproved===false?'contract':null};
   }
-  const api={SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const api={floorSeats,SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);

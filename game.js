@@ -718,16 +718,19 @@ function initGame() {
     if(!hallRequest||hallForm.dataset.result==='rejected')return;
     const {kind,screenID}=hallRequest,options=hallOptions(),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID),name=CinemaHalls.nameOf(screen);
     const cost=CinemaHalls.quote(currentAllocation,screenID,kind,options).toLocaleString('zh-TW'),selected=currentAllocation.screens.filter(s=>options.screenIDs.includes(s.eventScreenID));
-    let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。完工後為一般廳。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.SEAT_SIZES.includes(selected.reduce((n,s)=>n+s.size,0))?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。完工後為一般廳。`:'請選擇要合併的影廳。'}[kind];
+    let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。完工後為一般廳。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。完工後為一般廳。`:'請選擇要合併的影廳。'}[kind];
     if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='合約尚未到期，不得異動';
     document.querySelector('#hall-alter-message').textContent=text;
     let error='';
     if(kind==='split'){
       const total=options.seats.reduce((n,s)=>n+s,0);document.querySelector('#hall-split-summary').textContent=`分割後共${total.toLocaleString('zh-TW')}席（原${screen.size.toLocaleString('zh-TW')}席）`;
-      if(options.seats.length<2)error='分割至少2廳';else if(total>screen.size)error='分割後座位總數不可增加';
+      if(Number(splitCount.value)>4)error='單廳最多分割4廳';else if(options.seats.length<2)error='分割至少2廳';else if(total>screen.size)error='分割後座位總數不可增加';
     }
-    if(kind==='merge')document.querySelector('#hall-merge-summary').textContent=selected.length>=2?`合併後共${selected.reduce((n,s)=>n+s.size,0).toLocaleString('zh-TW')}席`:'';
-    if(kind==='merge'&&selected.length>=2){const total=selected.reduce((n,s)=>n+s.size,0);if(total>500)error='合併後最多500席';else if(!CinemaHalls.SEAT_SIZES.includes(total))error='合併後座位數須符合固定級距';}
+    if(kind==='merge'){
+      const total=selected.reduce((n,s)=>n+s.size,0),result=CinemaHalls.floorSeats(total);
+      document.querySelector('#hall-merge-summary').textContent=selected.length<2?'':total>500?`所選影廳共${total.toLocaleString('zh-TW')}席`:`合併後共${result.toLocaleString('zh-TW')}席${result!==total?`（原合計${total.toLocaleString('zh-TW')}席）`:''}`;
+      if(selected.length>=2){if(total>500)error='所選影廳合計最多500席';else if(result<20)error='合併後至少20席';}
+    }
     if(!error&&!hasHallProfit(kind,screenID,options))error='可用年度稅後獲利不足以支付異動費用';
     document.querySelector('#hall-alter-error').textContent=error;document.querySelector('#hall-alter-confirm').disabled=!!error||(kind==='merge'&&selected.length<2);
   }
@@ -747,7 +750,7 @@ function initGame() {
     hallRequest={screenID,kind};delete hallForm.dataset.result;document.querySelector('#hall-alter-confirm').disabled=false;document.querySelector('#hall-alter-confirm').hidden=false;document.querySelector('#hall-alter-cancel').textContent='取消';document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[kind]}${name}`;
     document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
     splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
-    if(kind==='split'){splitCount.max=String(Math.min(30,Math.floor(screen.size/20)));splitCount.value='2';renderSplitSeats();}
+    if(kind==='split'){splitCount.max=String(Math.min(4,Math.floor(screen.size/20)));splitCount.value='2';renderSplitSeats();}
     if(kind==='merge')for(const candidate of currentAllocation.screens){
       const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
     }
