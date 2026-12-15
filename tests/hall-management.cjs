@@ -48,3 +48,11 @@ console.log('PASS split minimum 20 seats and merge maximum 500 seats, inclusive 
 assert.equal(H.change(H.create(),base,1,0,'rename','星'.repeat(10)).actions[0].name,'星'.repeat(10));
 assert.throws(()=>H.change(H.create(),base,1,0,'rename','星'.repeat(11)),/限10字/);
 const legacyName=H.change(H.create(),base,1,0,'rename','舊'.repeat(10));legacyName.actions[0].name='舊'.repeat(12);assert.equal(H.resolve(legacyName,1).actions[0].name.length,12);
+
+assert.equal(H.cumulativeProfit(100000,{2022:800000,2023:-200000,2024:100000},2024),700000);
+assert.equal(H.cumulativeProfit(-100000,{2022:800000},2023),700000);
+assert.equal(H.cumulativeProfit(100000,{2022:-800000},2023),-700000);
+assert.equal(H.cumulativeProfit(100000,{},2022),100000);
+assert.equal(H.cumulativeProfit(undefined,{2022:800000},2023),0);
+assert.equal(H.available(H.cumulativeProfit(100000,{2022:800000},2023),H.change(H.create(),base,51,0,'rename','跨年廳'),51),850000);
+console.log('PASS cumulative hall funds include past gains/losses, exclude current-year duplicate, and reserve pending fees once');

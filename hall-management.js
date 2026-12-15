@@ -135,6 +135,10 @@
     return{...state,actions:[...state.actions,a]};
   }
   const expenses=(state,week)=>state.actions.filter(a=>a.week===week&&a.cost>0).map(a=>({id:a.id,amount:a.cost,field:'maintenance'}));
+  function cumulativeProfit(currentProfit,annualProfits,year){
+    if(!Number.isSafeInteger(currentProfit))return 0;
+    return Object.entries(annualProfits||{}).reduce((total,[closedYear,profit])=>Number(closedYear)>=2022&&Number(closedYear)<year&&Number.isSafeInteger(profit)?total+profit:total,currentProfit);
+  }
   function available(profit,state,week){return Number.isFinite(profit)?profit-expenses(state,week).reduce((n,e)=>n+e.amount,0):0;}
   function boardTerms(state,week){
     const year=yearOf(week),legacy=state.actions.filter(a=>BOARD_KINDS.includes(a.kind)&&!a.boardRequest&&yearOf(a.week)===year).length;
@@ -153,5 +157,5 @@
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
     return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':contractApproved===false?'contract':null};
   }
-  const api={floorSeats,SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const api={floorSeats,SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,cumulativeProfit,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);
