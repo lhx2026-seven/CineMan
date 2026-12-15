@@ -73,3 +73,10 @@ console.log('PASS ea015/eb014 loss after share, no attendance/gross/guarantee mu
  assert.equal(result.receipts.at(-1).amounts.goods,110000);assert.equal(result.receipts.at(-1).amounts.maintenance,11000);
 }
 console.log('PASS ef008 direct-setting actual cost receipts and immutable reload');
+
+const unselected={...context.values};delete unselected.featuredFilm;delete unselected.featuredSlots;
+const allBuilding={...context.allocation,screens:context.allocation.screens.map(s=>({...s,underConstructionUntil:13}))};
+const buildingReceipt=B.settle({...context,allocation:allBuilding,values:unselected});assert.equal(buildingReceipt.total,0);assert.equal(buildingReceipt.featuredID,null);assert.equal(buildingReceipt.extendedFeatured,false);assert.equal(buildingReceipt.specialSessionCount,0);assert(buildingReceipt.films.every(f=>f.dailyViewers===0&&f.specialViewers===0));
+assert.throws(()=>B.settle({...context,allocation:allBuilding,movies:{...context.movies,lastWeek:13},values:unselected}),/請先選擇/);
+assert.throws(()=>B.settle({...context,values:unselected}),/請先選擇/);
+console.log('PASS no operating halls skip feature/slots, no phantom carry or special income, and selection is required again at completion');

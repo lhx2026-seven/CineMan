@@ -467,7 +467,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       }else if(a.kind==='rename')s.displayName=a.name;
       else s.closed=a.kind==='close';
     }
-    for(const s of screens){const pending=state.actions.find(a=>(a.targets||[a.screenID]).includes(s.eventScreenID)&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;}
+    for(const s of screens){const pending=state.actions.find(a=>(a.targets||[a.screenID]).includes(s.eventScreenID)&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;else if((events.effects||[]).some(e=>e.kind==='closeHall'&&e.screenID===s.eventScreenID&&e.start>week))s.pendingAlteration='close';}
     const counts=Object.fromEntries(Object.keys(allocation.counts).map(k=>[k,0]));for(const s of screens)counts[s.type]=(counts[s.type]||0)+1;
     return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+(s.closed?0:s.size),0),counts,pendingHallWorks:state.actions.filter(a=>a.readyAt>week&&a.effectiveAt<=week),nextScreenID:Math.max(...allocation.screens.map((s,i)=>s.eventScreenID??i),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1};
   }
@@ -480,10 +480,11 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const s=allocation.screens.find(s=>s.eventScreenID===screenID);if(!s)throw Error('影廳已不存在');
     if(s.pendingAlteration)throw Error('施工中暫無法異動');
     if(s.underConstructionUntil)throw Error('施工中暫無法異動');
+    const reserved=[...allocation.screens,...state.actions.filter(a=>(a.readyAt??a.effectiveAt)>week).flatMap(a=>a.outputs||[])];
     if(kind==='rename'){
       name=String(name??'').trim();if(!name||[...name].length>10||/[\u0000-\u001f\u007f]/.test(name))throw Error('限10字');
       if(name===nameOf(s))throw Error('廳名未變更，不收費');
-      if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名重複');
+      if(reserved.some(other=>other.eventScreenID!==s.eventScreenID&&nameOf(other)===name))throw Error('廳名重複');
     }
     if(kind==='close'&&s.closed||kind==='reopen'&&!s.closed)throw Error('影廳狀態已變更');
     if(['close','demolish'].includes(kind)&&allocation.screens.length<=1)throw Error('僅剩一廳，不得拆除');
@@ -509,7 +510,12 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
       if(count-targets.length+seats.length>30)throw Error('分割後廳數過多');
       let nextID=Math.max(allocation.nextScreenID||0,Math.max(...allocation.screens.map(s=>s.eventScreenID),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1);
-      const outputs=seats.map((size,i)=>({eventScreenID:kind==='merge'?screenID:nextID++,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(kind==='merge'&&s.displayName?{displayName:s.displayName}:{})}));
+      const usedNames=new Set(reserved.map(nameOf));
+      const outputs=seats.map(size=>{
+        let eventScreenID=screenID;
+        if(kind==='split'){while(usedNames.has(`${nextID+1}廳`))nextID++;eventScreenID=nextID++;usedNames.add(`${eventScreenID+1}廳`);}
+        return{eventScreenID,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(kind==='merge'&&s.displayName?{displayName:s.displayName}:{})};
+      });
       structure={targets,outputs,readyAt:week+13};
     }
     const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:quote(allocation,screenID,kind,options),...(kind==='rename'?{name}:{}),...structure};
@@ -1944,10 +1950,10 @@ globalThis.CinemaAnnualResponses = {
   function settle({database,movies,cinemaID,locationID,allocation,values,ledger,events}){
     const now=movies.lastWeek,live=showing(movies),by=new Map(database.movies.map(m=>[m.id,m]));
     const eventRules=events&&root.CinemaEventRules,eventSettings=eventRules?eventRules.settings(events,now):{};
-    const carry=carryCandidate(movies,ledger),selected=eventSettings.shutdown?null:values.featuredFilm;
-    if(!eventSettings.shutdown&&((movies.current.length||carry)&&!selected||selected&&(!live.some(h=>h.id===selected)||!movies.current.includes(selected)&&selected!==carry)))throw Error('請先選擇本週新片或可沿用的上週主打片');
-    const capacity=R().screeningCapacity(allocation.screenCount,cinemaID),slots=eventSettings.shutdown?1:amount(values.featuredSlots);if(!Number.isInteger(slots)||slots<1||slots>R().maximumFeaturedSlots(allocation.screenCount,cinemaID))throw Error('場次占比錯誤');
-    const operating=allocation.screens.filter(s=>!s.underConstructionUntil||s.underConstructionUntil<=now);
+    const operating=allocation.screens.filter(s=>!s.closed&&(!s.underConstructionUntil||s.underConstructionUntil<=now)),paused=eventSettings.shutdown||!operating.length;
+    const carry=carryCandidate(movies,ledger),selected=paused?null:values.featuredFilm;
+    if(!paused&&((movies.current.length||carry)&&!selected||selected&&(!live.some(h=>h.id===selected)||!movies.current.includes(selected)&&selected!==carry)))throw Error('請先選擇本週新片或可沿用的上週主打片');
+    const capacity=R().screeningCapacity(allocation.screenCount,cinemaID),slots=paused?1:amount(values.featuredSlots);if(!Number.isInteger(slots)||slots<1||slots>R().maximumFeaturedSlots(allocation.screenCount,cinemaID))throw Error('場次占比錯誤');
     const p=pricing(cinemaID,allocation,values);
     const availableSeats=operating.reduce((sum,s)=>sum+s.size,0);
     if(availableSeats)p.averagePrice=operating.reduce((sum,s)=>sum+s.size*(s.type==='EXTRA'?amount(values[extraKey(s)]):standardPrice(cinemaID,values,allocation.screenCount)),0)/availableSeats;
@@ -1962,7 +1968,7 @@ globalThis.CinemaAnnualResponses = {
       if(allocation.screenCount>7&&featuredShare>.5&&h.id===selected&&movie.tier!=='special')rate*=.25;
       const eventRate=eventRules?eventRules.attendance(events,now,movie,h.id===selected,rate):{rate,zero:false};rate=eventRate.rate;
       if(!forcedOff&&share>0&&!eventRate.zero)rate=Math.max(.001,rate);
-      if(eventSettings.shutdown||eventRules&&eventRules.ticketZero(events,now))rate=0;
+      if(paused||eventRules&&eventRules.ticketZero(events,now))rate=0;
       const audienceFactor=marketingFactor(cinemaID,movie.tier,values.marketing);
       const dailyViewers=round(rate*availableSeats*6*share*audienceFactor);
       return {id:h.id,rawRate,rate,share,forcedOff,marketingFactor:audienceFactor,dailyViewers,regularGross:dailyViewers*p.averagePrice*3*(eventRules?eventRules.regularFactor(events,now):1),specialViewers:0,specialGross:0};
@@ -2704,9 +2710,9 @@ globalThis.CinemaEventDatabase={"version":1,"events":[{"id":"ea001","message":"�
     const next=structuredClone(state),s=settings(state,ctx.week),food=ctx.foodReceipt;
     const values=Object.fromEntries(['staffing','maintenance','marketing','foodCost','posterEnabled','posterQuantity','posterPrice','figureQuantity','figurePrice'].map(k=>[k,ctx.values[k]??(k==='posterEnabled'?false:'0')]));
     if(ctx.merchandiseReceipt)for(const kind of ['poster','figure'])values[kind+'Quantity']=String(ctx.merchandiseReceipt.items[kind].produced);
-    const shutdowns=effects(state,ctx.week).filter(e=>e.kind==='shutdown'),planned=ctx.halls>0&&shutdowns.length>0&&shutdowns.every(e=>e.planned===true);
-    next.frames.push({...(planned?{plannedShutdown:true}:{}),week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0});next.frames=next.frames.slice(-12);
-    const gross=s.shutdown?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
+    const shutdowns=effects(state,ctx.week).filter(e=>e.kind==='shutdown'),planned=(ctx.halls>0||ctx.plannedConstruction===true)&&(shutdowns.length>0||ctx.plannedConstruction===true)&&shutdowns.every(e=>e.planned===true);
+    next.frames.push({...(planned?{plannedShutdown:true}:{}),week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0||ctx.noOperatingHalls===true});next.frames=next.frames.slice(-12);
+    const gross=s.shutdown||ctx.noOperatingHalls?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
     if(!next.receipts.some(r=>r.earnedAt===ctx.week))next.receipts.push({earnedAt:ctx.week,bookedAt:ctx.week+1,accountingYear:yearOf(ctx.week),gross});return next;
   }
   function closeYear(state,year,profit,financials){if(!Number.isSafeInteger(profit))throw Error('年度事件損益錯誤');return{...state,annualProfits:{...state.annualProfits,[year]:profit},...(financials?{annualFinancials:{...state.annualFinancials,[year]:{income:financials.income,expenses:financials.expenses,...(financials.taxVersion!==undefined?{taxVersion:financials.taxVersion}:{})}}}:{})};}
@@ -3399,7 +3405,8 @@ function initGame() {
     const input=form.elements.activationRate,now=currentWeek();
     try{activation=CinemaActivation.change(activation,Number(input.value),now);}catch(error){input.value=String(activation.rate);throw error;}
   }
-  function isShutdownWeek(){return !!eventState&&CinemaEventRules.settings(eventState,currentWeek()).shutdown;}
+  function hasOperatingHall(){return currentAllocation?.screens.some(s=>!s.closed&&(!s.underConstructionUntil||s.underConstructionUntil<=currentWeek()))??false;}
+  function isShutdownWeek(){return !!eventState&&CinemaEventRules.settings(eventState,currentWeek()).shutdown||venueReady&&!hasOperatingHall();}
   function updateFilmSelectionLock(shutdown){
     form.dataset.shutdown=String(shutdown);
     for(const card of form.querySelectorAll('.film-option')){
@@ -3642,15 +3649,15 @@ function initGame() {
       }else{
         captureActivation();
         for(const [name,old]of Object.entries(eventBudgetState?.restore||{}))if(old.surcharge)values[name]=String(Number(values[name])-old.surcharge);
-        const sourceWeek=currentWeek(),eventSettings=CinemaEventRules.settings(eventState,sourceWeek),sourceProfit=financialSummary.weekly.profit;
+        const sourceWeek=currentWeek(),eventSettings=CinemaEventRules.settings(eventState,sourceWeek),sourceProfit=financialSummary.weekly.profit,noOperatingHalls=!hasOperatingHall(),plannedConstruction=noOperatingHalls&&(!!currentAllocation.pendingHallWorks?.length||currentAllocation.screens.some(s=>s.underConstructionUntil>sourceWeek));
         const activeAllocation=CinemaHalls.operating(currentAllocation);
         const settlementAllocation=activeAllocation.screenCount?activeAllocation:{...baseAllocation,screenCount:1,totalSeats:1,screens:[{type:'A',name:'停止營業',size:1,underConstructionUntil:999999}],counts:{A:1,B:0,C:0,EXTRA:0}};
         const next=CinemaBoxOffice.advance({database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
-        const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero):null;
-        const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
+        const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero||noOperatingHalls):null;
+        const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero||noOperatingHalls,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
         const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
         const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),CinemaHalls.expenses(hallManagement,sourceWeek),eventSettings.expenses,eventSettings.costFactors);
-        eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
+        eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,noOperatingHalls,plannedConstruction,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
         restoreEventBudgets(values);
         operatingExpenses=nextExpenses;merchandise=nextMerchandise;foodRevenue=nextFood;activation=nextActivation;movies=next.movies;boxOffice=next.ledger;gameDate.year=next.year;gameDate.week=next.week;
         annualMeeting=closing?{...CinemaMeeting.create(gameDate.year,runId,true),...(earlyClosing?{early:true}:{} )}:null;

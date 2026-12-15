@@ -100,7 +100,7 @@
       }else if(a.kind==='rename')s.displayName=a.name;
       else s.closed=a.kind==='close';
     }
-    for(const s of screens){const pending=state.actions.find(a=>(a.targets||[a.screenID]).includes(s.eventScreenID)&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;}
+    for(const s of screens){const pending=state.actions.find(a=>(a.targets||[a.screenID]).includes(s.eventScreenID)&&a.effectiveAt>week);if(pending)s.pendingAlteration=pending.kind;else if((events.effects||[]).some(e=>e.kind==='closeHall'&&e.screenID===s.eventScreenID&&e.start>week))s.pendingAlteration='close';}
     const counts=Object.fromEntries(Object.keys(allocation.counts).map(k=>[k,0]));for(const s of screens)counts[s.type]=(counts[s.type]||0)+1;
     return{...allocation,screens,screenCount:screens.length,totalSeats:screens.reduce((n,s)=>n+(s.closed?0:s.size),0),counts,pendingHallWorks:state.actions.filter(a=>a.readyAt>week&&a.effectiveAt<=week),nextScreenID:Math.max(...allocation.screens.map((s,i)=>s.eventScreenID??i),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1};
   }
@@ -113,10 +113,11 @@
     const s=allocation.screens.find(s=>s.eventScreenID===screenID);if(!s)throw Error('影廳已不存在');
     if(s.pendingAlteration)throw Error('施工中暫無法異動');
     if(s.underConstructionUntil)throw Error('施工中暫無法異動');
+    const reserved=[...allocation.screens,...state.actions.filter(a=>(a.readyAt??a.effectiveAt)>week).flatMap(a=>a.outputs||[])];
     if(kind==='rename'){
       name=String(name??'').trim();if(!name||[...name].length>10||/[\u0000-\u001f\u007f]/.test(name))throw Error('限10字');
       if(name===nameOf(s))throw Error('廳名未變更，不收費');
-      if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名重複');
+      if(reserved.some(other=>other.eventScreenID!==s.eventScreenID&&nameOf(other)===name))throw Error('廳名重複');
     }
     if(kind==='close'&&s.closed||kind==='reopen'&&!s.closed)throw Error('影廳狀態已變更');
     if(['close','demolish'].includes(kind)&&allocation.screens.length<=1)throw Error('僅剩一廳，不得拆除');
@@ -142,7 +143,12 @@
       for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
       if(count-targets.length+seats.length>30)throw Error('分割後廳數過多');
       let nextID=Math.max(allocation.nextScreenID||0,Math.max(...allocation.screens.map(s=>s.eventScreenID),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1);
-      const outputs=seats.map((size,i)=>({eventScreenID:kind==='merge'?screenID:nextID++,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(kind==='merge'&&s.displayName?{displayName:s.displayName}:{})}));
+      const usedNames=new Set(reserved.map(nameOf));
+      const outputs=seats.map(size=>{
+        let eventScreenID=screenID;
+        if(kind==='split'){while(usedNames.has(`${nextID+1}廳`))nextID++;eventScreenID=nextID++;usedNames.add(`${eventScreenID+1}廳`);}
+        return{eventScreenID,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(kind==='merge'&&s.displayName?{displayName:s.displayName}:{})};
+      });
       structure={targets,outputs,readyAt:week+13};
     }
     const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:quote(allocation,screenID,kind,options),...(kind==='rename'?{name}:{}),...structure};

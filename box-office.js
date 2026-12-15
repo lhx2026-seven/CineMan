@@ -80,10 +80,10 @@
   function settle({database,movies,cinemaID,locationID,allocation,values,ledger,events}){
     const now=movies.lastWeek,live=showing(movies),by=new Map(database.movies.map(m=>[m.id,m]));
     const eventRules=events&&root.CinemaEventRules,eventSettings=eventRules?eventRules.settings(events,now):{};
-    const carry=carryCandidate(movies,ledger),selected=eventSettings.shutdown?null:values.featuredFilm;
-    if(!eventSettings.shutdown&&((movies.current.length||carry)&&!selected||selected&&(!live.some(h=>h.id===selected)||!movies.current.includes(selected)&&selected!==carry)))throw Error('請先選擇本週新片或可沿用的上週主打片');
-    const capacity=R().screeningCapacity(allocation.screenCount,cinemaID),slots=eventSettings.shutdown?1:amount(values.featuredSlots);if(!Number.isInteger(slots)||slots<1||slots>R().maximumFeaturedSlots(allocation.screenCount,cinemaID))throw Error('場次占比錯誤');
-    const operating=allocation.screens.filter(s=>!s.underConstructionUntil||s.underConstructionUntil<=now);
+    const operating=allocation.screens.filter(s=>!s.closed&&(!s.underConstructionUntil||s.underConstructionUntil<=now)),paused=eventSettings.shutdown||!operating.length;
+    const carry=carryCandidate(movies,ledger),selected=paused?null:values.featuredFilm;
+    if(!paused&&((movies.current.length||carry)&&!selected||selected&&(!live.some(h=>h.id===selected)||!movies.current.includes(selected)&&selected!==carry)))throw Error('請先選擇本週新片或可沿用的上週主打片');
+    const capacity=R().screeningCapacity(allocation.screenCount,cinemaID),slots=paused?1:amount(values.featuredSlots);if(!Number.isInteger(slots)||slots<1||slots>R().maximumFeaturedSlots(allocation.screenCount,cinemaID))throw Error('場次占比錯誤');
     const p=pricing(cinemaID,allocation,values);
     const availableSeats=operating.reduce((sum,s)=>sum+s.size,0);
     if(availableSeats)p.averagePrice=operating.reduce((sum,s)=>sum+s.size*(s.type==='EXTRA'?amount(values[extraKey(s)]):standardPrice(cinemaID,values,allocation.screenCount)),0)/availableSeats;
@@ -98,7 +98,7 @@
       if(allocation.screenCount>7&&featuredShare>.5&&h.id===selected&&movie.tier!=='special')rate*=.25;
       const eventRate=eventRules?eventRules.attendance(events,now,movie,h.id===selected,rate):{rate,zero:false};rate=eventRate.rate;
       if(!forcedOff&&share>0&&!eventRate.zero)rate=Math.max(.001,rate);
-      if(eventSettings.shutdown||eventRules&&eventRules.ticketZero(events,now))rate=0;
+      if(paused||eventRules&&eventRules.ticketZero(events,now))rate=0;
       const audienceFactor=marketingFactor(cinemaID,movie.tier,values.marketing);
       const dailyViewers=round(rate*availableSeats*6*share*audienceFactor);
       return {id:h.id,rawRate,rate,share,forcedOff,marketingFactor:audienceFactor,dailyViewers,regularGross:dailyViewers*p.averagePrice*3*(eventRules?eventRules.regularFactor(events,now):1),specialViewers:0,specialGross:0};

@@ -198,9 +198,9 @@
     const next=structuredClone(state),s=settings(state,ctx.week),food=ctx.foodReceipt;
     const values=Object.fromEntries(['staffing','maintenance','marketing','foodCost','posterEnabled','posterQuantity','posterPrice','figureQuantity','figurePrice'].map(k=>[k,ctx.values[k]??(k==='posterEnabled'?false:'0')]));
     if(ctx.merchandiseReceipt)for(const kind of ['poster','figure'])values[kind+'Quantity']=String(ctx.merchandiseReceipt.items[kind].produced);
-    const shutdowns=effects(state,ctx.week).filter(e=>e.kind==='shutdown'),planned=ctx.halls>0&&shutdowns.length>0&&shutdowns.every(e=>e.planned===true);
-    next.frames.push({...(planned?{plannedShutdown:true}:{}),week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0});next.frames=next.frames.slice(-12);
-    const gross=s.shutdown?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
+    const shutdowns=effects(state,ctx.week).filter(e=>e.kind==='shutdown'),planned=(ctx.halls>0||ctx.plannedConstruction===true)&&(shutdowns.length>0||ctx.plannedConstruction===true)&&shutdowns.every(e=>e.planned===true);
+    next.frames.push({...(planned?{plannedShutdown:true}:{}),week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0||ctx.noOperatingHalls===true});next.frames=next.frames.slice(-12);
+    const gross=s.shutdown||ctx.noOperatingHalls?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
     if(!next.receipts.some(r=>r.earnedAt===ctx.week))next.receipts.push({earnedAt:ctx.week,bookedAt:ctx.week+1,accountingYear:yearOf(ctx.week),gross});return next;
   }
   function closeYear(state,year,profit,financials){if(!Number.isSafeInteger(profit))throw Error('年度事件損益錯誤');return{...state,annualProfits:{...state.annualProfits,[year]:profit},...(financials?{annualFinancials:{...state.annualFinancials,[year]:{income:financials.income,expenses:financials.expenses,...(financials.taxVersion!==undefined?{taxVersion:financials.taxVersion}:{})}}}:{})};}
