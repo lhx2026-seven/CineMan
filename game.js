@@ -718,7 +718,7 @@ function initGame() {
     if(!hallRequest||hallForm.dataset.result==='rejected')return;
     const {kind,screenID}=hallRequest,options=hallOptions(),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID),name=CinemaHalls.nameOf(screen);
     const cost=CinemaHalls.quote(currentAllocation,screenID,kind,options).toLocaleString('zh-TW'),selected=currentAllocation.screens.filter(s=>options.screenIDs.includes(s.eventScreenID));
-    let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。完工後為一般廳。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。完工後為一般廳。`:'請選擇要合併的影廳。'}[kind];
+    let text={rename:`改名每廳需支付$${cost}。`,close:`關閉每廳需支付$${cost}。`,reopen:`重啟每廳需支付$${cost}。`,demolish:`拆除${name}需支付$${cost}。`,split:`分割${name}需支付$${cost}。`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}。`:'請選擇要合併的影廳。'}[kind];
     if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='合約尚未到期，不得異動';
     document.querySelector('#hall-alter-message').textContent=text;
     let error='';
