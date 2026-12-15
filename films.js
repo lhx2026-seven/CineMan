@@ -121,7 +121,7 @@
         setTitle(card.querySelector('h4'),movie.title);
         renderPoster(card.querySelector('.film-poster'),movie);
         card.querySelector('.film-box-office').hidden=!showBoxOffice;
-        const output=card.querySelector('[data-box-office]');output.dataset.boxOffice=movie.id;output.setAttribute('aria-label',`${movie.title}本院累計票房`);output.textContent=(totals[movie.id]||0).toLocaleString('zh-TW');
+        const output=card.querySelector('[data-box-office]');output.dataset.boxOffice=movie.id;output.setAttribute('aria-label',`《${movie.title}》本院累計票房`);output.textContent=(totals[movie.id]||0).toLocaleString('zh-TW');
       });
       specialRows.forEach(row=>{
         const select=row.querySelector('select'),saved=legacy[values[select.name]]||values[select.name]||'';
@@ -135,7 +135,7 @@
         const poster=document.createElement('div');poster.className='old-film-poster';
         renderPoster(poster,movie);
         const title=document.createElement('h4');setTitle(title,movie.title);
-        const report=document.createElement('p');report.className='film-box-office';report.hidden=!showBoxOffice;const label=document.createElement('span');label.textContent='本院累計票房';const amount=document.createElement('span');amount.append('NT$ ');const output=document.createElement('output');output.dataset.boxOffice=movie.id;output.textContent=(totals[movie.id]||0).toLocaleString('zh-TW');output.setAttribute('aria-label',`${movie.title}本院累計票房`);amount.append(output);report.append(label,amount);article.append(poster,title,report);return article;
+        const report=document.createElement('p');report.className='film-box-office';report.hidden=!showBoxOffice;const label=document.createElement('span');label.textContent='本院累計票房';const amount=document.createElement('span');amount.append('NT$ ');const output=document.createElement('output');output.dataset.boxOffice=movie.id;output.textContent=(totals[movie.id]||0).toLocaleString('zh-TW');output.setAttribute('aria-label',`《${movie.title}》本院累計票房`);amount.append(output);report.append(label,amount);article.append(poster,title,report);return article;
       }));
       oldContainer.hidden=!retained.length;document.querySelector('.old-films-heading').hidden=!retained.length;
       const selected=cards.findIndex(card=>card.querySelector('input').checked);browse(selected<0?midpoint:selected);

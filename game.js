@@ -643,7 +643,7 @@ function initGame() {
     document.querySelector('#share-output').textContent = featured && venueReady ? formattedShare : '—';
     if (venueReady) share.setAttribute('aria-valuetext',`${formattedShare}（${share.value}／${share.max}${id==='C02'?'刻度':'場'}）`);
     document.querySelector('#featured-settings').hidden = shutdown || !featured;
-    if (featured) document.querySelector('#featured-heading').textContent = `選擇${films.titleFor(featured.value)}為本週主打，場次占比`;
+    if (featured) document.querySelector('#featured-heading').textContent = `選擇《${films.titleFor(featured.value)}》為本週主打，場次占比`;
   }
   function formValues() {
     const values = {};
@@ -750,7 +750,7 @@ function initGame() {
     const button=event.target.closest('[data-hall-action]');if(!button||button.disabled||!venueReady||advancing||annualMeeting||pendingWeeklyEvent()||!hasHallProfit())return;
     const screenID=Number(button.closest('tr').dataset.screenId),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID);if(!screen)return;
     const kind=button.dataset.hallAction,name=CinemaHalls.nameOf(screen);
-    hallRequest={screenID,kind};delete hallForm.dataset.result;document.querySelector('#hall-alter-confirm').disabled=false;document.querySelector('#hall-alter-confirm').hidden=false;document.querySelector('#hall-alter-cancel').textContent='取消';document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[kind]}${name}`;
+    hallRequest={screenID,kind};delete hallForm.dataset.result;document.querySelector('#hall-alter-title').classList.remove('sr-only');document.querySelector('#hall-alter-cancel').classList.remove('gold-button');document.querySelector('#hall-alter-confirm').disabled=false;document.querySelector('#hall-alter-confirm').hidden=false;document.querySelector('#hall-alter-cancel').textContent='取消';document.querySelector('#hall-alter-title').textContent=kind==='rename'?name:`${{close:'關閉',demolish:'拆除',reopen:'重啟',split:'分割',merge:'合併'}[kind]}${name}`;
     document.querySelector('#hall-rename-label').hidden=kind!=='rename';hallInput.required=kind==='rename';hallInput.value='';
     splitFields.hidden=kind!=='split';splitCount.disabled=kind!=='split';mergeFields.hidden=kind!=='merge';mergeFields.disabled=kind!=='merge';splitSeats.replaceChildren();mergeOptions.replaceChildren();
     if(kind==='split'){splitCount.max=String(Math.min(4,Math.floor(screen.size/20)));splitCount.value='2';renderSplitSeats();}
@@ -770,7 +770,7 @@ function initGame() {
       const result=CinemaHalls.submit(hallManagement,currentAllocation,currentWeek(),hallRequest.screenID,hallRequest.kind,hallInput.value,options,runId);
       hallManagement=result.state;
       if(!result.approved){
-        document.querySelector('#hall-alter-title').textContent='申請結果';
+        document.querySelector('#hall-alter-title').textContent='影廳異動結果';document.querySelector('#hall-alter-title').classList.add('sr-only');document.querySelector('#hall-alter-cancel').classList.add('gold-button');
         document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?(['close','merge'].includes(hallRequest.kind)?'尚在合約期間，授權方駁回異動':'尚在合約期間，不得終止營運'):result.reason==='building'?'建管處審查未予核准':'股東會否決本次異動';
         document.querySelector('#hall-alter-error').textContent='';splitFields.hidden=true;mergeFields.hidden=true;splitSeats.replaceChildren();hallRequest=null;hallForm.dataset.result='rejected';
         document.querySelector('#hall-alter-confirm').disabled=true;document.querySelector('#hall-alter-confirm').hidden=true;document.querySelector('#hall-alter-cancel').textContent='了解';document.querySelector('#hall-alter-cancel').focus();

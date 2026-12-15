@@ -58,7 +58,7 @@
     const label=dialog.querySelector('#final-slide-label'),holder=dialog.querySelector('#final-slide');let index=0;
     await document.fonts.ready;
     const slides=Array.from({length:4},(_,i)=>slide(model,i));
-    const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，五年累計稅後損益：${money(model.profit)}。五年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：${r.title}，${money(r.gross)}`).join('。');
+    const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，五年累計稅後損益：${money(model.profit)}。五年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：《${r.title}》，${money(r.gross)}`).join('。');
     function render(){holder.replaceChildren(slides[index]);label.textContent=`${index+1} / 4`;dialog.querySelector('#final-prev').disabled=index===0;dialog.querySelector('#final-next').disabled=index===3;}
     dialog.querySelector('#final-open-report').onclick=()=>{ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-back').onclick=()=>{report.hidden=true;ending.hidden=false;dialog.querySelector('#final-open-report').focus();dialog.scrollTop=0;};

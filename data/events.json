@@ -1775,7 +1775,7 @@
     },
     {
       "id": "ee013",
-      "message": "神經總動員口碑熱燒，親子客基本盤帶動票房",
+      "message": "《神經總動員》口碑熱燒，親子客基本盤帶動票房",
       "weight": 0.33,
       "repeatable": false,
       "triggerText": "MV0023,MV0024任一上映",
@@ -1800,7 +1800,7 @@
     },
     {
       "id": "ee014",
-      "message": "超能薯條口碑熱燒，親子客基本盤帶動票房",
+      "message": "《超能薯條》口碑熱燒，親子客基本盤帶動票房",
       "weight": 0.5,
       "repeatable": false,
       "triggerText": "MV0391上映",
@@ -1823,7 +1823,7 @@
     },
     {
       "id": "ee015",
-      "message": "超能布丁口碑熱燒，親子客基本盤帶動票房",
+      "message": "《超能布丁》口碑熱燒，親子客基本盤帶動票房",
       "weight": 0.5,
       "repeatable": false,
       "triggerText": "MV0387上映",
@@ -1846,7 +1846,7 @@
     },
     {
       "id": "ee016",
-      "message": "繁華好評不斷，吸引大量影迷重刷",
+      "message": "《繁華》好評不斷，吸引大量影迷重刷",
       "weight": 0.5,
       "repeatable": false,
       "triggerText": "MV0469上映",
@@ -1892,7 +1892,7 @@
     },
     {
       "id": "ee018",
-      "message": "幫派系列引起話題，觀眾動員進場支持",
+      "message": "《幫派》系列引起話題，觀眾動員進場支持",
       "weight": 0.25,
       "repeatable": false,
       "triggerText": "SR013任一電影上映",
