@@ -14,7 +14,7 @@
     const known=new Set(database.events.map(e=>e.id)),weeks=new Set(),keys=new Set();
     for(const d of saved.draws){if(!known.has(d.id)||!Number.isInteger(d.week)||d.week<saved.introducedAt||d.week>now||weeks.has(d.week)||d.key!==`${d.id}/${d.week}`||typeof d.message!=='string'||typeof d.applied!=='boolean'||!Array.isArray(d.choices)||d.choice!==null&&!d.choices.some(c=>c.id===d.choice))throw Error('事件抽選紀錄錯誤');weeks.add(d.week);keys.add(d.key);}
     for(const e of saved.effects)if(!keys.has(e.source)||!kinds.has(e.kind)||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<1||e.end<e.start)throw Error('事件效果紀錄錯誤');
-    let last=0;for(const f of saved.frames){if(!Number.isInteger(f.week)||f.week<=last||f.week>=now||!f.values||!numeric(f.viewers)||!Number.isFinite(f.averagePrice)||!Number.isSafeInteger(f.profit)||typeof f.shutdown!=='boolean')throw Error('事件上週資料錯誤');last=f.week;}
+    let last=0;for(const f of saved.frames){if(!Number.isInteger(f.week)||f.week<=last||f.week>=now||!f.values||!numeric(f.viewers)||!Number.isFinite(f.averagePrice)||!Number.isSafeInteger(f.profit)||typeof f.shutdown!=='boolean'||f.plannedShutdown!==undefined&&typeof f.plannedShutdown!=='boolean')throw Error('事件上週資料錯誤');last=f.week;}
     last=0;for(const r of saved.receipts){if(!Number.isInteger(r.earnedAt)||r.earnedAt<=last||(r.bookedAt!==r.earnedAt+1&&!(r.bookedAt===r.earnedAt&&saved.draws.some(d=>/^ee00[1-4]$/.test(d.id)&&d.week===r.earnedAt&&d.applied&&d.choice==='1')))||r.bookedAt>now||r.accountingYear!==yearOf(r.earnedAt)||!numeric(r.gross))throw Error('事件收入紀錄錯誤');last=r.earnedAt;}
     last=0;for(const r of saved.feeReceipts){if(!Number.isInteger(r.week)||r.week<=last||r.week>now||r.year!==yearOf(r.week)||!Number.isSafeInteger(r.rentDelta)||!Number.isSafeInteger(r.taxDelta))throw Error('事件場地費用紀錄錯誤');last=r.week;}
     for(const e of saved.effects){
@@ -69,7 +69,7 @@
       if(proposed)return false;
     }
     if(c.annualLosses){for(let y=year-1;y>=year-c.annualLosses;y--)if(!(state.annualProfits[y]<0))return false;}
-    if(c.closedWeeks){let count=0;for(let n=state.frames.length-1;n>=0&&state.frames[n].week===now-1-count&&state.frames[n].shutdown;n--)count++;if(count<c.closedWeeks)return false;}
+    if(c.closedWeeks){let count=0;for(let n=state.frames.length-1;n>=0&&state.frames[n].week===now-1-count&&state.frames[n].shutdown&&!state.frames[n].plannedShutdown;n--)count++;if(count<c.closedWeeks)return false;}
     if(['staffBelow','maintenanceBelow','marketingBelow','lastSpecial','lastPoster','foodAbove','productionCost','foodRatioAbove','foodRatioBelow','weeklyLosses'].some(k=>c[k]!==undefined)&&!prior)return false;
     if(c.staffBelow){const count=c.consecutive||1,recent=state.frames.slice(-count);if(recent.length<count||recent.some((f,i)=>f.week!==now-count+i||Number(f.values.staffing)>=(Number(f.halls)+1)*c.staffBelow))return false;}
     if(c.maintenanceBelow&&Number(prior.values.maintenance)>=prior.halls*c.maintenanceBelow||c.lastSpecial&&prior.specialSessions<1||c.lastPoster&&prior.values.posterEnabled!==true||c.foodAbove!==undefined&&Number(prior.values.foodCost)<=c.foodAbove)return false;
@@ -198,7 +198,8 @@
     const next=structuredClone(state),s=settings(state,ctx.week),food=ctx.foodReceipt;
     const values=Object.fromEntries(['staffing','maintenance','marketing','foodCost','posterEnabled','posterQuantity','posterPrice','figureQuantity','figurePrice'].map(k=>[k,ctx.values[k]??(k==='posterEnabled'?false:'0')]));
     if(ctx.merchandiseReceipt)for(const kind of ['poster','figure'])values[kind+'Quantity']=String(ctx.merchandiseReceipt.items[kind].produced);
-    next.frames.push({week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0});next.frames=next.frames.slice(-12);
+    const shutdowns=effects(state,ctx.week).filter(e=>e.kind==='shutdown'),planned=ctx.halls>0&&shutdowns.length>0&&shutdowns.every(e=>e.planned===true);
+    next.frames.push({...(planned?{plannedShutdown:true}:{}),week:ctx.week,halls:ctx.halls,values,viewers:food.viewers,averagePrice:food.averagePrice,profit:ctx.profit,specialSessions:ctx.ticketReceipt.specialSessionCount,liveIDs:ctx.ticketReceipt.films.filter(f=>!f.forcedOff).map(f=>f.id),shutdown:s.shutdown||ctx.halls===0});next.frames=next.frames.slice(-12);
     const gross=s.shutdown?0:effects(state,ctx.week).filter(e=>e.kind==='income'||e.kind==='sellLand').reduce((n,e)=>n+e.value,0);
     if(!next.receipts.some(r=>r.earnedAt===ctx.week))next.receipts.push({earnedAt:ctx.week,bookedAt:ctx.week+1,accountingYear:yearOf(ctx.week),gross});return next;
   }

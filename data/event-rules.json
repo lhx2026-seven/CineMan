@@ -675,13 +675,15 @@
         },
         {
           "kind": "shutdown",
-          "delay": 1
+          "delay": 1,
+          "duration": 4,
+          "planned": true
         },
         {
           "kind": "attendance",
           "factor": 1.2,
           "scope": "all",
-          "delay": 2,
+          "delay": 5,
           "duration": 24
         }
       ]
@@ -1646,13 +1648,15 @@
         },
         {
           "kind": "shutdown",
-          "delay": 1
+          "delay": 1,
+          "duration": 4,
+          "planned": true
         },
         {
           "kind": "attendance",
           "factor": 1.2,
           "scope": "all",
-          "delay": 2,
+          "delay": 5,
           "duration": 24
         }
       ]

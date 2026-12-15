@@ -1006,7 +1006,7 @@
       "weight": 0.005,
       "repeatable": false,
       "triggerText": "anytime",
-      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來一週停業全部收入歸0，再接下來24週全部上座率*1.2",
+      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來四週停業全部收入歸0，復業後24週全部上座率*1.2",
       "condition": {},
       "effects": [
         {
@@ -1016,13 +1016,15 @@
         },
         {
           "kind": "shutdown",
-          "delay": 1
+          "delay": 1,
+          "duration": 4,
+          "planned": true
         },
         {
           "kind": "attendance",
           "factor": 1.2,
           "scope": "all",
-          "delay": 2,
+          "delay": 5,
           "duration": 24
         }
       ],
@@ -2541,7 +2543,7 @@
       "weight": 0.005,
       "repeatable": false,
       "triggerText": "anytime",
-      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來一週停業全部收入歸0，再接下來24週全部上座率*1.2",
+      "resultText": "財報硬體項目強制+(500,000*影廳數)；接下來四週停業全部收入歸0，復業後24週全部上座率*1.2",
       "condition": {},
       "effects": [
         {
@@ -2551,13 +2553,15 @@
         },
         {
           "kind": "shutdown",
-          "delay": 1
+          "delay": 1,
+          "duration": 4,
+          "planned": true
         },
         {
           "kind": "attendance",
           "factor": 1.2,
           "scope": "all",
-          "delay": 2,
+          "delay": 5,
           "duration": 24
         }
       ],

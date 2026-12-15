@@ -152,8 +152,8 @@ for(const[id,field,value]of[['ea013','maintenance',500000],['ea014','maintenance
  const e=event(id),ctx=context(e);const s=E.begin(stateFor(e,ctx),ctx,{events:[e]}),settings=E.settings(s,ctx.week);assert.equal(settings.minimums[field],value);assert.equal(settings.locks[field],undefined);assert.equal(E.settings(s,ctx.week+1).minimums[field],undefined);assert.deepEqual(E.resolve(s,ctx.week,db),s);
 }
 console.log('PASS ea013/ea014/eb010 editable minimums and one-week expiry; original attendance effects retained');
-for(const halls of[1,3,30]){
- const event=db.events.find(e=>e.id==='ec012'),ctx=context(event);ctx.allocation={...ctx.allocation,screenCount:halls,totalSeats:halls*100,screens:Array.from({length:halls},(_,eventScreenID)=>({eventScreenID,type:'C',name:'100席',size:100})),counts:{C:halls}};
- const state=E.begin(stateFor(event,ctx),ctx,{events:[event]});assert.equal(E.settings(state,ctx.week).expenses.maintenance,halls*500000);assert(E.settings(state,ctx.week+1).shutdown);assert.equal(E.effects(state,ctx.week+2).find(e=>e.kind==='attendance').factor,1.2);
+for(const id of['ec012','ec018'])for(const halls of[1,3,30]){
+ const event=db.events.find(e=>e.id===id),ctx=context(event);ctx.allocation={...ctx.allocation,screenCount:halls,totalSeats:halls*100,screens:Array.from({length:halls},(_,eventScreenID)=>({eventScreenID,type:'C',name:'100席',size:100})),counts:{C:halls}};
+ const state=E.begin(stateFor(event,ctx),ctx,{events:[event]});assert.equal(E.settings(state,ctx.week).expenses.maintenance,halls*500000);for(let n=1;n<=4;n++){assert(E.settings(state,ctx.week+n).shutdown);assert(!E.effects(state,ctx.week+n).some(e=>e.kind==='attendance'));}assert(!E.settings(state,ctx.week+5).shutdown);assert.equal(E.effects(state,ctx.week+5).find(e=>e.kind==='attendance').factor,1.2);assert.equal(E.effects(state,ctx.week+28).find(e=>e.kind==='attendance').factor,1.2);assert(!E.effects(state,ctx.week+29).some(e=>e.kind==='attendance'));
 }
-console.log('PASS ec012 chair replacement charges 500000 per hall (1/3/30 halls), with unchanged following-week shutdown and later attendance boost');
+console.log('PASS ec012/ec018 charge 500000 per hall, following four-week shutdown, then full 24-week attendance boost');
