@@ -3497,7 +3497,7 @@ function initGame() {
     }
     if(kind==='merge'){
       const total=selected.reduce((n,s)=>n+s.size,0),result=CinemaHalls.floorSeats(total);
-      document.querySelector('#hall-merge-summary').textContent=selected.length<2?'':total>500?`所選影廳共${total.toLocaleString('zh-TW')}席`:`合併後共${result.toLocaleString('zh-TW')}席`;
+      document.querySelector('#hall-merge-summary').textContent=selected.length<2||total>500?'':`合併後共${result.toLocaleString('zh-TW')}席`;
       if(selected.length>=2){if(total>500)error='所選影廳合計最多500席';else if(result<20)error='合併後至少20席';}
     }
     if(!error&&!hasHallProfit(kind,screenID,options))error='可用年度稅後獲利不足以支付異動費用';
