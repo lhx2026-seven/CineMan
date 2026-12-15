@@ -61,5 +61,10 @@
     const button=event.currentTarget,expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));
     document.querySelectorAll('.hall-action-buttons').forEach(wrap=>wrap.hidden=!expanded);
   });
-  root.CinemaVenue = {assign, render};
+  function collapseDetails(){
+    toggle.setAttribute('aria-expanded','false');document.querySelector('#venue-details-panel').hidden=true;
+    document.querySelector('#hall-alter-toggle').setAttribute('aria-expanded','false');
+    document.querySelectorAll('.hall-action-buttons').forEach(wrap=>wrap.hidden=true);
+  }
+  root.CinemaVenue = {assign, render, collapseDetails};
 })(globalThis);

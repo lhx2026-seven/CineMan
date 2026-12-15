@@ -65,3 +65,5 @@
 - 全院預定施工週標記plannedShutdown，不計入連續停業解散條件；若同時存在非預定勒令停業，仍保留原有判定。
 
 回歸：tests/hall-review.cjs、tests/hall-all-construction-browser.cjs、tests/upgrade-shutdown-browser.cjs，及既有影廳／事件／財報測試。
+
+每次成功前進下一週（含年度結算／開始新年度）後，影廳明細與異動選單一併收合並保存；同週改名、送件或取消不會收合。

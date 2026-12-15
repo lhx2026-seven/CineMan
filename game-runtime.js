@@ -618,7 +618,12 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     const button=event.currentTarget,expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));
     document.querySelectorAll('.hall-action-buttons').forEach(wrap=>wrap.hidden=!expanded);
   });
-  root.CinemaVenue = {assign, render};
+  function collapseDetails(){
+    toggle.setAttribute('aria-expanded','false');document.querySelector('#venue-details-panel').hidden=true;
+    document.querySelector('#hall-alter-toggle').setAttribute('aria-expanded','false');
+    document.querySelectorAll('.hall-action-buttons').forEach(wrap=>wrap.hidden=true);
+  }
+  root.CinemaVenue = {assign, render, collapseDetails};
 })(globalThis);
 
 ;
@@ -3674,6 +3679,7 @@ function initGame() {
       restoredDraft=values;if(!annualMeeting?.settled)renderMovieWeek(values);form.elements.specialCount.value='1';form.elements.featuredSlots.value=values.featuredSlots;
       prepareEvents();updateControls();renderFinance();
       renderBulletin();
+      CinemaVenue.collapseDetails();
       if(annualMeeting?.settled){activateReport(reportTabs.find(tab=>tab.id==='tab-annual'));document.querySelector('#annual-meeting-section').scrollIntoView({block:'start',behavior:'smooth'});}
       checkpoint={...checkpoint,movies,boxOffice,distributor,rent,propertyTax,managementFee,operatingExpenses,utilityBills,foodRevenue,merchandise,activation,annualMeeting,featuredCapacity:CinemaFilms.screeningCapacity(venueScreenCount,id),allocation:baseAllocation,hallManagement,eventState,eventBudgetState,values,year:gameDate.year,week:gameDate.week};
       saveDraft();
