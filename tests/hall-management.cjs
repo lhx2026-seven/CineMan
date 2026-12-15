@@ -4,7 +4,7 @@ const original=structuredClone(base);let state=H.create();assert.deepEqual(H.res
 assert.throws(()=>H.change(state,base,1,0,'rename',' '));assert.throws(()=>H.change(state,base,1,0,'rename','2廳'));
 state=H.change(state,base,1,0,'rename','星光廳');let a=H.project(base,state,1);assert.equal(a.screens[0].name,'IMAX');assert.equal(a.screens[0].displayName,'星光廳');assert.throws(()=>H.change(state,a,1,0,'rename','星光廳'));
 state=H.change(state,a,1,0,'close');a=H.project(base,state,1);assert.equal(H.operating(a).screenCount,3);assert.equal(a.screens[0].pendingAlteration,'close');assert.throws(()=>H.change(state,a,1,0,'close'));
-state=H.change(state,a,1,1,'demolish');a=H.project(base,state,1);assert.throws(()=>H.change(state,a,1,2,'close'),/至少保留/);
+state=H.change(state,a,1,1,'demolish');a=H.project(base,state,1);assert.throws(()=>H.change(state,a,1,2,'close'),/僅剩一廳/);
 const next=H.project(base,state,2);assert.equal(next.screenCount,2);assert.equal(next.totalSeats,400);assert.equal(H.operating(next).screenCount,1);assert.equal(H.operating(next).totalSeats,100);assert.equal(next.screens[0].closed,true);assert.equal(next.screens[1].eventScreenID,2);
 const expenses=H.expenses(state,1);assert.equal(expenses.reduce((n,e)=>n+e.amount,0),1100000);assert.deepEqual(H.expenses(state,2),[]);
 assert.deepEqual(H.project(base,H.resolve(state,2),2),next);assert.deepEqual(base,original);
@@ -25,11 +25,11 @@ assert.throws(()=>H.change(H.create(),base,1,0,'split',null,{seats:[150,200]}),/
 assert.throws(()=>H.change(H.create(),base,1,0,'split',null,{seats:[0,300]}),/正整數/);
 let merged=H.change(work,divided,2,0,'merge',null,{screenIDs:[child.eventScreenID]});
 const joined=H.project(base,H.resolve(merged,3),3);assert.equal(joined.screenCount,3);assert.equal(joined.totalSeats,550);assert.equal(joined.screens.find(s=>s.eventScreenID===0).size,300);
-assert.throws(()=>H.change(work,divided,2,0,'merge',null,{screenIDs:[child.eventScreenID,1,2]}),/2至3/);
+assert.throws(()=>H.change(work,divided,2,0,'merge',null,{screenIDs:[child.eventScreenID,1,2]}),/最多可選3個廳/);
 assert.throws(()=>H.change(work,divided,2,0,'merge',null,{screenIDs:[999]}),/無法異動/);
 const many={...base,screens:Array.from({length:29},(_,i)=>({eventScreenID:i,type:'C',name:'100席',size:100})),screenCount:29,totalSeats:2900,counts:{C:29}};
 const planned=H.change(H.create(),many,1,0,'split',null,{seats:[50,50]});
-assert.throws(()=>H.change(planned,H.project(many,planned,1),1,1,'split',null,{seats:[50,50]}),/30廳/);
+assert.throws(()=>H.change(planned,H.project(many,planned,1),1,1,'split',null,{seats:[50,50]}),/分割後廳數過多/);
 assert.equal(H.project(many,planned,2).screenCount,30);
 const effect={kind:'upgrade',screenID:child.eventScreenID,format:'IMAX',start:3,readyAt:4};
 assert.equal(H.project(base,work,3,{effects:[effect]}).screens.find(s=>s.eventScreenID===child.eventScreenID).underConstructionUntil,4);
@@ -42,5 +42,9 @@ assert.throws(()=>H.change(H.create(),base,1,1,'split',null,{seats:[19,131]}),/�
 assert.equal(H.project(base,H.change(H.create(),base,1,1,'split',null,{seats:[20,100]}),2).totalSeats,base.totalSeats-30);
 const cap={screens:[200,200,100].map((size,i)=>({eventScreenID:i,type:'B',name:`${size}席`,size})),screenCount:3,totalSeats:500,counts:{B:3}};
 assert.equal(H.project(cap,H.change(H.create(),cap,1,0,'merge',null,{screenIDs:[1,2]}),2).screens[0].size,500);
-const tooBig=structuredClone(cap);tooBig.screens[2].size=101;tooBig.totalSeats=501;assert.throws(()=>H.change(H.create(),tooBig,1,0,'merge',null,{screenIDs:[1,2]}),/最多500席/);
+const tooBig=structuredClone(cap);tooBig.screens[2].size=101;tooBig.totalSeats=501;assert.throws(()=>H.change(H.create(),tooBig,1,0,'merge',null,{screenIDs:[1,2]}),/合併後過大/);
 console.log('PASS split minimum 20 seats and merge maximum 500 seats, inclusive boundaries and no seat inflation');
+
+assert.equal(H.change(H.create(),base,1,0,'rename','星'.repeat(10)).actions[0].name,'星'.repeat(10));
+assert.throws(()=>H.change(H.create(),base,1,0,'rename','星'.repeat(11)),/限10字/);
+const legacyName=H.change(H.create(),base,1,0,'rename','舊'.repeat(10));legacyName.actions[0].name='舊'.repeat(12);assert.equal(H.resolve(legacyName,1).actions[0].name.length,12);

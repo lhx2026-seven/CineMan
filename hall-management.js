@@ -101,19 +101,19 @@
     if(s.pendingAlteration)throw Error('此廳已有待執行異動');
     if(s.underConstructionUntil)throw Error('改裝中的影廳暫不能異動');
     if(kind==='rename'){
-      name=String(name??'').trim();if(!name||[...name].length>12||/[\u0000-\u001f\u007f]/.test(name))throw Error('請輸入1至12字的廳名');
+      name=String(name??'').trim();if(!name||[...name].length>10||/[\u0000-\u001f\u007f]/.test(name))throw Error('限10字');
       if(name===nameOf(s))throw Error('廳名未變更，不收費');
-      if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名不可重複');
+      if(allocation.screens.some(other=>other!==s&&nameOf(other)===name))throw Error('廳名重複');
     }
     if(kind==='close'&&s.closed||kind==='reopen'&&!s.closed)throw Error('影廳狀態已變更');
     if(['close','demolish'].includes(kind)&&!s.closed){
       const available=allocation.screens.filter(other=>other!==s&&!other.closed&&!other.underConstructionUntil&&!['close','demolish'].includes(other.pendingAlteration));
-      if(!available.length)throw Error('至少保留一廳營運');
+      if(!available.length)throw Error('僅剩一廳，不得拆除');
     }
     let structure={};
     if(['split','merge'].includes(kind)){
       const targets=kind==='split'?[screenID]:[screenID,...(options.screenIDs||[]).filter(id=>id!==screenID)];
-      if(new Set(targets).size!==targets.length||kind==='merge'&&(targets.length<2||targets.length>3))throw Error('請選2至3個廳合併');
+      if(new Set(targets).size!==targets.length||kind==='merge'&&(targets.length<2||targets.length>3))throw Error('最多可選3個廳');
       const selected=targets.map(id=>allocation.screens.find(s=>s.eventScreenID===id));
       if(selected.some(s=>!s||s.pendingAlteration||s.underConstructionUntil))throw Error('所選影廳無法異動');
       const originalTotal=selected.reduce((n,s)=>n+s.size,0),requested=kind==='split'?options.seats:[originalTotal];
@@ -121,12 +121,12 @@
       if(!Array.isArray(requested)||requested.length<1||kind==='split'&&requested.length<2||requested.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
       if(kind==='split'&&requested.length>4)throw Error('單廳最多分割4廳');
       if(kind==='split'&&requested.some(n=>n<20))throw Error('分割後每廳至少20席');
-      if(kind==='merge'&&originalTotal>500)throw Error('所選影廳合計最多500席');
+      if(kind==='merge'&&originalTotal>500)throw Error('合併後過大');
       if(kind==='merge'&&seats[0]<20)throw Error('合併後至少20席');
       if(seats.reduce((n,s)=>n+s,0)>selected.reduce((n,s)=>n+s.size,0))throw Error('分割後座位總數不可增加');
       let count=allocation.screenCount;
       for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
-      if(count-targets.length+seats.length>30)throw Error('分割後最多30廳');
+      if(count-targets.length+seats.length>30)throw Error('分割後廳數過多');
       let nextID=Math.max(allocation.nextScreenID||0,Math.max(...allocation.screens.map(s=>s.eventScreenID),...state.actions.flatMap(a=>(a.outputs||[]).map(s=>s.eventScreenID)))+1);
       const outputs=seats.map((size,i)=>({eventScreenID:i===0?screenID:nextID++,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(i===0&&s.displayName?{displayName:s.displayName}:{})}));
       structure={targets,outputs};

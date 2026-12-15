@@ -6,7 +6,7 @@ const second=H.change(first,H.project(base,first,1),1,2,'merge',null,{screenIDs:
 assert.throws(()=>H.change(H.create(),base,1,4,'split',null,{seats:[50,50,50,50,100]}),/最多分割4廳/);
 const split=H.change(H.create(),base,1,4,'split',null,{seats:[50,50,100,100]});assert.equal(split.actions[0].outputs.length,4);assert.equal(split.actions[0].cost,3000000);assert.equal(H.project(base,split,2).totalSeats,740);
 const rounded=H.change(H.create(),base,1,4,'split',null,{seats:[80,80]});assert.deepEqual(rounded.actions[0].outputs.map(s=>s.size),[50,50]);assert.equal(H.project(base,rounded,2).totalSeats,540);
-const big={screens:[300,250,20].map((size,eventScreenID)=>({eventScreenID,type:'C',name:`${size}席`,size})),screenCount:3,totalSeats:570,counts:{C:3}};assert.throws(()=>H.change(H.create(),big,1,0,'merge',null,{screenIDs:[1]}),/合計最多500席/);
+const big={screens:[300,250,20].map((size,eventScreenID)=>({eventScreenID,type:'C',name:`${size}席`,size})),screenCount:3,totalSeats:570,counts:{C:3}};assert.throws(()=>H.change(H.create(),big,1,0,'merge',null,{screenIDs:[1]}),/合併後過大/);
 // Previously approved projects remain frozen, including old >4-way splits.
 const legacy={version:1,actions:[{id:'hall/1',kind:'split',screenID:4,week:1,effectiveAt:2,cost:100000,targets:[4],outputs:[0,1,2,3,4].map((_,i)=>({eventScreenID:i===0?4:4+i,type:'D',name:'50席',size:50}))}]};assert.equal(H.resolve(legacy,2).actions[0].outputs.length,5);assert.equal(H.project(base,legacy,2).totalSeats,690);
 console.log('PASS downward seat rounding, 170→150/270→250, normalized merge fees, per-hall four-way split cap, original seat and 500-seat limits, legacy approved projects unchanged');

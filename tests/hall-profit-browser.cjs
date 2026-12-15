@@ -12,7 +12,7 @@ for(const width of[390,1440]){
  assert(await profit()>0,`expected positive, got ${await profit()}`);assert(await p.locator('#hall-alter-toggle').isEnabled());await p.locator('#hall-alter-toggle').click();await p.locator('[data-hall-action=rename]').first().click();await p.locator('#hall-rename-input').fill('不應改名');
  // Force a week transition behind an already-open dialog to verify submit revalidation.
  await p.evaluate(()=>{document.querySelector('.film-select:not(:disabled)').click();document.querySelector('#next-week').click();});await p.waitForFunction(()=>document.querySelector('.week-badge').textContent==='2022 W3');assert(await profit()<0,`expected loss, got ${await profit()}`);
- await p.locator('#hall-alter-confirm').click();assert((await p.locator('#hall-alter-error').textContent()).includes('可用年度稅後獲利不足'));await p.locator('#hall-alter-cancel').click();
+ await p.locator('#hall-alter-confirm').click();assert((await p.locator('#hall-alter-error').textContent()).includes('現金流不足支付異動'));await p.locator('#hall-alter-cancel').click();
  assert(await p.locator('#hall-alter-toggle').isDisabled());for(const button of await p.locator('[data-hall-action]').all())assert(await button.isDisabled());
  await p.locator('[data-hall-action=split]').first().dispatchEvent('click');assert(await p.locator('#hall-alter-dialog').isHidden());await p.waitForTimeout(250);
  const before=await p.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(before.hallManagement.actions.length,0);assert(before.operatingExpenses.receipts.every(r=>!r.inputs.eventExpenses.length));
