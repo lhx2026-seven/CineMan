@@ -1862,6 +1862,64 @@
           }
         ]
       }
+    },
+    "ec019": {
+      "condition": {
+        "recentHallWorks": 2
+      },
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "shutdown"
+          },
+          {
+            "kind": "lock",
+            "field": "staffing",
+            "value": "min"
+          },
+          {
+            "kind": "lock",
+            "field": "maintenance",
+            "value": "min"
+          },
+          {
+            "kind": "lock",
+            "field": "consumables",
+            "value": 100000
+          }
+        ],
+        "2": [
+          {
+            "kind": "shutdown"
+          },
+          {
+            "kind": "lock",
+            "field": "staffing",
+            "value": "min"
+          },
+          {
+            "kind": "lock",
+            "field": "maintenance",
+            "value": "min"
+          }
+        ]
+      }
+    },
+    "ec020": {
+      "condition": {
+        "renameAbuse": {
+          "weeks": 50,
+          "majority": 2,
+          "single": 3
+        }
+      },
+      "effects": [
+        {
+          "kind": "end",
+          "delay": 0
+        }
+      ]
     }
   }
 }

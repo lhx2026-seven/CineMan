@@ -2786,6 +2786,88 @@
         }
       ],
       "enabled": true
+    },
+    {
+      "id": "ec019",
+      "message": "新影廳消防安檢未通過，遭勒令停業一週",
+      "weight": 0.05,
+      "repeatable": true,
+      "triggerText": "影廳分割、合併後兩週內",
+      "resultText": "depend on option",
+      "condition": {
+        "recentHallWorks": 2
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "積極改善",
+          "resultText": "所有收入歸0；人力預算、硬體維護以最低值支出；雜支強制拉到100,000",
+          "effects": [
+            {
+              "kind": "shutdown"
+            },
+            {
+              "kind": "lock",
+              "field": "staffing",
+              "value": "min"
+            },
+            {
+              "kind": "lock",
+              "field": "maintenance",
+              "value": "min"
+            },
+            {
+              "kind": "lock",
+              "field": "consumables",
+              "value": 100000
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "無暇處理",
+          "resultText": "所有收入歸0；人力預算、硬體維護以最低值支出",
+          "effects": [
+            {
+              "kind": "shutdown"
+            },
+            {
+              "kind": "lock",
+              "field": "staffing",
+              "value": "min"
+            },
+            {
+              "kind": "lock",
+              "field": "maintenance",
+              "value": "min"
+            }
+          ]
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ec020",
+      "message": "頻繁更改影廳名稱，遭股東決議解職",
+      "weight": 0.05,
+      "repeatable": false,
+      "triggerText": "50週內，過半影廳改名2次以上，或單廳改名3次以上",
+      "resultText": "跳至年度會議結算成績；按鍵「下一年度」變成「退出」",
+      "condition": {
+        "renameAbuse": {
+          "weeks": 50,
+          "majority": 2,
+          "single": 3
+        }
+      },
+      "effects": [
+        {
+          "kind": "end",
+          "delay": 0
+        }
+      ],
+      "enabled": true
     }
   ]
 }

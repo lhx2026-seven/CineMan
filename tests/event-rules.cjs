@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict');
 globalThis.CinemaRules=require('../assignment-rules.js');globalThis.CinemaRent=require('../rent-rules.js');
 const E=require('../event-rules.js'),db=require('../data/events.json'),movies=require('../data/movies.json');
-assert.equal(db.events.length,102);assert.equal(new Set(db.events.map(e=>e.id)).size,102);
+assert.equal(db.events.length,104);assert.equal(new Set(db.events.map(e=>e.id)).size,104);
 function context(event){const c=event?.condition||{},year=c.calendar?.[0][0]??c.years?.[0]??2026,w=c.calendar?.[0][1]??c.weeks?.[0]??30,week=(year-2022)*50+w;
  const screens=[{type:'A',name:'A',size:300},{type:'B',name:'B',size:150},...['VIP','IMAX','4DX'].map(name=>({type:'EXTRA',name,size:100}))].map((s,i)=>({...s,eventScreenID:i}));
  const property={cinemaID:c.cinemas?.[0]||'C03',runId:'events-test',locationID:'LOC01',tenure:c.owned===true?'owned':'rented',rentalActive:c.owned!==true,realEstateTaxActive:c.owned===true,activationType:c.activity||'mall'};
- return{week,seed:'events-test',cinemaID:property.cinemaID,property,database:movies,allocation:{cinemaID:property.cinemaID,seed:'events-test',screens,screenCount:screens.length,totalSeats:750,counts:{A:1,B:1,C:0,EXTRA:3}},rent:{locationCoefficient:1,amount:100000},minimums:{staffing:2000,maintenance:0,foodCost:0,consumables:0},movies:{current:[],history:[]}};
+ return{hallManagement:{actions:c.recentHallWorks?[{kind:'split',effectiveAt:week}]:c.renameAbuse?[{kind:'rename',screenID:0,week},{kind:'rename',screenID:0,week},{kind:'rename',screenID:0,week}]:[]},week,seed:'events-test',cinemaID:property.cinemaID,property,database:movies,allocation:{cinemaID:property.cinemaID,seed:'events-test',screens,screenCount:screens.length,totalSeats:750,counts:{A:1,B:1,C:0,EXTRA:3}},rent:{locationCoefficient:1,amount:100000},minimums:{staffing:2000,maintenance:0,foodCost:0,consumables:0},movies:{current:[],history:[]}};
 }
 function stateFor(event,ctx){const s=E.create(1),c=event.condition;s.facts={blockedExit:true,labor:true,extinguisher:true,recheck:true,shutdownOrder:true,foodDanger:true};
  for(let y=2022;y<2027;y++){s.annualProfits[y]=-1;s.annualFinancials[y]={income:100,expenses:1000};}
@@ -16,7 +16,7 @@ function stateFor(event,ctx){const s=E.create(1),c=event.condition;s.facts={bloc
 for(const entry of db.events){const event={...entry,enabled:true};const ctx=context(event),state=stateFor(event,ctx),before=JSON.stringify(state);assert(E.eligible(event,state,ctx),event.id+' eligibility');const selected=E.begin(state,ctx,{events:[event]});assert.equal(JSON.stringify(state),before);assert.equal(selected.draws.at(-1).id,event.id);assert.deepEqual(E.begin(selected,ctx,db),selected);
  for(const choice of event.choices||[{id:null}]){const applied=choice.id?E.decide(selected,ctx,selected.draws.at(-1).key,choice.id):selected;assert(applied.draws.at(-1).applied);const ack=E.acknowledge(applied,applied.draws.at(-1).key);assert(!E.pending(ack,ctx.week));assert.deepEqual(E.resolve(ack,ctx.week,db),ack);assert(!E.eligible(event,ack,ctx));if(choice.id)assert.deepEqual(E.decide(applied,ctx,applied.draws.at(-1).key,choice.id),applied);}
 }
-console.log('PASS all 102 conditions, automatic effects and every decision branch; immutable/idempotent weekly selection, acknowledgment and reload');
+console.log('PASS all 104 conditions, automatic effects and every decision branch; immutable/idempotent weekly selection, acknowledgment and reload');
 const a={...db.events[0],condition:{},weight:1},b={...db.events[1],condition:{},weight:1};let ctx=context(),counts={};for(let i=0;i<20000;i++){const r=E.begin(E.create(ctx.week),{...ctx,seed:'weights/'+i},{events:[a,b]}).draws[0];counts[r.id]=(counts[r.id]||0)+1;}assert(Math.abs(counts[a.id]/20000-.5)<.02);
 console.log('PASS equally weighted 100% conditions share selection approximately 50/50 in 20,000 seeded runs');
 const event=id=>db.events.find(e=>e.id===id);
@@ -40,7 +40,7 @@ for(const event of db.events.filter(e=>e.enabled===false))assert(!E.eligible(eve
 
 assert(db.events.every(e=>e.enabled));
 {const event=db.events.find(e=>e.id==='ec002'),ctx=context(event),s=E.begin(stateFor(event,ctx),ctx,{events:[event]}),settings=E.settings(s,ctx.week);assert.deepEqual(settings.locks,{});assert.equal(settings.expenses.maintenance,100000);assert.equal(settings.expenses.other,20000);}
-console.log('PASS all 102 enabled; ec002 adds maintenance 100000 and other 20000 without slider locks');
+console.log('PASS all 104 enabled; ec002 adds maintenance 100000 and other 20000 without slider locks');
 
 {const ctx={...context(),week:1};const s=E.begin(E.create(1),ctx,db);assert.equal(s.draws.length,0);assert.equal(s.effects.length,0);assert(!E.pending(s,1));assert(db.events.every(e=>!E.eligible(e,s,ctx)));assert(E.begin(s,{...ctx,week:2},db).draws.length===1);assert(E.begin(E.create(51),{...ctx,week:51},db).draws.length===1);}
 console.log('PASS 2022 W1 is event-free, W2 and later-year W1 still draw events');

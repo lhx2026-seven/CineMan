@@ -51,6 +51,13 @@
     const screens=ctx.allocation.screens;
     if(event.randomHall&&!screens.length)return false;
     if(c.normalSeats&&!screens.some(s=>s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=c.normalSeats)||c.format&&!screens.some(s=>s.type==='EXTRA'&&format(s)===c.format))return false;
+    if(c.recentHallWorks&&!(ctx.hallManagement?.actions||[]).some(a=>['split','merge'].includes(a.kind)&&a.effectiveAt<=now&&now-a.effectiveAt<c.recentHallWorks))return false;
+    if(c.renameAbuse){
+      const rule=c.renameAbuse,counts=new Map(screens.map((s,i)=>[s.eventScreenID??i,0]));
+      for(const a of ctx.hallManagement?.actions||[])if(a.kind==='rename'&&a.week<=now&&now-a.week<rule.weeks&&counts.has(a.screenID))counts.set(a.screenID,counts.get(a.screenID)+1);
+      const values=[...counts.values()];
+      if(!values.some(n=>n>=rule.single)&&!(values.filter(n=>n>=rule.majority).length>screens.length/2))return false;
+    }
     if(c.demolitionProposalGap){
       const gap=c.demolitionProposalGap,requests=ctx.hallManagement?.requests||[],legacy=(ctx.hallManagement?.actions||[]).filter(a=>!a.boardRequest);
       const proposed=[...requests,...legacy].some(r=>{
