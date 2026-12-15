@@ -240,7 +240,7 @@ function initGame() {
       .sort((a,b)=>(previousGross.get(b.id)||0)-(previousGross.get(a.id)||0)).map(h=>byID.get(h.id));
     films.setMovies(movies.current.map(id=>byID.get(id)),values,retained,boxOffice?.totalsByMovie||{},byID.get(CinemaBoxOffice.carryCandidate(movies,boxOffice))||null);
   }
-  function eventContext(){return{week:currentWeek(),seed:runId,cinemaID:id,property,rent,allocation:currentAllocation,database:CinemaMovieDatabase,movies,minimums:Object.fromEntries(['staffing','maintenance','foodCost','consumables'].map(k=>[k,Number(eventBudgetState?.restore[k]?.min??form.elements[k].min)]))};}
+  function eventContext(){return{week:currentWeek(),seed:runId,cinemaID:id,property,rent,hallManagement,baseAllocation,allocation:currentAllocation,database:CinemaMovieDatabase,movies,minimums:Object.fromEntries(['staffing','maintenance','foodCost','consumables'].map(k=>[k,Number(eventBudgetState?.restore[k]?.min??form.elements[k].min)]))};}
   function restoreEventBudgets(values){
     if(!eventBudgetState)return;
     for(const [name,old]of Object.entries(eventBudgetState.restore)){

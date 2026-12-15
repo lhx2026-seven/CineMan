@@ -51,6 +51,16 @@
     const screens=ctx.allocation.screens;
     if(event.randomHall&&!screens.length)return false;
     if(c.normalSeats&&!screens.some(s=>s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=c.normalSeats)||c.format&&!screens.some(s=>s.type==='EXTRA'&&format(s)===c.format))return false;
+    if(c.demolitionProposalGap){
+      const gap=c.demolitionProposalGap,requests=ctx.hallManagement?.requests||[],legacy=(ctx.hallManagement?.actions||[]).filter(a=>!a.boardRequest);
+      const proposed=[...requests,...legacy].some(r=>{
+        if(r.kind!=='demolish'||r.week>now||now-r.week>gap.weeks)return false;
+        const hall=(ctx.baseAllocation?.screens||screens).find((s,i)=>(s.eventScreenID??i)===r.screenID);
+        const proposedFormat=r.format??(hall?.type==='EXTRA'?format(hall):null);
+        return proposedFormat===gap.format;
+      });
+      if(proposed)return false;
+    }
     if(c.annualLosses){for(let y=year-1;y>=year-c.annualLosses;y--)if(!(state.annualProfits[y]<0))return false;}
     if(c.closedWeeks){let count=0;for(let n=state.frames.length-1;n>=0&&state.frames[n].week===now-1-count&&state.frames[n].shutdown;n--)count++;if(count<c.closedWeeks)return false;}
     if(['staffBelow','maintenanceBelow','marketingBelow','lastSpecial','lastPoster','foodAbove','productionCost','foodRatioAbove','foodRatioBelow','weeklyLosses'].some(k=>c[k]!==undefined)&&!prior)return false;
@@ -123,8 +133,9 @@
     const event=candidates.find(e=>(sum+=e.weight)>needle)||candidates.at(-1);
     const draw={id:event.id,key:`${event.id}/${ctx.week}`,week:ctx.week,message:event.message,choice:null,applied:false,choices:structuredClone(event.choices||[]),effects:structuredClone(event.effects)};
     if(event.randomHall){
-      const screens=ctx.allocation.screens,screen=screens[Math.floor(random(ctx.seed,`${draw.key}/affected-hall`)*screens.length)];
-      draw.screenID=screen.eventScreenID??screens.indexOf(screen);draw.screenName=screen.displayName||`${draw.screenID+1}廳`;draw.message=draw.message.replace('某廳',draw.screenName);
+      const existing=ctx.allocation.screens,maxSize=event.largestHall?Math.max(...existing.map(s=>s.size)):null;
+      const screens=event.largestHall?existing.filter(s=>s.size===maxSize):existing,screen=screens[Math.floor(random(ctx.seed,`${draw.key}/affected-hall`)*screens.length)];
+      draw.screenID=screen.eventScreenID??existing.indexOf(screen);draw.screenName=screen.displayName||`${draw.screenID+1}廳`;draw.message=draw.message.replace('某廳',draw.screenName);
     }
     next.draws.push(draw);if(!draw.choices.length)apply(draw,next,ctx,draw.effects);return next;
   }

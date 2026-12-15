@@ -152,7 +152,7 @@
     const boardApproved=root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate;
     const reviewRate=REVIEW_RATES[kind],reviewApproved=boardApproved?root.CinemaRules.seededRandom(`halls/building/v1/${seed}/${terms.year}/${terms.ordinal}/${kind}`)()>=reviewRate:null;
     const contractApproved=boardApproved&&reviewApproved===true?(rate===0||root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/${terms.year}/${terms.ordinal}/${screenID}`)()>=rate):null;
-    const request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,...terms,approvalVersion:2,contractRate:rate,contractApproved,boardApproved,reviewRate,reviewApproved,approved:boardApproved&&reviewApproved===true&&contractApproved===true};
+    const request={id:`hall-board/${(state.requests||[]).length+1}`,week,screenID,kind,format:allocation.screens.find(s=>s.eventScreenID===screenID)?.type==='EXTRA'?allocation.screens.find(s=>s.eventScreenID===screenID).name.replace(/\s*\([^)]*\)$/, '').toUpperCase():null,...terms,approvalVersion:2,contractRate:rate,contractApproved,boardApproved,reviewRate,reviewApproved,approved:boardApproved&&reviewApproved===true&&contractApproved===true};
     const next={...(request.approved?candidate:state),requests:[...(state.requests||[]),request]};
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
     return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':contractApproved===false?'contract':null};

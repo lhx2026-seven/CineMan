@@ -25,7 +25,7 @@
     },
     {
       "id": "ea002",
-      "message": "強烈颱風來襲，造成影廳漏水，緊急停業兩天",
+      "message": "強烈颱風來襲，造成室內多處漏水，緊急停業兩天",
       "weight": 0.01,
       "repeatable": true,
       "triggerText": "每年的Ｗ19~W38間",
@@ -52,7 +52,7 @@
     },
     {
       "id": "ea003",
-      "message": "連日豪雨造成影廳漏水",
+      "message": "連日豪雨造成某廳漏水",
       "weight": 0.01,
       "repeatable": true,
       "triggerText": "anytime",
@@ -70,11 +70,12 @@
           "value": 200000
         }
       ],
+      "randomHall": true,
       "enabled": true
     },
     {
       "id": "ea004",
-      "message": "強烈地震，造成放映設備損壞",
+      "message": "強烈地震，造成某廳放映設備損壞",
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
@@ -92,6 +93,7 @@
           "value": 200000
         }
       ],
+      "randomHall": true,
       "enabled": true
     },
     {
@@ -665,7 +667,7 @@
     },
     {
       "id": "ec001",
-      "message": "放映設備異常，需維修並主動退票給消費者",
+      "message": "某廳放映設備異常，需維修並主動退票給消費者",
       "weight": 0.25,
       "repeatable": true,
       "triggerText": "玩家設定設備維護<(廳數*5000)",
@@ -680,6 +682,8 @@
           "set": 0
         }
       ],
+      "randomHall": true,
+      "largestHall": true,
       "enabled": true
     },
     {
@@ -1054,11 +1058,15 @@
       "message": "IMAX合約到期，股東決議不續約",
       "weight": 0.01,
       "repeatable": false,
-      "triggerText": "有IMAX廳，前一年年度損益為負",
+      "triggerText": "有IMAX廳，前一年年度損益為負，且距離玩家拆除IMAX提案逾25週",
       "resultText": "財報硬體項目強制+10,000,000，下一週起IMAX廳從廳數資料消失",
       "condition": {
         "format": "IMAX",
-        "annualLosses": 1
+        "annualLosses": 1,
+        "demolitionProposalGap": {
+          "format": "IMAX",
+          "weeks": 25
+        }
       },
       "effects": [
         {
@@ -1079,11 +1087,15 @@
       "message": "4DX合約到期，股東決議不續約",
       "weight": 0.01,
       "repeatable": false,
-      "triggerText": "有4DX廳，前一年年度損益為負",
+      "triggerText": "有4DX廳，前一年年度損益為負，且距離玩家拆除4DX提案逾25週",
       "resultText": "財報硬體項目強制+5,000,000，下一週起4DX廳從廳數資料消失",
       "condition": {
         "format": "4DX",
-        "annualLosses": 1
+        "annualLosses": 1,
+        "demolitionProposalGap": {
+          "format": "4DX",
+          "weeks": 25
+        }
       },
       "effects": [
         {

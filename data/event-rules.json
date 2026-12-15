@@ -49,7 +49,8 @@
           "field": "maintenance",
           "value": 200000
         }
-      ]
+      ],
+      "randomHall": true
     },
     "ea004": {
       "condition": {},
@@ -64,7 +65,8 @@
           "field": "maintenance",
           "value": 200000
         }
-      ]
+      ],
+      "randomHall": true
     },
     "ea005": {
       "condition": {
@@ -445,7 +447,9 @@
           "scope": "featured",
           "set": 0
         }
-      ]
+      ],
+      "randomHall": true,
+      "largestHall": true
     },
     "ec002": {
       "condition": {
@@ -703,7 +707,11 @@
     "ec014": {
       "condition": {
         "format": "IMAX",
-        "annualLosses": 1
+        "annualLosses": 1,
+        "demolitionProposalGap": {
+          "format": "IMAX",
+          "weeks": 25
+        }
       },
       "effects": [
         {
@@ -721,7 +729,11 @@
     "ec015": {
       "condition": {
         "format": "4DX",
-        "annualLosses": 1
+        "annualLosses": 1,
+        "demolitionProposalGap": {
+          "format": "4DX",
+          "weeks": 25
+        }
       },
       "effects": [
         {
