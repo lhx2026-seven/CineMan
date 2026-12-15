@@ -14,6 +14,6 @@ for(const format of['IMAX','4DX'])for(const kind of['demolish','split']){
 for(const kind of['rename','close','merge'])assert.equal(H.contractRate(base,0,kind),0);
 for(const screen of[{type:'EXTRA',name:'VIP'},{type:'C',name:'IMAX'}])assert.equal(H.contractRate({...base,screens:[{...base.screens[0],...screen}]},0,'split'),0);
 const changed=H.change(H.create(),base,1,0,'rename','新名字');assert.equal(H.contractRate(H.project(base,changed,1),0,'split'),.99);
-CinemaRules.seededRandom=()=>()=>.999999;const merged=H.submit(H.create(),base,1,0,'merge',null,{screenIDs:[1]},'s');assert(merged.approved);assert.equal(merged.request.contractRate,0);
+CinemaRules.seededRandom=()=>()=>.999999;const mergeBase=structuredClone(base);mergeBase.screens[1].size=200;mergeBase.totalSeats=600;const merged=H.submit(H.create(),mergeBase,1,0,'merge',null,{screenIDs:[1]},'s');assert(merged.approved);assert.equal(merged.request.contractRate,0);
 for(const kind of['rename','close']){const result=H.submit(H.create(),base,1,0,kind,'新名字',{},'s');assert(result.approved);assert.equal(result.state.requests,undefined);}
 CinemaRules.seededRandom=random;console.log('PASS VIP/general/merge exemptions, actual format survives rename, and rename/close bypass all reviews');

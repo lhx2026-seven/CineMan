@@ -1,7 +1,28 @@
 'use strict';
 (function(root){
   // One place to tune player-initiated alteration fees.
-  const COSTS=Object.freeze({rename:50000,close:50000,demolish:100000,reopen:50000,split:100000,merge:100000});
+  const COSTS=Object.freeze({rename:50000,close:50000,demolish:500000,reopen:50000,split:1000000,merge:1000000});
+  const SEAT_SIZES=Object.freeze([20,50,100,150,200,250,300,500,800,1000]);
+  function price(kind,seats){
+    if(!BOARD_KINDS.includes(kind))return COSTS[kind];
+    if(!Number.isSafeInteger(seats)||seats<1)throw Error('影廳座位資料錯誤');
+    // Ceiling bands also keep older nonstandard-seat saves usable without changing their seats.
+    return kind==='demolish'?(seats<=50?500000:seats<=200?1000000:seats<=300?1500000:2000000):(seats<=50?1000000:seats<=250?2000000:3000000);
+  }
+  function quote(allocation,screenID,kind,options={}){
+    if(!BOARD_KINDS.includes(kind))return COSTS[kind];
+    const ids=kind==='merge'?[...new Set([screenID,...(options.screenIDs||[])])]:[screenID];
+    const selected=ids.map(id=>allocation.screens.find(s=>s.eventScreenID===id));if(selected.some(s=>!s))throw Error('影廳已不存在');
+    return price(kind,selected.reduce((n,s)=>n+s.size,0));
+  }
+  function partitionSeats(total,count){
+    if(!Number.isSafeInteger(count)||count<2||count>30||total<count*20)return[];
+    let sums=new Map([[0,{score:0,seats:[]}]]);const options=SEAT_SIZES.filter(n=>n<=total),mean=total/count;
+    for(let i=0;i<count;i++){
+      const next=new Map();for(const[sum,entry]of sums)for(const size of options){const value=sum+size;if(value>total)continue;const score=entry.score+(size-mean)**2;if(!next.has(value)||score<next.get(value).score)next.set(value,{score,seats:[...entry.seats,size]});}sums=next;
+    }
+    return sums.get(Math.max(...sums.keys()))?.seats||[];
+  }
   const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
   const REVIEW_RATES=Object.freeze({demolish:.2,split:.3,merge:.3});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
@@ -97,7 +118,9 @@
       const seats=kind==='split'?options.seats:[selected.reduce((n,s)=>n+s.size,0)];
       if(!Array.isArray(seats)||seats.length<1||kind==='split'&&seats.length<2||seats.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
       if(kind==='split'&&seats.some(n=>n<20))throw Error('分割後每廳至少20席');
+      if(kind==='split'&&seats.some(n=>!SEAT_SIZES.includes(n)))throw Error('分割後每廳座位數須符合固定級距');
       if(kind==='merge'&&seats[0]>500)throw Error('合併後最多500席');
+      if(kind==='merge'&&!SEAT_SIZES.includes(seats[0]))throw Error('合併後座位數須符合固定級距');
       if(seats.reduce((n,s)=>n+s,0)>selected.reduce((n,s)=>n+s.size,0))throw Error('分割後座位總數不可增加');
       let count=allocation.screenCount;
       for(const a of state.actions.filter(a=>a.effectiveAt>week))count+=(a.outputs?.length||0)-(a.targets?.length||(a.kind==='demolish'?1:0));
@@ -106,7 +129,7 @@
       const outputs=seats.map((size,i)=>({eventScreenID:i===0?screenID:nextID++,size,type:size>=500?'A':size>=200?'B':size>=100?'C':'D',name:`${size}席`,...(i===0&&s.displayName?{displayName:s.displayName}:{})}));
       structure={targets,outputs};
     }
-    const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:COSTS[kind],...(kind==='rename'?{name}:{}),...structure};
+    const a={id:`hall/${state.actions.length+1}`,screenID,kind,week,effectiveAt:week+(kind==='rename'?0:1),cost:quote(allocation,screenID,kind,options),...(kind==='rename'?{name}:{}),...structure};
     return{...state,actions:[...state.actions,a]};
   }
   const expenses=(state,week)=>state.actions.filter(a=>a.week===week&&a.cost>0).map(a=>({id:a.id,amount:a.cost,field:'maintenance'}));
@@ -128,5 +151,5 @@
     if(request.approved)next.actions=next.actions.map((a,i)=>i===next.actions.length-1?{...a,boardRequest:request.id}:a);
     return{state:next,approved:request.approved,request,reason:!boardApproved?'board':reviewApproved===false?'building':contractApproved===false?'contract':null};
   }
-  const api={contractRate,REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
+  const api={SEAT_SIZES,price,quote,partitionSeats,contractRate,REVIEW_RATES,available,boardTerms,submit,COSTS,nameOf,create,resolve,project,operating,change,expenses};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaHalls=api;
 })(globalThis);
