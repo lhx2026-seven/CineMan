@@ -381,7 +381,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     if(!BOARD_KINDS.includes(kind))return COSTS[kind];
     const ids=kind==='merge'?[...new Set([screenID,...(options.screenIDs||[])])]:[screenID];
     const selected=ids.map(id=>allocation.screens.find(s=>s.eventScreenID===id));if(selected.some(s=>!s))throw Error('影廳已不存在');
-    const total=selected.reduce((n,s)=>n+s.size,0);return price(kind,kind==='merge'?(floorSeats(total)||total):total);
+    const total=selected.reduce((n,s)=>n+s.size,0);return price(kind,kind==='merge'?(floorSeats(total)||total):total)*(kind==='merge'&&selected.some(isLicensed)?2:1);
   }
   function partitionSeats(total,count){
     if(!Number.isSafeInteger(count)||count<2||count>4||total<count*20)return[];
@@ -394,9 +394,11 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
   const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
   const REVIEW_RATES=Object.freeze({demolish:.2,split:.3,merge:.3});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
-  function contractRate(allocation,screenID,kind){
-    const s=allocation.screens.find(s=>s.eventScreenID===screenID);
-    return ['demolish','split'].includes(kind)&&s?.type==='EXTRA'&&['IMAX','4DX'].includes(s.name.replace(/\s*\([^)]*\)$/, '').toUpperCase())?.99:0;
+  const isLicensed=s=>s?.type==='EXTRA'&&['IMAX','4DX'].includes(s.name.replace(/\s*\([^)]*\)$/, '').toUpperCase());
+  function contractRate(allocation,screenID,kind,options={}){
+    const ids=kind==='merge'?[screenID,...(options.screenIDs||[])]:[screenID];
+    if(!allocation.screens.some(s=>ids.includes(s.eventScreenID)&&isLicensed(s)))return 0;
+    return ['demolish','split'].includes(kind)?.99:['merge','close'].includes(kind)?.5:0;
   }
   function create(){return{version:1,actions:[]};}
   function resolve(saved,now){
@@ -419,11 +421,14 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     for(const r of saved.requests||[]){
       if(r.approvalVersion!==undefined&&r.approvalVersion!==2)throw Error('影廳審查版本錯誤');
       if(r.contractRate===undefined)continue;
-      if(![0,.99].includes(r.contractRate))throw Error('影廳合約審查紀錄錯誤');
+      if(![0,.5,.99].includes(r.contractRate))throw Error('影廳合約審查紀錄錯誤');
       if(r.approvalVersion===2){
         const reached=r.boardApproved&&r.reviewApproved===true;
         if(reached?(typeof r.contractApproved!=='boolean'||r.contractRate===0&&!r.contractApproved):r.contractApproved!==null)throw Error('影廳合約審查順序錯誤');
       }else if(typeof r.contractApproved!=='boolean'||r.contractRate===0&&!r.contractApproved||!r.contractApproved&&(r.boardApproved!==false||r.reviewApproved!==null||r.approved!==false))throw Error('影廳合約審查紀錄錯誤');
+    }
+    if(saved.contractRequests!==undefined){
+      if(!Array.isArray(saved.contractRequests)||saved.contractRequests.some((r,i)=>r.id!==`hall-contract/${i+1}`||r.kind!=='close'||!Number.isSafeInteger(r.screenID)||r.screenID<0||!Number.isSafeInteger(r.week)||r.week<1||r.week>now||r.rate!==.5||typeof r.approved!=='boolean'))throw Error('影廳合約申請紀錄錯誤');
     }
     return structuredClone(saved);
   }
@@ -522,8 +527,14 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
   }
   function submit(state,allocation,week,screenID,kind,name,options,seed){
     const candidate=change(state,allocation,week,screenID,kind,name,options);
+    const rate=contractRate(allocation,screenID,kind,options);
+    if(kind==='close'&&rate){
+      const ordinal=(state.contractRequests||[]).length+1,approved=root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/close/${week}/${screenID}/${ordinal}`)()>=rate;
+      const request={id:`hall-contract/${ordinal}`,kind,week,screenID,rate,approved};
+      return{state:{...(approved?candidate:state),contractRequests:[...(state.contractRequests||[]),request]},approved,request,reason:approved?null:'contract'};
+    }
     if(!BOARD_KINDS.includes(kind))return{state:candidate,approved:true};
-    const terms=boardTerms(state,week),rate=contractRate(allocation,screenID,kind);
+    const terms=boardTerms(state,week);
     const boardApproved=root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate;
     const reviewRate=REVIEW_RATES[kind],reviewApproved=boardApproved?root.CinemaRules.seededRandom(`halls/building/v1/${seed}/${terms.year}/${terms.ordinal}/${kind}`)()>=reviewRate:null;
     const contractApproved=boardApproved&&reviewApproved===true?(rate===0||root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/${terms.year}/${terms.ordinal}/${screenID}`)()>=rate):null;
@@ -3520,7 +3531,7 @@ function initGame() {
     const {kind,screenID}=hallRequest,options=hallOptions(),screen=currentAllocation.screens.find(s=>s.eventScreenID===screenID),name=CinemaHalls.nameOf(screen);
     const cost=CinemaHalls.quote(currentAllocation,screenID,kind,options).toLocaleString('zh-TW'),selected=currentAllocation.screens.filter(s=>options.screenIDs.includes(s.eventScreenID));
     let text={rename:`改名每廳需支付$${cost}`,close:`關閉每廳需支付$${cost}`,reopen:`重啟每廳需支付$${cost}`,demolish:`拆除${name}需支付$${cost}`,split:`分割${name}需支付$${cost}`,merge:selected.length>=2&&selected.reduce((n,s)=>n+s.size,0)<=500&&CinemaHalls.floorSeats(selected.reduce((n,s)=>n+s.size,0))>=20?`合併${selected.map(CinemaHalls.nameOf).join('、')}需支付$${cost}`:'請選擇要合併的影廳'}[kind];
-    if(CinemaHalls.contractRate(currentAllocation,screenID,kind))text+='；合約尚未到期，不得異動';
+    if(CinemaHalls.contractRate(currentAllocation,screenID,kind,options)===.99)text+='；合約尚未到期，不得異動';
     document.querySelector('#hall-alter-message').textContent=text;
     let error='';
     if(kind==='split'){
@@ -3569,7 +3580,7 @@ function initGame() {
       hallManagement=result.state;
       if(!result.approved){
         document.querySelector('#hall-alter-title').textContent='申請結果';
-        document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?'合約未期滿，申請遭否決':result.reason==='building'?'建管處審查未予核准':'股東會否決本次異動';
+        document.querySelector('#hall-alter-message').textContent=result.reason==='contract'?(['close','merge'].includes(hallRequest.kind)?'尚在合約期間，授權方駁回異動':'尚在合約期間，不得終止營運'):result.reason==='building'?'建管處審查未予核准':'股東會否決本次異動';
         document.querySelector('#hall-alter-error').textContent='';splitFields.hidden=true;mergeFields.hidden=true;splitSeats.replaceChildren();hallRequest=null;hallForm.dataset.result='rejected';
         document.querySelector('#hall-alter-confirm').disabled=true;document.querySelector('#hall-alter-confirm').hidden=true;document.querySelector('#hall-alter-cancel').textContent='了解';document.querySelector('#hall-alter-cancel').focus();
         updateHallControls();saveDraft();return;

@@ -14,7 +14,7 @@
     if(!BOARD_KINDS.includes(kind))return COSTS[kind];
     const ids=kind==='merge'?[...new Set([screenID,...(options.screenIDs||[])])]:[screenID];
     const selected=ids.map(id=>allocation.screens.find(s=>s.eventScreenID===id));if(selected.some(s=>!s))throw Error('影廳已不存在');
-    const total=selected.reduce((n,s)=>n+s.size,0);return price(kind,kind==='merge'?(floorSeats(total)||total):total);
+    const total=selected.reduce((n,s)=>n+s.size,0);return price(kind,kind==='merge'?(floorSeats(total)||total):total)*(kind==='merge'&&selected.some(isLicensed)?2:1);
   }
   function partitionSeats(total,count){
     if(!Number.isSafeInteger(count)||count<2||count>4||total<count*20)return[];
@@ -27,9 +27,11 @@
   const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
   const REVIEW_RATES=Object.freeze({demolish:.2,split:.3,merge:.3});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;
-  function contractRate(allocation,screenID,kind){
-    const s=allocation.screens.find(s=>s.eventScreenID===screenID);
-    return ['demolish','split'].includes(kind)&&s?.type==='EXTRA'&&['IMAX','4DX'].includes(s.name.replace(/\s*\([^)]*\)$/, '').toUpperCase())?.99:0;
+  const isLicensed=s=>s?.type==='EXTRA'&&['IMAX','4DX'].includes(s.name.replace(/\s*\([^)]*\)$/, '').toUpperCase());
+  function contractRate(allocation,screenID,kind,options={}){
+    const ids=kind==='merge'?[screenID,...(options.screenIDs||[])]:[screenID];
+    if(!allocation.screens.some(s=>ids.includes(s.eventScreenID)&&isLicensed(s)))return 0;
+    return ['demolish','split'].includes(kind)?.99:['merge','close'].includes(kind)?.5:0;
   }
   function create(){return{version:1,actions:[]};}
   function resolve(saved,now){
@@ -52,11 +54,14 @@
     for(const r of saved.requests||[]){
       if(r.approvalVersion!==undefined&&r.approvalVersion!==2)throw Error('影廳審查版本錯誤');
       if(r.contractRate===undefined)continue;
-      if(![0,.99].includes(r.contractRate))throw Error('影廳合約審查紀錄錯誤');
+      if(![0,.5,.99].includes(r.contractRate))throw Error('影廳合約審查紀錄錯誤');
       if(r.approvalVersion===2){
         const reached=r.boardApproved&&r.reviewApproved===true;
         if(reached?(typeof r.contractApproved!=='boolean'||r.contractRate===0&&!r.contractApproved):r.contractApproved!==null)throw Error('影廳合約審查順序錯誤');
       }else if(typeof r.contractApproved!=='boolean'||r.contractRate===0&&!r.contractApproved||!r.contractApproved&&(r.boardApproved!==false||r.reviewApproved!==null||r.approved!==false))throw Error('影廳合約審查紀錄錯誤');
+    }
+    if(saved.contractRequests!==undefined){
+      if(!Array.isArray(saved.contractRequests)||saved.contractRequests.some((r,i)=>r.id!==`hall-contract/${i+1}`||r.kind!=='close'||!Number.isSafeInteger(r.screenID)||r.screenID<0||!Number.isSafeInteger(r.week)||r.week<1||r.week>now||r.rate!==.5||typeof r.approved!=='boolean'))throw Error('影廳合約申請紀錄錯誤');
     }
     return structuredClone(saved);
   }
@@ -155,8 +160,14 @@
   }
   function submit(state,allocation,week,screenID,kind,name,options,seed){
     const candidate=change(state,allocation,week,screenID,kind,name,options);
+    const rate=contractRate(allocation,screenID,kind,options);
+    if(kind==='close'&&rate){
+      const ordinal=(state.contractRequests||[]).length+1,approved=root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/close/${week}/${screenID}/${ordinal}`)()>=rate;
+      const request={id:`hall-contract/${ordinal}`,kind,week,screenID,rate,approved};
+      return{state:{...(approved?candidate:state),contractRequests:[...(state.contractRequests||[]),request]},approved,request,reason:approved?null:'contract'};
+    }
     if(!BOARD_KINDS.includes(kind))return{state:candidate,approved:true};
-    const terms=boardTerms(state,week),rate=contractRate(allocation,screenID,kind);
+    const terms=boardTerms(state,week);
     const boardApproved=root.CinemaRules.seededRandom(`halls/board/v1/${seed}/${terms.year}/${terms.ordinal}`)()>=terms.rate;
     const reviewRate=REVIEW_RATES[kind],reviewApproved=boardApproved?root.CinemaRules.seededRandom(`halls/building/v1/${seed}/${terms.year}/${terms.ordinal}/${kind}`)()>=reviewRate:null;
     const contractApproved=boardApproved&&reviewApproved===true?(rate===0||root.CinemaRules.seededRandom(`halls/contract/v1/${seed}/${terms.year}/${terms.ordinal}/${screenID}`)()>=rate):null;
