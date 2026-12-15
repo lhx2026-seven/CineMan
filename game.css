@@ -762,6 +762,8 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 #hall-alter-error { color:#ffb296; font-size:14px; }
 body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-rename-input,#hall-alter-dialog .ticket-confirm-actions button) { border-color:var(--line); }
 body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-alter-dialog .ticket-confirm-actions button) { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 8%,#0b0a09); }
+#hall-alter-toggle[aria-expanded="true"] { border-color:#e6c584; color:#ffe2a4; background:#b9934a30; }
+body.game-page[data-visual-year="2026"] button#hall-alter-toggle[aria-expanded="true"] { border-color:var(--accent); color:var(--theme-light); background:color-mix(in srgb,var(--accent) 18%,#0b0a09); }
 
 #hall-split-fields label { display:grid; grid-template-columns:1fr 90px; align-items:center; gap:8px; margin:6px 0; font-size:12px; color:#b9aa93; }
 #hall-split-fields input,#hall-split-fields select { width:100%; min-height:32px; background:#100e0b; color:#dec59b; border:1px solid #a8937055; border-radius:5px; padding:4px 8px; font:inherit; }
