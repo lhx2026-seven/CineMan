@@ -140,7 +140,7 @@
       const originalTotal=selected.reduce((n,s)=>n+s.size,0),requested=kind==='split'?options.seats:[originalTotal];
       const seats=Array.isArray(requested)?requested.map(floorSeats):requested;
       if(!Array.isArray(requested)||requested.length<1||kind==='split'&&requested.length<2||requested.some(n=>!Number.isSafeInteger(n)||n<1))throw Error('每廳座位須為正整數，分割至少2廳');
-      if(kind==='split'&&requested.length>4)throw Error('單廳最多分割4廳');
+      if(kind==='split'&&requested.length>4)throw Error('超過可分割廳數');
       if(kind==='split'&&requested.some(n=>n<20))throw Error('分割後每廳至少20席');
       if(kind==='merge'&&originalTotal>500)throw Error('合併後過大');
       if(kind==='merge'&&seats[0]<20)throw Error('合併後至少20席');

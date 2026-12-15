@@ -784,3 +784,6 @@ body.game-page[data-visual-year="2026"] button#hall-alter-toggle[aria-expanded="
 #hall-alter-form[data-result="rejected"] .ticket-confirm-actions { margin-top:0; }
 #hall-alter-form[data-result="rejected"] .gold-button { margin:0; background:#c9a66b; color:#21180d; }
 body.game-page[data-visual-year="2026"] #hall-alter-form[data-result="rejected"] .gold-button { border-color:var(--accent); background:linear-gradient(135deg,var(--theme-light),var(--accent)); color:#100e0b; }
+
+/* Invalid hall proposals remain visibly disabled in every cinema theme. */
+body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#858585; border-color:#555; background:#242424; opacity:.6; cursor:not-allowed; }
