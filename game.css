@@ -648,11 +648,9 @@ body[data-cinema="baogong"] .counter-shade { background:linear-gradient(0deg,#03
   .hero-caption .week-badge { padding:4px 6px; font-size:22px; }
 }
 
-/* Annual-meeting labels need their own mobile row to avoid covering location. */
+/* Compact the mobile meeting badge while preserving the original three columns. */
 @media(max-width:760px) {
-  body:has(#annual-meeting-section:not([hidden])) .hero-caption > div { grid-template-columns:minmax(0,1fr) auto; }
-  body:has(#annual-meeting-section:not([hidden])) .hero-caption #property-summary { grid-column:2; grid-row:1 / 3; }
-  body:has(#annual-meeting-section:not([hidden])) .hero-caption .week-badge { grid-column:1 / -1; grid-row:3; max-width:100%; box-sizing:border-box; }
+  body:has(#annual-meeting-section:not([hidden])) .hero-caption .week-badge { font-size:clamp(11px,3.5vw,16px); padding:4px; }
 }
 
 /* Keep the outward view free of a full-image shade. */
