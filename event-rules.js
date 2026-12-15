@@ -49,6 +49,7 @@
     if(c.afterChoice&&!state.draws.some(d=>c.afterChoice.ids.includes(d.id)&&d.applied&&d.choice===c.afterChoice.choice&&now-d.week===c.afterChoice.weeks))return false;
     if(c.previousAnnualExpenseRatio){const f=state.annualFinancials?.[year-1];if(!(state.annualProfits[year-1]<0)||!f||f.income<0||!(f.expenses>=f.income*c.previousAnnualExpenseRatio))return false;}
     const screens=ctx.allocation.screens;
+    if(event.randomHall&&!screens.length)return false;
     if(c.normalSeats&&!screens.some(s=>s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=c.normalSeats)||c.format&&!screens.some(s=>s.type==='EXTRA'&&format(s)===c.format))return false;
     if(c.annualLosses){for(let y=year-1;y>=year-c.annualLosses;y--)if(!(state.annualProfits[y]<0))return false;}
     if(c.closedWeeks){let count=0;for(let n=state.frames.length-1;n>=0&&state.frames[n].week===now-1-count&&state.frames[n].shutdown;n--)count++;if(count<c.closedWeeks)return false;}
@@ -121,6 +122,10 @@
     const total=candidates.reduce((sum,e)=>sum+e.weight,0),needle=random(ctx.seed,`draw/${ctx.week}`)*total;let sum=0;
     const event=candidates.find(e=>(sum+=e.weight)>needle)||candidates.at(-1);
     const draw={id:event.id,key:`${event.id}/${ctx.week}`,week:ctx.week,message:event.message,choice:null,applied:false,choices:structuredClone(event.choices||[]),effects:structuredClone(event.effects)};
+    if(event.randomHall){
+      const screens=ctx.allocation.screens,screen=screens[Math.floor(random(ctx.seed,`${draw.key}/affected-hall`)*screens.length)];
+      draw.screenID=screen.eventScreenID??screens.indexOf(screen);draw.screenName=screen.displayName||`${draw.screenID+1}廳`;draw.message=draw.message.replace('某廳',draw.screenName);
+    }
     next.draws.push(draw);if(!draw.choices.length)apply(draw,next,ctx,draw.effects);return next;
   }
   function decide(state,ctx,eventID,choiceID){

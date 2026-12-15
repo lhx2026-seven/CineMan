@@ -2196,7 +2196,7 @@
     },
     {
       "id": "ea014",
-      "message": "座椅遭觀眾破壞",
+      "message": "某廳座椅遭觀眾破壞",
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
@@ -2214,6 +2214,7 @@
           "value": 30000
         }
       ],
+      "randomHall": true,
       "enabled": true
     },
     {

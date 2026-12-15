@@ -9,7 +9,7 @@ let accepted=0,secondAccepted=0;for(let i=0;i<10000;i++){
  if(i<50){const annual=H.boardTerms(second.state,51);assert.equal(annual.ordinal,1);assert.equal(annual.rate,.5);}
 }
 assert(accepted>4800&&accepted<5200,accepted);assert(secondAccepted>60&&secondAccepted<150,secondAccepted);
-let state=H.submit(H.create(),base,1,0,'rename','新廳',{},'s').state;state=H.submit(state,H.project(base,state,1),1,1,'close',null,{},'s').state;assert.equal(state.requests,undefined);assert.equal(H.boardTerms(state,1).ordinal,1);assert.equal(H.available(250000,state,1),50000);assert.equal(H.available(200000,state,1),0);
+let state=H.submit(H.create(),base,1,0,'rename','新廳',{},'s').state;state=H.submit(state,H.project(base,state,1),1,1,'close',null,{},'s').state;assert.equal(state.requests,undefined);assert.equal(H.boardTerms(state,1).ordinal,1);assert.equal(H.available(250000,state,1),150000);assert.equal(H.available(200000,state,1),100000);
 const legacy=H.change(H.create(),base,1,0,'demolish');assert.equal(H.boardTerms(legacy,1).rate,.99);
 const inputs={consumables:100,staffing:0,foodCost:0,maintenance:10000,marketing:0,specialSessions:0,posterQuantity:0,posterPrice:0,figureQuantity:0,figurePrice:0,eventExpenses:[{id:'old',amount:1000},{id:'new',amount:100000,field:'maintenance'}],costFactors:{maintenance:1.1}};
 const amounts=O.calculate(inputs);assert.equal(amounts.maintenance,111000);assert.equal(amounts.other,1100);

@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
   // One place to tune player-initiated alteration fees.
-  const COSTS=Object.freeze({rename:100000,close:100000,demolish:100000,reopen:100000,split:100000,merge:100000});
+  const COSTS=Object.freeze({rename:50000,close:50000,demolish:100000,reopen:50000,split:100000,merge:100000});
   const BOARD_KINDS=['demolish','split','merge'],yearOf=week=>2022+Math.floor((week-1)/50);
   const REVIEW_RATES=Object.freeze({demolish:.2,split:.3,merge:.3});
   const nameOf=s=>s.displayName||`${s.eventScreenID+1}廳`;

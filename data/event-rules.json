@@ -1480,7 +1480,8 @@
           "field": "maintenance",
           "value": 30000
         }
-      ]
+      ],
+      "randomHall": true
     },
     "ea015": {
       "condition": {},
