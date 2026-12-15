@@ -3523,7 +3523,9 @@ function initGame() {
     if(kind==='merge')for(const candidate of currentAllocation.screens){
       const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=String(candidate.eventScreenID);input.checked=candidate.eventScreenID===screenID;input.disabled=input.checked||!!candidate.pendingAlteration||!!candidate.underConstructionUntil;label.append(input,document.createTextNode(`${CinemaHalls.nameOf(candidate)}（${candidate.size}席）`));mergeOptions.append(label);
     }
-    refreshHallQuote();hallDialog.showModal();(kind==='rename'?hallInput:document.querySelector('#hall-alter-confirm')).focus();
+    refreshHallQuote();hallDialog.showModal();
+    const hallConfirm=document.querySelector('#hall-alter-confirm');
+    (kind==='rename'?hallInput:hallConfirm.disabled?document.querySelector('#hall-alter-cancel'):hallConfirm).focus({preventScroll:true});
   });
   hallDialog.addEventListener('cancel',event=>{if(hallForm.dataset.result==='rejected')event.preventDefault();});
   document.querySelector('#hall-alter-cancel').addEventListener('click',()=>hallDialog.close());
