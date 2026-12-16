@@ -593,6 +593,7 @@ body[data-cinema="baogong"] .counter-shade { background:linear-gradient(0deg,#03
 
 /* Annual ticket confirmation: centered on desktop and mobile. */
 .notice-dialog { box-sizing:border-box; width:min(390px,calc(100% - 36px)); max-width:none; max-height:calc(100dvh - 36px); margin:auto; padding:27px 22px 22px; border:1px solid #c8a36499; border-radius:12px; background:#17130eef; box-shadow:0 18px 70px #0008; text-align:center; }
+.notice-dialog:focus { outline:none; }
 .notice-dialog::backdrop { background:#0007; backdrop-filter:none; }
 .notice-dialog h2 { margin:0; color:#ecd7b1; font-size:18px; font-weight:500; line-height:1.6; }
 .notice-dialog p { margin:8px 0 23px; color:#b9aa93; font-size:12px; line-height:1.7; }

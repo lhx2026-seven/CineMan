@@ -675,6 +675,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
       });return button;
     });
     actions.replaceChildren(...buttons);dialog.showModal();
+    buttons.find(button=>!button.disabled)?.focus({preventScroll:true});
   }
   // Database-backed notices and decisions use the same centered card, queued
   // after actual bill notices. No random event or decision effect is invented.
