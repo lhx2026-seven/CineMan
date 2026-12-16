@@ -411,7 +411,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
         if(a.kind==='split'&&(a.targets.length!==1||a.outputs.length<2||a.outputs.length>30)||a.kind==='merge'&&(a.targets.length<2||a.targets.length>3||a.outputs.length!==1))throw Error('影廳工程數量錯誤');
       }
       if(a.readyAt!==undefined&&(!['split','merge'].includes(a.kind)||a.readyAt!==a.effectiveAt+12))throw Error('影廳完工週次錯誤');
-      if(a.kind==='rename'&&(typeof a.name!=='string'||!a.name.trim()||[...a.name].length>12))throw Error('影廳名稱存檔錯誤');
+      if(a.kind==='rename'&&(typeof a.name!=='string'||!a.name.trim()||[...a.name].length>20))throw Error('影廳名稱存檔錯誤');
     }
     if(saved.requests!==undefined){
       if(!Array.isArray(saved.requests))throw Error('股東表決存檔錯誤');
@@ -488,7 +488,7 @@ globalThis.CinemaScenes={"version":1,"intervalMs":10000,"transitionMs":1000,"hea
     if(s.underConstructionUntil)throw Error('施工中暫無法異動');
     const reserved=[...allocation.screens,...state.actions.filter(a=>(a.readyAt??a.effectiveAt)>week).flatMap(a=>a.outputs||[])];
     if(kind==='rename'){
-      name=String(name??'').trim();if(!name||[...name].length>10||/[\u0000-\u001f\u007f]/.test(name))throw Error('限10字');
+      name=String(name??'').trim();if(!name||[...name].length>20||/[\u0000-\u001f\u007f]/.test(name))throw Error('限20字');
       if(name===nameOf(s))throw Error('廳名未變更，不收費');
       if(reserved.some(other=>other.eventScreenID!==s.eventScreenID&&nameOf(other)===name))throw Error('廳名重複');
     }

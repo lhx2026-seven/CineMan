@@ -47,7 +47,7 @@ const tooBig=structuredClone(cap);tooBig.screens[2].size=101;tooBig.totalSeats=5
 console.log('PASS split minimum 20 seats and merge maximum 500 seats, inclusive boundaries and no seat inflation');
 
 assert.equal(H.change(H.create(),base,1,0,'rename','星'.repeat(10)).actions[0].name,'星'.repeat(10));
-assert.throws(()=>H.change(H.create(),base,1,0,'rename','星'.repeat(11)),/限10字/);
+assert.throws(()=>H.change(H.create(),base,1,0,'rename','星'.repeat(21)),/限20字/);
 const legacyName=H.change(H.create(),base,1,0,'rename','舊'.repeat(10));legacyName.actions[0].name='舊'.repeat(12);assert.equal(H.resolve(legacyName,1).actions[0].name.length,12);
 
 assert.equal(H.cumulativeProfit(100000,{2022:800000,2023:-200000,2024:100000},2024),700000);
@@ -59,3 +59,5 @@ assert.equal(H.available(H.cumulativeProfit(100000,{2022:800000},2023),H.change(
 console.log('PASS cumulative hall funds include past gains/losses, exclude current-year duplicate, and reserve pending fees once');
 
 const single={screens:[{eventScreenID:0,type:'C',name:'100席',size:100,closed:true}],screenCount:1,totalSeats:0,counts:{C:1}};assert.throws(()=>H.change(H.create(),single,1,0,'demolish'),/僅剩一廳/);assert.equal(H.change(H.create(),single,1,0,'reopen').actions[0].kind,'reopen');
+
+const longName='星'.repeat(20),longState=H.change(H.create(),base,1,0,'rename',longName);assert.equal(H.resolve(longState,1).actions.at(-1).name,longName);assert.equal(H.nameOf(H.project(base,longState,1).screens[0]),longName);
