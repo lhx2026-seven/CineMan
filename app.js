@@ -42,7 +42,7 @@ function prepareGame(id) {
   for (const [href, as] of [
     [`game.html?cinema=${encodeURIComponent(id)}&fresh=1&v=entry-v39&run=${preparedRuns.get(id)}`, 'document'],
     ['game.css?v=0924394524a3', 'style'],
-    ['game-runtime.js?v=1f039e06feb8', 'script'],
+    ['game-runtime.js?v=fc72a4d3f43a', 'script'],
   ]) {
     const link = document.createElement('link');
     link.rel = as === 'document' ? 'prefetch' : 'preload';
