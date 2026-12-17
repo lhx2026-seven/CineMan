@@ -231,7 +231,7 @@ function initGame() {
   });
   const form = document.querySelector('#management-form');
   CinemaParameters.apply(form,id);
-  const films = CinemaFilms.init(form,{showBoxOffice:!secondRun});
+  const films = CinemaFilms.init(form,{showBoxOffice:!secondRun,runId});
   function renderMovieWeek(values={}) {
     const byID=moviesByID;
     const previous=boxOffice?.receipts.find(receipt=>receipt.earnedAt===movies.lastWeek-1);
