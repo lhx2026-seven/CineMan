@@ -16,6 +16,13 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
    const open=p.locator('#open-share'),next=p.locator('#next-week');
    const left=await open.boundingBox(),right=await next.boundingBox();
    assert(left.x+left.width<=right.x);
+   if(width<=760){
+     assert.equal(left.width,right.width);
+     assert.equal(left.height,right.height);
+     const label=await open.locator('span').boundingBox();
+     assert(label.x+label.width<=left.x+left.width-12);
+     assert(label.height===28 && label.y>=left.y+7 && label.y+label.height<=left.y+left.height-7);
+   }
    await open.click();
    await p.waitForFunction(()=>document.querySelector('#week-share img').naturalWidth===1080);
    const download=p.waitForEvent('download');await p.click('#save-week');

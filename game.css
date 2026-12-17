@@ -793,8 +793,8 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
 .game-page .counter-scene .next-week-area .gold-button > span { margin:0 }
 #open-share span { font-size:12px; line-height:1.25; max-width:5em; white-space:normal; text-align:center }
 @media(max-width:760px) {
-  .game-page .counter-scene .next-week-area .gold-button { width:87px; gap:5px; padding-inline:4px }
-  #open-share span { font-size:11px }
+  .game-page .counter-scene .next-week-area .gold-button { width:104px; gap:5px; padding-inline:10px }
+  #open-share span { font-size:11px; line-height:14px; white-space:nowrap; max-width:none; letter-spacing:normal; -webkit-text-size-adjust:100%; text-size-adjust:100% }
 }
 #open-share .budget-icon { width:1em; height:1em; color:inherit }
 #week-share button:disabled { opacity:.55; cursor:default }
