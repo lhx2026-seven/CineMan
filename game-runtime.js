@@ -2827,6 +2827,129 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
 })(globalThis);
 
 ;
+// Source: week-share.js
+'use strict';
+globalThis.CinemaWeekShare=(()=>{
+  const gold='#efc283',cream='#f6ebda';
+  async function render(data){
+    const photo=new Image();
+    photo.src=data.src;
+    await photo.decode().catch(()=>{});
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    const font=(size,bold=false)=>(bold?'700 ':'')+size+'px sans-serif';
+    ctx.font=font(21);
+    function wrap(value,width){
+      const lines=[];
+      let line='';
+      for(const char of value){
+        if(char==='\n'||ctx.measureText(line+char).width>width){
+          lines.push(line);line='';
+        }
+        if(char!=='\n')line+=char;
+      }
+      return [...lines,line];
+    }
+    const films=(data.films.length?data.films:['本週無放映']).map(title=>wrap(title,292));
+    const notes=(data.events.length?data.events:['本週無事件']).flatMap(event=>wrap(event,516));
+    const pairs=[];
+    for(let i=0;i<films.length;i+=2)pairs.push(films.slice(i,i+2));
+    const height=546+pairs.reduce((h,p)=>h+38*Math.max(...p.map(lines=>lines.length)),0)+notes.length*34+data.rows.length*37;
+    canvas.width=1080;canvas.height=Math.ceil(height*1.5);
+    ctx.scale(1.5,1.5);
+    function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+    function text(label,x,y,size=21,color=cream,bold=false,right=false,width=644){
+      ctx.font=font(size,bold);ctx.fillStyle=color;ctx.textAlign=right?'right':'left';
+      ctx.fillText(label,x,y,width);
+    }
+    rect(0,0,720,height+1,'#141317');
+    if(photo.naturalWidth)ctx.drawImage(photo,0,photo.naturalHeight*.2,photo.naturalWidth,photo.naturalHeight*.6,0,0,720,216);
+    const shade=ctx.createLinearGradient(0,0,720,0);
+    shade.addColorStop(0,'#090910f5');shade.addColorStop(1,'#09091033');
+    rect(0,0,720,216,shade);
+    text('CineMan',38,48,27,gold,true);
+    rect(523,20,159,42,'#101015de');text(data.period,668,49,23,cream,true,true,131);
+    text(data.name,38,130,53,cream,true);
+    text('影廳數　'+data.halls+'廳　│　總座位數　'+data.seats+'席',38,182,22);
+    let y=263;
+    function heading(label){
+      text(label,38,y,24,gold,true);rect(56+label.length*24,y-9,626-label.length*24,1,'#68523f');y+=44;
+    }
+    heading('本週放映');
+    for(const pair of pairs){
+      pair.forEach((lines,i)=>{
+        const x=38+i*322;
+        text('◆',x,y-3,11,gold);
+        lines.forEach((line,j)=>text(line,x+23,y+j*38));
+      });
+      y+=38*Math.max(...pair.map(lines=>lines.length));
+    }
+    y+=21;heading('週報');
+    text('本週事件',38,y,21,gold,true);
+    for(const line of notes){text(line,156,y);y+=34;}
+    y+=15;
+    for(const [i,row] of [['項目','收入','支出'],...data.rows].entries()){
+      const color=i?cream:gold;
+      rect(38,y-30,644,1,i?'#343035':'#68523f');
+      text(row[0],38,y,21,color,false,false,290);
+      text(row[1],527,y,21,color,false,true,177);
+      text(row[2],682,y,21,color,false,true,150);
+      y+=37;
+    }
+    rect(38,y-30,644,1,'#68523f');
+    text('營業利益',38,y);text(data.profit,682,y,21,cream,false,true);
+    rect(38,y+20,644,1,gold);
+    text('年度損益',38,y+66,25,gold);text(data.annual,682,y+66,34,gold,true,true,470);
+    return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  }
+
+  function init(snapshot){
+    const dialog=document.querySelector('#week-share'),preview=dialog.querySelector('img');
+    const status=dialog.querySelector('[role=status]'),save=dialog.querySelector('#save-week'),send=dialog.querySelector('#send-week');
+    let version=0,url,file;
+    dialog.addEventListener('close',()=>{
+      version++;
+      if(url)URL.revokeObjectURL(url);
+      url=file=null;preview.removeAttribute('src');preview.hidden=true;
+    });
+    document.querySelector('#open-share').addEventListener('click',async()=>{
+      const token=++version;
+      save.disabled=send.disabled=true;
+      status.textContent='正在製作分享圖片…';dialog.showModal();
+      try{
+        const data=snapshot(),blob=await render(data);
+        if(token!==version)return;
+        if(!blob)throw Error('PNG');
+        file=new File([blob],'CineMan-'+data.name+'-'+data.period+'.png',{type:'image/png'});
+        url=URL.createObjectURL(file);preview.src=url;preview.hidden=false;
+        preview.parentElement.scrollTop=0;
+        save.disabled=send.disabled=false;status.textContent='';
+      }catch(error){
+        if(token===version)status.textContent='圖片製作失敗，請返回遊戲後重試。';
+        console.error(error);
+      }
+    });
+    save.onclick=()=>{
+      const link=document.createElement('a');
+      link.href=url;link.download=file.name;link.click();
+    };
+    send.onclick=async()=>{
+      const token=version;
+      try{
+        const payload={files:[file]};
+        if(navigator.share&&navigator.canShare?.(payload))await navigator.share(payload);
+        else if(navigator.clipboard?.write&&window.ClipboardItem){
+          await navigator.clipboard.write([new ClipboardItem({'image/png':file})]);
+          if(token===version)status.textContent='已複製圖片，可貼上分享。';
+        }else if(token===version)status.textContent='此瀏覽器不支援直接分享，請下載圖片後分享。';
+      }catch(error){
+        if(token===version&&error.name!=='AbortError')status.textContent='無法分享，請下載圖片後分享。';
+      }
+    };
+  }
+  return {init};
+})();
+
+;
 // Source: game.js
 'use strict';
 // Artwork is decorative; keep native image menus and dragging out of the game flow.
@@ -3436,6 +3559,7 @@ function initGame() {
     for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),screen.eventScreenID,button.dataset.hallAction)||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
+    document.querySelector('#open-share').disabled=!venueReady||restoring||advancing||!!annualMeeting;
     applyEventBudgets();
     updateTicketLocks();updateActivationLock();
     form.inert=restoring||!venueReady||!!annualMeeting;tabList.inert=!venueReady||!!annualMeeting;form.hidden=!!annualMeeting;tabList.hidden=!!annualMeeting;
@@ -3633,6 +3757,32 @@ function initGame() {
     advanceWeek(false,true);
   });
   document.querySelectorAll('#final-screen a[href="index.html"]').forEach(link=>link.addEventListener('click',()=>saveDraft(true)));
+  CinemaWeekShare.init(()=>{
+    const week=currentWeek(),values=formValues();
+    const fraction=Number(values.featuredSlots)/CinemaFilms.screeningCapacity(venueScreenCount,id);
+    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount);
+    const special=new Set();
+    if(!secondRun&&!CinemaEventRules.ticketZero(eventState,week)){
+      for(const suffix of ['',2,3,4,5])special.add(values['specialMovie'+suffix]);
+    }
+    const titles=new Map(CinemaMovieDatabase.movies.map(m=>[m.id,m.title]));
+    const paused=!hasOperatingHall()||CinemaEventRules.settings(eventState,week).shutdown;
+    const films=paused?[]:Object.keys(plan.shares)
+      .filter(key=>plan.shares[key]>0||special.has(key)&&!plan.removed.includes(key))
+      .map(key=>titles.get(key));
+    const draws=eventState.draws.filter(d=>d.week===week);
+    const events=draws.length?draws:CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
+    const read=selector=>document.querySelector(selector).textContent.trim();
+    return {
+      name:cinema.name,period:gameDate.year+'W'+gameDate.week,src:sceneAsset('exterior',exterior).src,
+      halls:read('#venue-screen-count'),seats:read('#venue-seat-count'),films,
+      events:events.map(e=>e.message).filter(Boolean),
+      rows:[...document.querySelectorAll('#report-weekly tbody tr:not([hidden])')]
+        .map(row=>Array.from(row.cells,c=>c.textContent.trim())),
+      profit:read('#weekly-profit'),annual:read('#annual-profit')
+    };
+  });
+
   function showFinalScreen(){
     const model=CinemaFinal.summary({cinema,states:{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},boxOffice,database:CinemaMovieDatabase,secondRun});
     CinemaFinal.show(model);
