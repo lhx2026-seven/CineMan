@@ -13,12 +13,9 @@ console.log("PASS second-run steps use 2 slots per hall; other cinemas keep 6");
 globalThis.CinemaRules=require('../assignment-rules.js');
 require('../data/poster-variants.js');
 const posters=globalThis.CinemaPosterVariants;
-if(posters.MV0504){
-  assert.equal(posters.MV0504.length,5);
-  for(const url of posters.MV0504)assert(require('node:fs').existsSync(require('node:path').resolve(__dirname,'..',url.split('?')[0])));
-}
-const choices=posters.MV0504||Array.from({length:5},(_,i)=>'MV0504-0'+(i+1)+'.webp');
-globalThis.CinemaPosterVariants={MV0504:choices};
+const choices=posters.MV0504;
+assert.equal(choices.length,5);
+for(const url of choices)assert(require("node:fs").existsSync(require("node:path").resolve(__dirname,"..",url.split("?")[0])));
 const seen=new Set();
 for(let i=0;i<500;i++){
   const run='run-'+i,url=F.posterURL('MV0504',run);
