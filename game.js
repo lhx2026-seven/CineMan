@@ -606,6 +606,7 @@ function initGame() {
     for(const button of document.querySelectorAll('[data-hall-action]')){const screen=currentAllocation?.screens.find(s=>s.eventScreenID===Number(button.closest('tr').dataset.screenId));button.disabled=disabled||!screen||CinemaHalls.usedThisWeek(hallManagement,currentWeek(),screen.eventScreenID,button.dataset.hallAction)||(['close','demolish','merge'].includes(button.dataset.hallAction)&&currentAllocation.screens.length<=1)||!hasHallProfit(button.dataset.hallAction,screen?.eventScreenID)||!!screen?.pendingAlteration||!!screen?.underConstructionUntil||(button.dataset.hallAction==='split'&&screen?.size<40);}
   }
   function updateControls() {
+    document.querySelector('#open-share').disabled=!venueReady||restoring||advancing||!!annualMeeting;
     applyEventBudgets();
     updateTicketLocks();updateActivationLock();
     form.inert=restoring||!venueReady||!!annualMeeting;tabList.inert=!venueReady||!!annualMeeting;form.hidden=!!annualMeeting;tabList.hidden=!!annualMeeting;
@@ -803,6 +804,32 @@ function initGame() {
     advanceWeek(false,true);
   });
   document.querySelectorAll('#final-screen a[href="index.html"]').forEach(link=>link.addEventListener('click',()=>saveDraft(true)));
+  CinemaWeekShare.init(()=>{
+    const week=currentWeek(),values=formValues();
+    const fraction=Number(values.featuredSlots)/CinemaFilms.screeningCapacity(venueScreenCount,id);
+    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount);
+    const special=new Set();
+    if(!secondRun&&!CinemaEventRules.ticketZero(eventState,week)){
+      for(const suffix of ['',2,3,4,5])special.add(values['specialMovie'+suffix]);
+    }
+    const titles=new Map(CinemaMovieDatabase.movies.map(m=>[m.id,m.title]));
+    const paused=!hasOperatingHall()||CinemaEventRules.settings(eventState,week).shutdown;
+    const films=paused?[]:Object.keys(plan.shares)
+      .filter(key=>plan.shares[key]>0||special.has(key)&&!plan.removed.includes(key))
+      .map(key=>titles.get(key));
+    const draws=eventState.draws.filter(d=>d.week===week);
+    const events=draws.length?draws:CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
+    const read=selector=>document.querySelector(selector).textContent.trim();
+    return {
+      name:cinema.name,period:gameDate.year+'W'+gameDate.week,src:sceneAsset('exterior',exterior).src,
+      halls:read('#venue-screen-count'),seats:read('#venue-seat-count'),films,
+      events:events.map(e=>e.message).filter(Boolean),
+      rows:[...document.querySelectorAll('#report-weekly tbody tr:not([hidden])')]
+        .map(row=>Array.from(row.cells,c=>c.textContent.trim())),
+      profit:read('#weekly-profit'),annual:read('#annual-profit')
+    };
+  });
+
   function showFinalScreen(){
     const model=CinemaFinal.summary({cinema,states:{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},boxOffice,database:CinemaMovieDatabase,secondRun});
     CinemaFinal.show(model);

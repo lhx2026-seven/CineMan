@@ -788,3 +788,18 @@ body.game-page[data-visual-year="2026"] #hall-alter-form[data-result="rejected"]
 
 /* Invalid hall proposals remain visibly disabled in every cinema theme. */
 body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#858585; border-color:#555; background:#242424; opacity:.6; cursor:not-allowed; }
+
+#open-share { position:absolute; bottom:12px; left:14px; z-index:2; min-height:44px; padding:0 14px; font:inherit; font-size:14px; font-weight:700; color:#ffe2a4; background:#17130ee8; border:1px solid #ba9356; border-radius:10px; cursor:pointer }
+#open-share:disabled,#week-share button:disabled { opacity:.55; cursor:default }
+@media(max-width:760px){ #open-share { left:8px; bottom:8px; padding:0 8px; font-size:clamp(11px,3.2vw,14px) } }
+#week-share { width:min(94vw,540px); max-height:94dvh; padding:0; background:#141317; color:#f6ebda; border:1px solid #68523f; border-radius:14px }
+#week-share[open] { display:flex; flex-direction:column }
+#week-share::backdrop { background:#060508db }
+#week-share .share-scroll { overflow:auto; min-height:0; overscroll-behavior:contain }
+#week-share img { width:100%; vertical-align:top }
+#week-share [role=status]:not(:empty) { padding:10px; text-align:center }
+#week-share form { display:flex; justify-content:center; gap:22px; padding:16px; background:#19171b; border-top:1px solid #675036 }
+#week-share button { width:56px; height:56px; padding:0; background:#211e20; border:1px solid #ab8856; color:#f5cd90; border-radius:13px; display:grid; place-items:center; font:bold 13px Arial; cursor:pointer }
+#week-share #send-week { background:#f3c583; color:#211916 }
+#week-share svg { width:27px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+#week-share button:enabled:hover,#open-share:enabled:hover { filter:brightness(1.25) }
