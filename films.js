@@ -10,13 +10,22 @@
     if(!Number.isInteger(slots)||slots<0||slots>capacity)throw Error('Invalid screening slots');
     return slots*100/capacity;
   }
-  function init(form,{showBoxOffice=true}={}) {
+  function posterURL(id,runId){
+    const choices=root.CinemaPosterVariants?.[id];
+    if(choices?.length){
+      const draw=root.CinemaRules.seededRandom('poster/v1/'+runId+'/'+id)();
+      return choices[Math.floor(draw*choices.length)];
+    }
+    return POSTER_VERSIONS[id]?'assets/films/'+id+'.webp?v='+POSTER_VERSIONS[id]:null;
+  }
+  function init(form,{showBoxOffice=true,runId=''}={}) {
     const carousel = document.querySelector('#film-carousel');
     const cards = [...carousel.querySelectorAll('.film-option')];
     const posterIcon=cards[0].querySelector('.film-poster svg').cloneNode(true);
     function renderPoster(container,movie){
-      if(POSTER_VERSIONS[movie.id]){
-        const img=document.createElement('img');img.src=`assets/films/${movie.id}.webp?v=${POSTER_VERSIONS[movie.id]}`;
+      const url=posterURL(movie.id,runId);
+      if(url){
+        const img=document.createElement('img');img.src=url;
         img.width=600;img.height=900;img.alt=`《${movie.title}》電影海報`;img.loading='lazy';img.decoding='async';container.replaceChildren(img);
       }else{const icon=posterIcon.cloneNode(true);icon.setAttribute('aria-hidden','true');container.replaceChildren(icon);}
     }
@@ -143,5 +152,5 @@
     return {update,setMovies,
       titleFor(value){return value===carryRadio.value&&!carryRadio.disabled?document.querySelector('#carry-film-title').textContent:cards.find(card=>card.dataset.filmValue===value)?.querySelector('h4').textContent||'';}};
   }
-  root.CinemaFilms = {OLD_FILMS,screeningCapacity,sharePercentage,init};
+  root.CinemaFilms = {OLD_FILMS,posterURL,screeningCapacity,sharePercentage,init};
 })(globalThis);
