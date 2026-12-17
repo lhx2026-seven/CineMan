@@ -6,5 +6,12 @@ globalThis.CinemaPosterVariants={
     "assets/films/MV0504-03.webp?v=b26de01d92d7",
     "assets/films/MV0504-04.webp?v=cdfa7a969cd7",
     "assets/films/MV0504-05.webp?v=cf0e75199b52"
+  ],
+  "MV0505": [
+    "assets/films/MV0505-01.webp?v=e1906af951da",
+    "assets/films/MV0505-02.webp?v=a42cd10cf7df",
+    "assets/films/MV0505-03.webp?v=f0d282596f86",
+    "assets/films/MV0505-04.webp?v=b34ff953f018",
+    "assets/films/MV0505-05.webp?v=815cbf6398f1"
   ]
 };

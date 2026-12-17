@@ -13,16 +13,29 @@ console.log("PASS second-run steps use 2 slots per hall; other cinemas keep 6");
 globalThis.CinemaRules=require('../assignment-rules.js');
 require('../data/poster-variants.js');
 const posters=globalThis.CinemaPosterVariants;
-const choices=posters.MV0504;
-assert.equal(choices.length,5);
-for(const url of choices)assert(require("node:fs").existsSync(require("node:path").resolve(__dirname,"..",url.split("?")[0])));
-const seen=new Set();
-for(let i=0;i<500;i++){
-  const run='run-'+i,url=F.posterURL('MV0504',run);
-  assert.equal(F.posterURL('MV0504',run),url);
-  seen.add(url);
+require('../data/movies.js');
+const fs=require('node:fs'),path=require('node:path');
+const catalog=globalThis.CinemaMovieDatabase.movies;
+const assets=new Set();
+for(const {id} of catalog){
+  const choices=posters[id]||[F.posterURL(id,'run-1')];
+  const multiple=['MV0504','MV0505'].includes(id);
+  assert.equal(choices.length,multiple?5:1,id);
+  for(const url of choices){
+    assert(url&&url.startsWith('assets/films/'+id),id);
+    const file=url.split('?')[0];
+    assert(fs.existsSync(path.resolve(__dirname,'..',file)),file);
+    assert(!assets.has(file),file);
+    assets.add(file);
+  }
+  if(!multiple)continue;
+  const seen=new Set();
+  for(let i=0;i<500;i++){
+    const run='run-'+i,url=F.posterURL(id,run);
+    assert.equal(F.posterURL(id,run),url);
+    seen.add(url);
+  }
+  assert.deepEqual(seen,new Set(choices));
 }
-assert.deepEqual(seen,new Set(choices));
-assert.match(F.posterURL('MV0001','run-2'),/MV0001\.webp\?v=/);
-assert.equal(F.posterURL('MV0505','run-2'),null);
-console.log('PASS five poster variants, deterministic per run, existing and missing posters');
+assert.equal(F.posterURL('MV9999','run-2'),null);
+console.log('PASS',catalog.length,'films,',assets.size,'posters, stable selection per run');
