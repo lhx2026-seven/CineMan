@@ -10,7 +10,7 @@ TOP 5以本年各片拆帳前票房加總排序，包含一般場、特別場、
 
 每局每年以獨立種子50%選股東、50%選董事長；刷新或續玩不重抽。回應庫由 `data/source/Event_Annual_Meeting_response.xlsx` 匯入，依角色與年終結算結果選取，見下方回應規則。
 
-頁尾「開始下一年度」只推進一次電影生命週期，抽取翌年W1新片並開放年度票價設定，不重複結算W50。新年度報表從0開始。年末新收據以accountingYear歸入結束年度；舊存檔已入帳收據維持原年度，不重算歷史金額。
+頁尾「下一年度」只推進一次電影生命週期，抽取翌年W1新片並開放年度票價設定，不重複結算W50。新年度報表從0開始。年末新收據以accountingYear歸入結束年度；舊存檔已入帳收據維持原年度，不重算歷史金額。
 
 驗證：tests/virtual-year-close.cjs、annual-meeting-browser.cjs、annual-ticket-lock-browser.cjs、box-office-browser.cjs、second-run-revenue-visibility-browser.cjs。
 
@@ -55,3 +55,5 @@ Y軸刻度以當年最大絕對損益的量級取約兩位有效數的共用步�
 同組以runId、年份、角色與條件的獨立固定種子等機率抽取。重繪、重新整理與續玩不重抽；不新增存檔欄位，也不改既有角色或帳本。原始回應以textContent顯示，包含am002的三個半形句點也保留原文。
 
 測試：`node tests/annual-meeting.cjs` 覆蓋所有24則、比例邊界、正負與零損益、無正收入及固定種子；`tests/annual-meeting-browser.cjs` 驗證真實會議文字、四格排版、重整與續玩一致。
+
+年度會議頁尾可使用「分享你開的戲院」匯出當年度損益走勢、票房排行、會議回應與年報，不會推進週次。2026 年最後一場年度會議仍以「結束營運」進入結局。

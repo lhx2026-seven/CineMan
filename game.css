@@ -823,3 +823,11 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
 #week-share #send-week { background:#f3c583; color:#211916 }
 #week-share svg { width:27px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 #week-share button:enabled:hover { filter:brightness(1.25) }
+
+.game-save-bar { width:min(850px,calc(100% - 32px)); margin:5px auto; display:flex; align-items:center; min-height:29px }
+#auto-save-toggle { justify-self:start; display:flex; align-items:center; gap:3px; min-height:20px; padding:0; background:none; border:0; color:#a99d86; font:inherit; font-size:9px; cursor:pointer; }
+#auto-save-value { display:grid; place-items:center; width:25px; height:15px; border:1px solid #a1875340; border-radius:10px; background:#29251d; color:#b8ac96; font-size:8px; }
+#auto-save-toggle[aria-checked="true"] #auto-save-value { color:#251a09; background:#c7aa72; border-color:#d6b675; }
+#auto-save-toggle { position:relative }
+#auto-save-toggle::before { content:""; position:absolute; inset:-6px 0 }
+@media(max-width:760px){ .game-save-bar { width:calc(100% - 24px); margin:3px 12px } }

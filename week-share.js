@@ -5,6 +5,12 @@ globalThis.CinemaWeekShare=(()=>{
     const photo=new Image();
     photo.src=data.src;
     await photo.decode().catch(()=>{});
+    const chart=new Image();
+    if(data.chart){
+      chart.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(data.chart);
+      await chart.decode().catch(()=>{});
+    }
+    const chartHeight=chart.naturalWidth?Math.round(644*chart.naturalHeight/chart.naturalWidth):0;
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     const font=(size,bold=false)=>(bold?'700 ':'')+size+'px sans-serif';
     ctx.font=font(21);
@@ -19,11 +25,13 @@ globalThis.CinemaWeekShare=(()=>{
       }
       return [...lines,line];
     }
-    const films=(data.films.length?data.films:['本週無放映']).map(title=>wrap(title,292));
-    const notes=(data.events.length?data.events:['本週無事件']).flatMap(event=>wrap(event,516));
+    const films=(data.films.length?data.films:['本週無放映']).map(title=>wrap(title,data.meeting?640:292));
+    const noteX=data.meeting?174:156;
+    const notes=(data.events.length?data.events:['本週無事件']).flatMap(event=>wrap(event,672-noteX));
     const pairs=[];
-    for(let i=0;i<films.length;i+=2)pairs.push(films.slice(i,i+2));
-    const height=546+pairs.reduce((h,p)=>h+38*Math.max(...p.map(lines=>lines.length)),0)+notes.length*34+data.rows.length*37;
+    const columns=data.meeting?1:2;
+    for(let i=0;i<films.length;i+=columns)pairs.push(films.slice(i,i+columns));
+    const height=546+(chartHeight?chartHeight+68:0)+(data.meeting?39:0)+pairs.reduce((h,p)=>h+38*Math.max(...p.map(lines=>lines.length)),0)+notes.length*34+data.rows.length*37;
     canvas.width=1080;canvas.height=Math.ceil(height*1.5);
     ctx.scale(1.5,1.5);
     function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
@@ -37,25 +45,31 @@ globalThis.CinemaWeekShare=(()=>{
     shade.addColorStop(0,'#090910f5');shade.addColorStop(1,'#09091033');
     rect(0,0,720,216,shade);
     text('CineMan',38,48,27,gold,true);
-    rect(523,20,159,42,'#101015de');text(data.period,668,49,23,cream,true,true,131);
+    const badge=data.meeting?218:159;
+    rect(682-badge,20,badge,42,'#101015de');text(data.period,668,49,23,cream,true,true,badge-28);
     text(data.name,38,130,53,cream,true);
     text('影廳數　'+data.halls+'廳　│　總座位數　'+data.seats+'席',38,182,22);
     let y=263;
     function heading(label){
       text(label,38,y,24,gold,true);rect(56+label.length*24,y-9,626-label.length*24,1,'#68523f');y+=44;
     }
-    heading('本週放映');
+    if(chartHeight){
+      heading('年度損益走勢');
+      ctx.drawImage(chart,38,y-17,644,chartHeight);
+      y+=chartHeight+24;
+    }
+    heading(data.heading||'本週放映');
     for(const pair of pairs){
       pair.forEach((lines,i)=>{
         const x=38+i*322;
-        text('◆',x,y-3,11,gold);
-        lines.forEach((line,j)=>text(line,x+23,y+j*38));
+        if(!data.meeting)text('◆',x,y-3,11,gold);
+        lines.forEach((line,j)=>text(line,x+(data.meeting?0:23),y+j*38));
       });
       y+=38*Math.max(...pair.map(lines=>lines.length));
     }
-    y+=21;heading('週報');
-    text('本週事件',38,y,21,gold,true);
-    for(const line of notes){text(line,156,y);y+=34;}
+    y+=21;heading(data.meeting?'年報':'週報');
+    text(data.speaker||'本週事件',38,y,21,gold,true);
+    for(const line of notes){text(line,noteX,y);y+=34;}
     y+=15;
     for(const [i,row] of [['項目','收入','支出'],...data.rows].entries()){
       const color=i?cream:gold;
@@ -66,7 +80,8 @@ globalThis.CinemaWeekShare=(()=>{
       y+=37;
     }
     rect(38,y-30,644,1,'#68523f');
-    text('營業利益',38,y);text(data.profit,682,y,21,cream,false,true);
+    text(data.meeting?'稅前淨利':'營業利益',38,y);text(data.profit,682,y,21,cream,false,true);
+    if(data.meeting){y+=39;text("預扣稅金",38,y);text(data.tax,682,y,21,cream,false,true);}
     rect(38,y+20,644,1,gold);
     text('年度損益',38,y+66,25,gold);text(data.annual,682,y+66,34,gold,true,true,470);
     return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
@@ -86,7 +101,9 @@ globalThis.CinemaWeekShare=(()=>{
       save.disabled=send.disabled=true;
       status.textContent='正在製作分享圖片…';dialog.showModal();
       try{
-        const data=snapshot(),blob=await render(data);
+        const data=snapshot();
+        preview.alt=data.meeting?'年度會議、票房排行、年報及年度損益':'本週放映、事件、週報及年度損益';
+        const blob=await render(data);
         if(token!==version)return;
         if(!blob)throw Error('PNG');
         file=new File([blob],'CineMan-'+data.name+'-'+data.period+'.png',{type:'image/png'});

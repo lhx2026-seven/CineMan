@@ -12,7 +12,7 @@ CinemaEvents.render({events,onDecision,onAcknowledge,acknowledged,defer})：
 - onAcknowledge(eventId)通知遊戲保存已讀／已處理記錄。eventNoticeAcknowledged存當週絕對週與事件id；已存的已讀事件不因刷新重複跳出。舊存檔缺此欄位不擋載入。
 - acknowledged排除已讀事件，defer供繳費通知先顯示；了解繳費後呼叫CinemaEvents.present()，依序展示排隊事件，不堆疊彈窗。無定時輪詢、無額外資料庫讀取。
 
-年度會議仍使用獨立annual-meeting-section四區版型，僅在會議期間顯示，其他週隱藏。取消事件欄不影響年度會議的結算、排行及頁尾開始下一年度。
+年度會議仍使用獨立annual-meeting-section四區版型，僅在會議期間顯示，其他週隱藏。取消事件欄不影響年度會議的結算、排行及頁尾下一年度。
 
 驗證tests/weekly-events-browser.cjs涵蓋320／390／1440px、週次位置、報表頁籤樣式及鍵盤、公告佇列、決策成功／失敗重試、繳費優先、MV0503真實事件、已讀保存及刷新。年度會議另見tests/annual-meeting-browser.cjs。
 
