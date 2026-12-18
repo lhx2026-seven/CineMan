@@ -10,7 +10,10 @@ for(let run=0;run<20;run++){
  for(let n=1;n<=250;n++){
   const year=2022+Math.floor((n-1)/50),week=(n-1)%50+1,next=R.releaseWeek(db,state,year,week);
   for(const id of next.current){assert(R.eligible(by.get(id),state,year,week,db));const prev=state.history.find(h=>h.id===by.get(id).previousID);if(prev){const gap=n-prev.releasedAt;assert(gap>=by.get(id).gapMin&&gap<=10000);}}
-  assert.equal(new Set(next.history.map(m=>m.id)).size,next.history.length);if(next.current.length<2)shortages++;
+  assert.equal(new Set(next.history.map(m=>m.id)).size,next.history.length);if(next.current.length<2){
+    shortages++;
+    assert(!db.movies.some(m=>R.eligible(m,next,year,week,db)),'eligible fallback left unused');
+  }
   state=next;
  }
  for(const m of db.movies.filter(m=>!m.initial&&m.releaseYear)){const record=state.history.find(h=>h.id===m.id);assert(record,`${m.id} not guaranteed`);assert.equal(2022+Math.floor((record.releasedAt-1)/50),m.releaseYear);}
@@ -38,3 +41,15 @@ const modern=R.resolve(db,'legacy-later',1,2023,1),oldDate=n=>Math.floor((n-1)/5
 const old={...modern,lastWeek:oldDate(modern.lastWeek),history:modern.history.map(h=>({...h,releasedAt:oldDate(h.releasedAt)}))};delete old.weeksPerYear;
 const migrated=R.resolve(db,'legacy-later',1,2023,1,old);assert.deepEqual(migrated.history,modern.history);assert.deepEqual(migrated.current,modern.current);
 console.log('PASS cross-year legacy date conversion retains movie IDs and opening years');
+
+for(const tier of ['average','hit']){
+  const singlePool={movies:fixture.movies.filter(m=>m.tier===tier)};
+  const start=R.create('fallback-'+tier,1);
+  const first=R.releaseWeek(singlePool,start,2022,1);
+  assert.deepEqual(new Set(first.current),new Set(singlePool.movies.map(m=>m.id)));
+  assert.deepEqual(first,R.releaseWeek(singlePool,start,2022,1));
+  assert.deepEqual(R.releaseWeek(singlePool,first,2022,2).current,[]);
+  const locked={movies:[singlePool.movies[0],{...singlePool.movies[1],previousID:singlePool.movies[0].id,gapMin:5,gapMax:5}]};
+  assert.deepEqual(R.releaseWeek(locked,start,2022,1).current,[singlePool.movies[0].id]);
+}
+console.log('PASS both fallback directions, deterministic draws, exhausted pools and locked sequels');

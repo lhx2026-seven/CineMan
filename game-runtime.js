@@ -750,14 +750,26 @@ globalThis.CinemaMovieDatabase={"version":1,"movies":[{"id":"MV0001","title":"é­
     if(now!==state.lastWeek+1)throw Error('Release weeks must advance sequentially');
     const next=structuredClone(state),plan=reservations(database,state.seed),pair=[];
     const due=database.movies.filter(m=>!m.initial&&plan[m.id]?.year===year&&plan[m.id]?.week<=week&&!next.history.some(h=>h.id===m.id));
+    let missingPool;
     for(let pool=0;pool<2;pool++){
       const mandatory=due.find(m=>plan[m.id].pool===pool);
       let candidates=database.movies.filter(m=>POOLS[pool].includes(m.tier)&&eligible(m,next,year,week,database)&&!due.some(d=>d.id===m.id&&plan[d.id].pool!==pool));
       if(mandatory){if(!candidates.some(m=>m.id===mandatory.id))throw Error(`Mandatory film blocked: ${mandatory.id}`);candidates=[mandatory];}
-      if(!candidates.length)continue;
+      if(!candidates.length){missingPool=pool;continue;}
       const movie=candidates[integer(state.seed,`draw/${now}/${pool}`,0,candidates.length-1)];
       next.history.push({id:movie.id,releasedAt:now,initial:false});pair.push(movie.id);
-    }next.current=pair;next.lastWeek=now;return next;
+    }
+    // Finish both regular draws first so a fallback cannot take a reserved slot.
+    if(pair.length===1){
+      const other=POOLS[1-missingPool];
+      const remaining=database.movies.filter(m=>other.includes(m.tier)&&eligible(m,next,year,week,database));
+      if(remaining.length){
+        const movie=remaining[integer(state.seed,`fallback/${now}/${missingPool}`,0,remaining.length-1)];
+        next.history.push({id:movie.id,releasedAt:now,initial:false});
+        pair.push(movie.id);
+      }
+    }
+    next.current=pair;next.lastWeek=now;return next;
   }
   function attendance(movie,record,now,seed){
     const age=now-record.releasedAt+1;if(age<1)throw Error('Movie has not opened');
