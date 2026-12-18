@@ -1867,7 +1867,10 @@ globalThis.CinemaAnnualResponses = {
     }
     syncSlider(input);
   }
+  const budgetNames=Object.freeze(['staffing','foodCost','maintenance','marketing','consumables']);
   function syncSlider(input) {
+    // A range with no value attribute falls back to its midpoint on native reset.
+    if(budgetNames.includes(input.name)&&input.defaultValue!==input.value)input.defaultValue=input.value;
     const value=Number(input.value).toLocaleString('zh-TW');
     input.amountOutput.textContent=(input.amountOutput.parentElement.classList.contains('centered-amount')?'NT$':'')+value;
     if(input.dataset.amountUnit) {
@@ -1878,7 +1881,7 @@ globalThis.CinemaAnnualResponses = {
   }
   function syncSliders(form,changed) {
     if(changed)syncSlider(changed);else form.querySelectorAll('.amount-range').forEach(syncSlider);
-    const total=['staffing','foodCost','maintenance','marketing','consumables'].reduce((sum,name)=>sum+Number(form.elements[name].value||0),Number(form.dataset.eventExpenses||0));
+    const total=budgetNames.reduce((sum,name)=>sum+Number(form.elements[name].value||0),Number(form.dataset.eventExpenses||0));
     form.querySelector('#budget-total').textContent=`NT$${total.toLocaleString('zh-TW')}`;
   }
   const DERIVED_TICKETS=Object.freeze(['ticketDiscount','ticketMorning','ticketAccessible']);
@@ -1903,7 +1906,7 @@ globalThis.CinemaAnnualResponses = {
       input.value=prices && !input.matches(':disabled') ? String(prices[name]) : '';
     }
   }
-  const api={DATA,forControl,applyTo,apply,DERIVED_TICKETS,isDerived,derive,updateDerived,makeSlider,syncSliders};
+  const api={DATA,budgetNames,forControl,applyTo,apply,DERIVED_TICKETS,isDerived,derive,updateDerived,makeSlider,syncSliders};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaParameters=api;
 })(globalThis);
 
@@ -3283,6 +3286,18 @@ function initGame() {
   });
   const form = document.querySelector('#management-form');
   CinemaParameters.apply(form,id);
+  // Native range values may change without an input event. Only accept edits,
+  // restored saves and explicit event adjustments as budget changes.
+  const budgets=new Map();
+  function loadBudgets(){
+    for(const name of CinemaParameters.budgetNames){
+      const field=form.elements[name];
+      budgets.set(field,field.value);
+    }
+  }
+  function syncBudgetControls(){
+    for(const [field,value] of budgets)if(field.value!==value)field.value=value;
+  }
   const films = CinemaFilms.init(form,{showBoxOffice:!secondRun,runId});
   function renderMovieWeek(values={}) {
     const byID=moviesByID;
@@ -3300,6 +3315,7 @@ function initGame() {
       const value=old.surcharge||old.minimum?String(Number(control.value)-(old.surcharge||0)):old.value;
       for(const k of ['min','max','step'])control[k]=old[k];control.value=value;control.disabled=old.disabled;delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',old.disabled);
+      if(budgets.has(control))budgets.set(control,control.value);
       if(values)values[name]=control.value;
     }eventBudgetState=null;
   }
@@ -3319,6 +3335,7 @@ function initGame() {
       control.min=String((locked?Math.min(Number(old.min)||0,locks[name]):Math.max(Number(old.min),minimums[name]??0))+extra);
       control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):minimumMax)+extra);
       control.step=locked?'1':old.step;control.value=String(baseValue+extra);control.disabled=locked||old.disabled;
+      if(budgets.has(control))budgets.set(control,control.value);
       old.surcharge=extra;old.minimum=minimums[name]??0;old.minimumMax=old.minimum?minimumMax:0;
       if(locked)control.dataset.eventLocked='true';else delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
@@ -3512,6 +3529,7 @@ function initGame() {
   const tabList = document.querySelector('.management-tabs');
   const tabs = [...tabList.querySelectorAll('[role="tab"]')];
   function activateTab(tab, moveFocus = false) {
+    if(tab.id==='tab-budget')syncBudgetControls();
     const listTop = tabList.getBoundingClientRect().top;
     tabs.forEach(button => {
       const active = button === tab;
@@ -3639,6 +3657,7 @@ function initGame() {
       draftStatus.textContent='自動存檔暫時無法使用，本次設定尚未保存。';
     }
     eventState??=CinemaEventRules.create(currentWeek());
+    loadBudgets();
     restoring=false;
     await loadVenue();
   }
@@ -3690,6 +3709,7 @@ function initGame() {
   }
   function updateControls() {
     document.querySelector('#open-share').disabled=!venueReady||restoring||advancing;
+    syncBudgetControls();
     applyEventBudgets();
     updateTicketLocks();updateActivationLock();
     form.inert=restoring||!venueReady||!!annualMeeting;tabList.inert=!venueReady||!!annualMeeting;form.hidden=!!annualMeeting;tabList.hidden=!!annualMeeting;
@@ -3735,7 +3755,7 @@ function initGame() {
       if (!control.name || CinemaParameters.isDerived(control.name) || control.closest('.special-screenings')?.disabled || (control.name==='activationRate'&&!property?.hasSpace)) continue;
       if (control.type==='checkbox')values[control.name]=control.checked;
       else if(control.type==='radio'){if(control.checked)values[control.name]=control.value;}
-      else values[control.name]=control.value;
+      else values[control.name]=budgets.get(control)??control.value;
     }
     return values;
   }
@@ -3759,9 +3779,13 @@ function initGame() {
     }).catch(()=>{if(revision===saveRevision){draftStatus.textContent='自動存檔失敗，本次設定尚未保存。';}return false;});
     return saveQueue;
   }
+  // A browser reset would also clear amount outputs and the weekly total.
+  form.addEventListener('reset', event => event.preventDefault());
   form.addEventListener('submit', event => event.preventDefault());
   function queueDraftSave(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(),150);}
   function updateRangeControl(input){
+    if(budgets.has(input)&&!input.disabled)budgets.set(input,input.value);
+    syncBudgetControls();
     if(input.name==='activationRate'){captureActivation();updateActivationLock();}
     if(input.name==='ticketFull')CinemaParameters.updateDerived(form);
     if(input.classList.contains('amount-range'))CinemaParameters.syncSliders(form,input);

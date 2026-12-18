@@ -301,7 +301,10 @@
     }
     syncSlider(input);
   }
+  const budgetNames=Object.freeze(['staffing','foodCost','maintenance','marketing','consumables']);
   function syncSlider(input) {
+    // A range with no value attribute falls back to its midpoint on native reset.
+    if(budgetNames.includes(input.name)&&input.defaultValue!==input.value)input.defaultValue=input.value;
     const value=Number(input.value).toLocaleString('zh-TW');
     input.amountOutput.textContent=(input.amountOutput.parentElement.classList.contains('centered-amount')?'NT$':'')+value;
     if(input.dataset.amountUnit) {
@@ -312,7 +315,7 @@
   }
   function syncSliders(form,changed) {
     if(changed)syncSlider(changed);else form.querySelectorAll('.amount-range').forEach(syncSlider);
-    const total=['staffing','foodCost','maintenance','marketing','consumables'].reduce((sum,name)=>sum+Number(form.elements[name].value||0),Number(form.dataset.eventExpenses||0));
+    const total=budgetNames.reduce((sum,name)=>sum+Number(form.elements[name].value||0),Number(form.dataset.eventExpenses||0));
     form.querySelector('#budget-total').textContent=`NT$${total.toLocaleString('zh-TW')}`;
   }
   const DERIVED_TICKETS=Object.freeze(['ticketDiscount','ticketMorning','ticketAccessible']);
@@ -337,6 +340,6 @@
       input.value=prices && !input.matches(':disabled') ? String(prices[name]) : '';
     }
   }
-  const api={DATA,forControl,applyTo,apply,DERIVED_TICKETS,isDerived,derive,updateDerived,makeSlider,syncSliders};
+  const api={DATA,budgetNames,forControl,applyTo,apply,DERIVED_TICKETS,isDerived,derive,updateDerived,makeSlider,syncSliders};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaParameters=api;
 })(globalThis);

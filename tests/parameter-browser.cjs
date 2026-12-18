@@ -10,5 +10,29 @@ assert.equal(await p.locator('#budget-total').textContent(),'NT$30,000');await p
 await p.locator('#tab-pricing').click();const price=p.locator(`[name="${id==='C02'?'secondRunPrice':'ticketFull'}"]`);await price.focus();await p.keyboard.press('ArrowRight');const value=id==='C02'?140:id==='C05'?150:340;assert.equal(await price.inputValue(),String(value));if(id!=='C02')assert.equal(await p.locator('[name="ticketAccessible"]').inputValue(),String(value/2));for(const name of ['ticketDiscount','ticketMorning','ticketAccessible'])assert(await p.locator(`[name="${name}"]`).evaluate(e=>e.readOnly));
 for(const width of [320,390,1440]){await p.setViewportSize({width,height:1000});assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));}await p.locator('#panel-pricing').screenshot({path:`/tmp/slider-prices-${id}.png`});
 if(id==='C04'){await p.evaluate(()=>CinemaSave.setEnabled(true));await price.fill('300');await p.locator('[name="popcornPrice"]').fill('80');await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');for(let attempt=0;attempt<100;attempt++){const saved=await p.evaluate(async()=>{const s=await CinemaSave.getByRun('sliders-C04');return s?.values.ticketFull==='300'&&s.values.popcornPrice==='80';});if(saved)break;assert(attempt<99,'latest ticket/food values must finish saving before reload');await p.waitForTimeout(50);}await p.reload();await p.locator('#venue-data').waitFor();assert.equal(await p.locator('[name="ticketFull"]').inputValue(),'300');assert.equal(await p.locator('[name="ticketAccessible"]').inputValue(),'150');assert.equal(await p.locator('[name="popcornPrice"]').inputValue(),'80');assert.equal(await p.locator('[name="popcornPrice"]').getAttribute('aria-valuetext'),'NT$ 80');await p.locator('#tab-films').click();await p.locator('[name="specialMovie"]').selectOption(await p.locator('.film-option input').first().inputValue());assert.equal(await p.locator('[name="specialPrice"]').inputValue(),'500');await p.locator('#add-special-screening').click();await p.locator('[name="specialMovie2"]').selectOption(await p.locator('.film-option input').nth(1).inputValue());assert.equal(await p.locator('[name="specialPrice2"]').inputValue(),'500');}
+if(id==='C01'){
+  await p.evaluate(()=>CinemaSave.setEnabled(true));
+  const budgets=async()=>p.evaluate(()=>['staffing','foodCost','maintenance','marketing','consumables'].map(name=>{
+    const input=document.querySelector('#management-form').elements[name];
+    return [input.value,input.defaultValue,input.amountOutput.textContent];
+  }));
+  await p.click('#tab-budget');
+  for(const [name,value] of Object.entries({staffing:85000,foodCost:33000,maintenance:21000,marketing:15000,consumables:4000})){
+    await p.locator('[name='+name+']').fill(String(value));
+  }
+  const expected=await budgets();
+  for(const [actual,fallback] of expected)assert.equal(actual,fallback);
+  await p.evaluate(()=>document.querySelector('#management-form').reset());
+  assert.deepEqual(await budgets(),expected);
+  assert.equal(await p.textContent('#budget-total'),'NT$158,000');
+  for(let attempt=0;attempt<100;attempt++){
+    const saved=await p.evaluate(async()=>(await CinemaSave.getByRun('sliders-C01'))?.values.consumables);
+    if(saved==='4000')break;
+    assert(attempt<99,'budget save must finish before reload');
+    await p.waitForTimeout(50);
+  }
+  await p.reload();await p.locator('#venue-data').waitFor();
+  assert.deepEqual(await budgets(),expected);
+}
 console.log('PASS',id,'price sliders start at midpoint and budgets at min, keyboard step, displayed amount, derived prices, locks, dynamic fields, responsive layout');}
 assert.deepEqual(errors,[]);console.log('PASS save/restore keeps legal slider values and recalculates derived prices');await b.close();})().catch(e=>{console.error(e);process.exit(1)});
