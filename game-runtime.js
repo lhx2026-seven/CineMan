@@ -2806,25 +2806,24 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
     const c=canvas.getContext('2d'),accent=model.cinema.color||'#31536b',reply=root.CinemaFinalResponses[model.responseID].text;
     const g=c.createLinearGradient(0,0,1600,900);g.addColorStop(0,'#101116');g.addColorStop(1,accent);c.fillStyle=g;c.fillRect(0,0,1600,900);
     c.fillStyle='#0007';c.fillRect(0,0,1600,900);c.strokeStyle=accent;c.lineWidth=3;c.strokeRect(38,38,1524,824);
-    c.fillStyle='#ffffffa0';c.font='22px sans-serif';c.fillText('C I N E M A N    /    2 0 2 2 — 2 0 2 6',85,103);c.fillText(`${index+1} / 4`,1430,103);
+    c.fillStyle='#ffffffa0';c.font='22px sans-serif';c.fillText((index ? model.cinema.name : '')+'2022-2026',85,103);c.fillText(`${index+1} / 4`,1430,103);
     c.fillStyle='#fff';c.font='bold 58px sans-serif';
-    const heading=['五年，一座電影院。','走過的每一年','那些照亮銀幕的時刻','散場之後，電影仍在。'][index];c.fillText(heading,85,200);
+    const heading=[model.cinema.name,'走過的每一年','那些照亮銀幕的時刻','散場之後，電影仍在。'][index];if(index)c.fillText(heading,85,200);
     if(index===0){
-      c.font='bold 110px sans-serif';c.fillText(model.cinema.name,85,365);c.font='30px sans-serif';c.fillStyle='#ffffffbf';c.fillText('五年經營紀念',90,428);
-      [['五年累計稅後損益',money(model.profit)],[model.complete?'五年累計票房（拆帳前）':'已留存票房（拆帳前）',money(model.gross)]].forEach(([label,value],i)=>{c.font='26px sans-serif';c.fillStyle='#ffffffa0';c.fillText(label,90,560+i*130);c.font='bold 50px sans-serif';c.fillStyle='#fff';c.fillText(value,90,625+i*130);});
+      c.font='bold 110px sans-serif';c.fillText(model.cinema.name,85,335);
+      [['5年累計稅後損益',money(model.profit)],[model.complete?'5年累計票房（拆帳前）':'已留存票房（拆帳前）',money(model.gross)]].forEach(([label,value],i)=>{c.font='26px sans-serif';c.fillStyle='#ffffffa0';c.fillText(label,90,490+i*145);c.font='bold 50px sans-serif';c.fillStyle='#fff';c.fillText(value,90,555+i*145);});
     }else if(index===1){
       const known=model.years.filter(y=>y.profit!==null),max=Math.max(1,...known.map(y=>Math.abs(y.profit))),zero=495,amplitude=165;
       c.strokeStyle='#ffffff45';c.lineWidth=1;c.beginPath();c.moveTo(110,zero);c.lineTo(1490,zero);c.stroke();
-      c.font='21px sans-serif';c.fillStyle='#ffffffa0';c.fillText('年度稅後損益 / NT$',90,265);
       c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();let connected=false;
       model.years.forEach((v,i)=>{const x=180+i*310;if(v.profit===null){connected=false;return;}const y=zero-v.profit/max*amplitude;connected?c.lineTo(x,y):c.moveTo(x,y);connected=true;});c.stroke();
       model.years.forEach((v,i)=>{const x=180+i*310;c.fillStyle='#fff';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText(String(v.year),x,750);c.font='22px sans-serif';c.fillText(money(v.profit),x,795);if(v.profit!==null){c.beginPath();c.arc(x,zero-v.profit/max*amplitude,7,0,Math.PI*2);c.fill();}});c.textAlign='left';
     }else if(index===2){
-      c.font='24px sans-serif';c.fillStyle='#ffffffb0';c.fillText((model.complete?'五年':'已留存紀錄 · ')+(model.secondRun?'票房最高的五週（拆帳前）':'電影票房 TOP 5（拆帳前）'),90,265);
+      c.font='24px sans-serif';c.fillStyle='#ffffffb0';c.fillText((model.complete?'':'已留存紀錄 · ')+(model.secondRun?'票房TOP 5週次':'票房TOP 5電影'),90,265);
       if(!model.ranking.length){c.font='32px sans-serif';c.fillText('尚無票房紀錄',90,390);}
       model.ranking.forEach((film,i)=>{const y=355+i*88;c.fillStyle='#ffffff80';c.font='26px sans-serif';c.fillText(String(i+1).padStart(2,'0'),90,y);c.fillStyle='#fff';c.font='bold 32px sans-serif';c.fillText(film.title,165,y,990);c.font='24px sans-serif';c.textAlign='right';c.fillText(money(film.gross),1480,y);c.textAlign='left';c.strokeStyle='#ffffff25';c.beginPath();c.moveTo(90,y+25);c.lineTo(1480,y+25);c.stroke();});
     }else{c.font='38px sans-serif';c.fillStyle='#fff';wrap(c,reply,95,355,1370,70);c.font='28px sans-serif';c.fillStyle='#ffffffa0';c.fillText(`${model.cinema.name} · 謝謝每一位走進戲院的觀眾`,95,760);}
-    c.fillStyle='#ffffff80';c.font='18px sans-serif';c.fillText('CineMan｜電影院營業中',85,842);
+    c.fillStyle='#ffffff80';c.font='18px sans-serif';c.fillText('CineMan 開戲院',85,842);
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label',heading);return canvas;
   }
   let active=null;
@@ -2845,7 +2844,7 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
     function failed(){
       video.hidden=true;
       still.hidden=false;
-      status.textContent='影片無法播放。可按「再看一眼」重試，或按「點點滴滴」查看五年紀念。';
+      status.textContent='影片無法播放。可按「再看一眼」重試，或按「點點滴滴」查看5年紀念。';
     }
     async function play(){
       status.textContent='';
@@ -2875,13 +2874,14 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
   async function show(model,{playFilm=false}={}){
     const dialog=document.querySelector('#final-screen');if(active===model)return;active=model;
     const reply=root.CinemaFinalResponses[model.responseID].text;
+    dialog.querySelector('.final-logo').innerHTML=document.querySelector('.logo a').innerHTML;
     dialog.dataset.responseId=model.responseID;dialog.querySelector('#final-cinema').textContent=model.cinema.name;
     dialog.querySelector('#final-response').textContent=reply;
     const ending=dialog.querySelector('#final-ending'),report=dialog.querySelector('#final-report');ending.hidden=false;report.hidden=true;
     const label=dialog.querySelector('#final-slide-label'),holder=dialog.querySelector('#final-slide');let index=0;
     await document.fonts.ready;
     const slides=Array.from({length:4},(_,i)=>slide(model,i));
-    const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，五年累計稅後損益：${money(model.profit)}。五年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：《${r.title}》，${money(r.gross)}`).join('。');
+    const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，5年累計稅後損益：${money(model.profit)}。5年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：《${r.title}》，${money(r.gross)}`).join('。');
     function render(){holder.replaceChildren(slides[index]);label.textContent=`${index+1} / 4`;dialog.querySelector('#final-prev').disabled=index===0;dialog.querySelector('#final-next').disabled=index===3;}
     dialog.querySelector('#final-open-report').onclick=()=>{dialog.querySelector('#final-film video').pause();ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-back').onclick=()=>{report.hidden=true;ending.hidden=false;dialog.querySelector('#final-open-report').focus();dialog.scrollTop=0;};
