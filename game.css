@@ -711,12 +711,26 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .final-screen{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff;background:#0e1015;overflow:auto;overscroll-behavior:contain}
 .final-screen::backdrop{background:#08090c}
 .final-video-slot{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 80% 15%,color-mix(in srgb,var(--accent) 48%,transparent),transparent 65%),linear-gradient(135deg,#090b10,color-mix(in srgb,var(--accent) 24%,#101116));z-index:-1}
-.final-video-slot video{width:100%;height:100%;object-fit:cover;opacity:.42}
-.final-ending{box-sizing:border-box;min-height:100%;max-width:1200px;margin:auto;padding:clamp(36px,8vh,100px) clamp(24px,7vw,100px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.final-ending{min-height:100%;display:flex;padding:clamp(12px,4vw,60px);box-sizing:border-box}
+.final-card{margin:auto;display:grid;align-items:center;width:min(100%,1280px);grid-template-columns:minmax(0,1.5fr) minmax(380px,1fr);border:1px solid color-mix(in srgb,var(--accent) 42%,#352f29);border-radius:18px;overflow:hidden;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 24%,#110f10),#100f13 82%);box-shadow:0 22px 65px #0006}
+#final-film{background:#050506;aspect-ratio:16/9}
+#final-film video,#final-film img{display:block;width:100%;height:100%;object-fit:contain;aspect-ratio:16/9}
+#final-film img{object-fit:cover}
+#final-film-status:empty{display:none}
+.final-copy{padding:clamp(24px,3vw,44px);min-width:0}
+.final-copy .final-eyebrow{margin-bottom:10px;font-size:11px}
+.final-copy .final-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;border-top:1px solid #ffffff26;padding-top:18px}
+.final-copy .final-actions button{padding:8px 3px;font-size:clamp(13px,3.6vw,15px)}
+.final-copy .final-actions a{grid-column:1/-1;justify-self:center;font-size:14px}
+@media(max-width:900px){
+  .final-card{width:min(100%,540px);grid-template-columns:100%}
+  .final-copy{padding:24px clamp(15px,5.5vw,28px) 12px}
+}
 .final-eyebrow{font-size:12px;letter-spacing:.25em;color:color-mix(in srgb,var(--accent) 45%,white);margin:0 0 24px}
-.final-cinema{font-size:18px;letter-spacing:.2em;margin:0 0 20px;color:#ffffffb3}
-.final-ending h2{font-size:clamp(30px,5vw,64px);line-height:1.3;letter-spacing:.04em;margin:0 0 40px;font-weight:500}
-.final-response{font-size:clamp(18px,2vw,26px);line-height:2.05;max-width:850px;margin:0 0 50px;color:#ffffffe0;text-wrap:pretty}
+.final-cinema{font-size:16px;letter-spacing:.16em;margin:0 0 15px;color:#fff9ed}
+.final-ending h2{font:700 clamp(20px,6vw,32px)/1.5 "Noto Serif CJK TC",serif;margin:0 0 13px;color:#fff6e5;text-wrap:balance}
+.final-response{font-size:clamp(16px,1.3vw,19px);line-height:1.9;margin:0 0 23px;color:#ffffffe0;text-wrap:pretty}
+@media(max-width:900px){.final-ending h2{font-size:clamp(20px,6vw,27px)}}
 .final-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px}
 .final-screen button,.final-screen a{touch-action:manipulation}
 .final-screen button{min-height:46px;padding:12px 22px;border-radius:30px;border:1px solid color-mix(in srgb,var(--accent) 60%,white);background:color-mix(in srgb,var(--accent) 30%,#101116);color:#fff;font:inherit;cursor:pointer}
@@ -731,7 +745,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .final-pager{display:flex;justify-content:center;align-items:center;gap:24px;margin:22px 0}.final-pager span{font-variant-numeric:tabular-nums;color:#ffffffb3}
 .final-report>.final-actions{justify-content:center}.final-report>[role=status]{text-align:center;font-size:14px;color:#ffffffad}
 .final-screen [hidden]{display:none!important}
-@media(max-width:480px){.final-ending{padding:36px 24px}.final-response{margin-bottom:32px}.final-ending h2{margin-bottom:26px}.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}.final-report-header .final-eyebrow{letter-spacing:.13em;font-size:10px}}
+@media(max-width:480px){.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}.final-report-header .final-eyebrow{letter-spacing:.13em;font-size:10px}}
 
 /* The hidden text preserves the original header geometry; only the approved wordmark is visible. */
 .logo a { position:relative;display:inline-block; }

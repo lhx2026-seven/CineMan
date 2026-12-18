@@ -49,7 +49,51 @@
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label',heading);return canvas;
   }
   let active=null;
-  async function show(model){
+  function setupFilm(dialog,cinema,playFilm){
+    const video=dialog.querySelector('#final-film video'),still=dialog.querySelector('#final-film img');
+    const replay=dialog.querySelector('#final-replay'),status=dialog.querySelector('#final-film-status');
+    const source=cinema.slug && 'assets/endings/'+cinema.slug+'.mp4';
+    video.pause();
+    video.onerror=null;
+    video.removeAttribute('src');
+    video.load();
+    video.hidden=false;
+    still.hidden=true;
+    if(cinema.exterior)still.src=video.poster='assets/cinemas/landscape/'+cinema.exterior;
+    video.setAttribute('aria-label',cinema.name+'謝幕影片');
+    replay.hidden=!source;
+    status.textContent='';
+    function failed(){
+      video.hidden=true;
+      still.hidden=false;
+      status.textContent='影片無法播放。可按「再看一眼」重試，或按「點點滴滴」查看五年紀念。';
+    }
+    async function play(){
+      status.textContent='';
+      video.hidden=false;
+      still.hidden=true;
+      if(!video.hasAttribute('src')||video.error)video.src=source;
+      video.currentTime=0;
+      video.muted=false;
+      try{await video.play();}
+      catch(error){
+        if(error.name==='AbortError'||dialog.querySelector('#final-ending').hidden)return;
+        if(error.name!=='NotAllowedError')return failed();
+        video.muted=true;
+        try{await video.play();}
+        catch(error){
+          if(!['NotAllowedError','AbortError'].includes(error.name))failed();
+        }
+      }
+    }
+    video.onerror=()=>{if(video.hasAttribute('src'))failed();};
+    replay.onclick=play;
+    dialog.oncancel=e=>{e.preventDefault();video.pause();};
+    dialog.querySelector('#final-open-report').focus({preventScroll:true});
+    dialog.scrollTop=0;
+    if(source&&playFilm&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+  }
+  async function show(model,{playFilm=false}={}){
     const dialog=document.querySelector('#final-screen');if(active===model)return;active=model;
     const reply=root.CinemaFinalResponses[model.responseID].text;
     dialog.dataset.responseId=model.responseID;dialog.querySelector('#final-cinema').textContent=model.cinema.name;
@@ -60,7 +104,7 @@
     const slides=Array.from({length:4},(_,i)=>slide(model,i));
     const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，五年累計稅後損益：${money(model.profit)}。五年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：《${r.title}》，${money(r.gross)}`).join('。');
     function render(){holder.replaceChildren(slides[index]);label.textContent=`${index+1} / 4`;dialog.querySelector('#final-prev').disabled=index===0;dialog.querySelector('#final-next').disabled=index===3;}
-    dialog.querySelector('#final-open-report').onclick=()=>{ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
+    dialog.querySelector('#final-open-report').onclick=()=>{dialog.querySelector('#final-film video').pause();ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-back').onclick=()=>{report.hidden=true;ending.hidden=false;dialog.querySelector('#final-open-report').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-prev').onclick=()=>{if(index>0)index--;render();};dialog.querySelector('#final-next').onclick=()=>{if(index<3)index++;render();};
     async function download(all){
@@ -71,7 +115,9 @@
       }catch{status.textContent='下載未完成，請重試。';}finally{buttons.forEach(b=>b.disabled=false);}
     }
     dialog.querySelector('#final-export-page').onclick=()=>download(false);dialog.querySelector('#final-export-all').onclick=()=>download(true);
-    dialog.oncancel=e=>e.preventDefault();if(!dialog.open)dialog.showModal();dialog.querySelector('#final-open-report').focus();window.dispatchEvent(new Event('cineman-final'));
+    if(!dialog.open)dialog.showModal();
+    setupFilm(dialog,model.cinema,playFilm);
+    window.dispatchEvent(new Event('cineman-final'));
   }
   const api={responseID,summary,slide,show};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaFinal=api;
 })(globalThis);

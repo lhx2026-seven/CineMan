@@ -830,9 +830,9 @@ function initGame() {
     };
   });
 
-  function showFinalScreen(){
+  function showFinalScreen(playFilm=false){
     const model=CinemaFinal.summary({cinema,states:{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState},boxOffice,database:CinemaMovieDatabase,secondRun});
-    CinemaFinal.show(model);
+    CinemaFinal.show(model,{playFilm});
   }
   async function advanceWeek(fromMeeting=false,ticketConfirmed=false) {
     if(advancing||!venueReady)return;
@@ -842,7 +842,7 @@ function initGame() {
     if(!annualMeeting&&instantEnd){openImmediateMeeting();return;}
     if(annualMeeting&&!fromMeeting)return;
     if(annualMeeting?.settled&&!annualMeeting.early&&gameDate.year===2026){
-      annualMeeting={...annualMeeting,completed:true};saveDraft();showFinalScreen();return;
+      annualMeeting={...annualMeeting,completed:true};saveDraft();showFinalScreen(true);return;
     }
     if(!annualMeeting?.settled&&!isShutdownWeek()&&((movies.current.length||CinemaBoxOffice.carryCandidate(movies,boxOffice))&&!form.querySelector('[name="featuredFilm"]:checked')))return;
     if((gameDate.week===1||newFormatPrices().size>0)&&!annualMeeting&&!ticketConfirmed){
