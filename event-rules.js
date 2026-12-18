@@ -58,6 +58,8 @@
       const values=[...counts.values()];
       if(!values.some(n=>n>=rule.single)&&!(values.filter(n=>n>=rule.majority).length>screens.length/2))return false;
     }
+    // The license covers the brand from approval through the full term after opening.
+    if(c.upgradeContractWeeks&&state.effects.some(e=>e.kind==="upgrade"&&e.format===c.format&&e.start<=now&&now<e.readyAt+c.upgradeContractWeeks))return false;
     if(c.demolitionProposalGap){
       const gap=c.demolitionProposalGap,requests=ctx.hallManagement?.requests||[],legacy=(ctx.hallManagement?.actions||[]).filter(a=>!a.boardRequest);
       const proposed=[...requests,...legacy].some(r=>{
@@ -157,7 +159,9 @@
     if(e.kind==='costFactor')return e.factor>(e.field==='personnel'?1.2:1);
     return e.kind==='fact'&&e.value===true&&['blockedExit','extinguisher','recheck','shutdownOrder','labor','foodDanger'].includes(e.name);
   }
-  function warning(event){return(event.effects||[]).some(adverseEffect)||(event.choices||[]).some(choice=>(choice.effects||[]).some(adverseEffect));}
+  function warning(event){
+    if(event.id==='ec028')return false; // 劇組租借視為一般合作邀約。
+    return(event.effects||[]).some(adverseEffect)||(event.choices||[]).some(choice=>(choice.effects||[]).some(adverseEffect));}
   function notice(state,week){const d=state.draws.find(d=>d.week===week);if(!d||state.acknowledged.includes(d.key)||postShutdown(state,week)&&!RECOVERY_EVENTS.includes(d.id))return[];return[{id:d.key,title:'本週大事',message:d.message,warning:warning(d),choices:d.applied?[]:d.choices.map(c=>({id:c.id,label:c.label}))}];}
   function acknowledge(state,key){if(state.acknowledged.includes(key))return state;const d=state.draws.find(d=>d.key===key);if(!d?.applied)throw Error('請先完成事件決策');return{...state,acknowledged:[...state.acknowledged,key]};}
   function pending(state,week){return notice(state,week).length>0;}

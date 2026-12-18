@@ -710,6 +710,7 @@
       "condition": {
         "format": "IMAX",
         "annualLosses": 1,
+        "upgradeContractWeeks": 250,
         "demolitionProposalGap": {
           "format": "IMAX",
           "weeks": 25
@@ -732,6 +733,7 @@
       "condition": {
         "format": "4DX",
         "annualLosses": 1,
+        "upgradeContractWeeks": 250,
         "demolitionProposalGap": {
           "format": "4DX",
           "weeks": 25

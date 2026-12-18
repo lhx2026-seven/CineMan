@@ -5,8 +5,8 @@ function run(id,choice,week=52){const c={...ctx,week};let s=E.create(1),e=entry(
 let s=run('ea015');assert.equal(E.netFactor(s,52),.5);assert.equal(E.netFactor(s,53),1);
 s=run('eb014');assert.equal(E.netFactor(s,75),.9);assert.equal(E.netFactor(s,76),1);
 s=run('ec027',null,99);assert.equal(E.attendance(s,100,{tier:'hit'},false,.5).rate,.55);assert.equal(E.attendance(s,101,{tier:'hit'},false,.5).rate,.5);
-s=run('ec018');assert.equal(E.settings(s,52).expenses.maintenance,500000);assert(!E.settings(s,52).shutdown);assert(E.settings(s,53).shutdown);assert(!E.settings(s,54).shutdown);assert.equal(E.attendance(s,77,{tier:'hit'},false,.5).rate,.6);assert.equal(E.attendance(s,78,{tier:'hit'},false,.5).rate,.5);
-s=run('ec028','1');assert.equal(E.attendance(s,52,{tier:'hit'},false,.5).rate,.5);assert.equal(E.attendance(s,53,{tier:'hit'},false,.5).rate,.45);
+s=run('ec018');assert.equal(E.settings(s,52).expenses.maintenance,500000);assert(!E.settings(s,52).shutdown);assert(E.settings(s,53).shutdown);assert(E.settings(s,56).shutdown);assert(!E.settings(s,57).shutdown);assert.equal(E.attendance(s,80,{tier:'hit'},false,.5).rate,.6);assert.equal(E.attendance(s,81,{tier:'hit'},false,.5).rate,.5);
+s=run('ec028','1');assert.equal(s.effects.find(e=>e.kind==='income').value,100000);assert.equal(E.attendance(s,52,{tier:'hit'},false,.5).rate,.5);assert.equal(E.attendance(s,53,{tier:'hit'},false,.5).rate,.45);
 s=run('ea017');assert(!E.eligible(entry('ea018'),s,{...ctx,week:101}));assert(E.eligible(entry('ea018'),s,{...ctx,week:102}));
 s=E.create(1);s.annualProfits[2022]=-900;s.annualFinancials[2022]={income:100,expenses:1000};assert(E.eligible(entry('ef007'),s,ctx));s.annualFinancials[2022].expenses=999;assert(!E.eligible(entry('ef007'),s,ctx));
 console.log('PASS new-event timing, 50-week mutual exclusion, year-end expiry, exact annual expense ratio');
