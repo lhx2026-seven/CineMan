@@ -19,6 +19,14 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  assert.equal(await p.locator('#final-response').textContent(),await p.evaluate(id=>CinemaFinalResponses[id].text,expected));
  assert.equal(await p.locator('body').getAttribute('data-visual-year'),'2026');
  const video=p.locator('#final-film video');
+ assert(await video.evaluate(v=>!v.controls&&!v.loop&&v.playsInline&&getComputedStyle(v).pointerEvents==='none'));
+ if(id==='C02'&&width===390){
+   await video.evaluate(v=>{v.play=()=>Promise.reject(new DOMException('blocked','NotAllowedError'));});
+   await p.click('#final-replay');
+   await p.locator('#final-film-status').filter({hasText:'請按「再看一眼」'}).waitFor({timeout:3000});
+   await video.evaluate(v=>{delete v.play;});
+   await p.click('#final-replay');
+ }
  if(width===390&&id==='C01'){
    assert.equal(await video.getAttribute('src'),null);
    await p.click('#final-replay');

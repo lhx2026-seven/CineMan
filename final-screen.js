@@ -81,7 +81,8 @@
         video.muted=true;
         try{await video.play();}
         catch(error){
-          if(!['NotAllowedError','AbortError'].includes(error.name))failed();
+          if(error.name==='NotAllowedError')status.textContent='請按「再看一眼」播放謝幕影片。';
+          else if(error.name!=='AbortError')failed();
         }
       }
     }
