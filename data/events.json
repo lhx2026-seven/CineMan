@@ -2190,11 +2190,12 @@
     },
     {
       "id": "ea013",
-      "message": "銀幕遭觀眾破壞",
+      "message": "某廳銀幕遭觀眾破壞",
       "weight": 0.005,
       "repeatable": true,
       "triggerText": "anytime",
       "resultText": "當週每片上座率*0.7；硬體維護最低值提高為500,000，仍可向上調整",
+      "randomHall": true,
       "condition": {},
       "effects": [
         {

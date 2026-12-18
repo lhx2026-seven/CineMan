@@ -1469,6 +1469,7 @@
       ]
     },
     "ea013": {
+      "randomHall": true,
       "condition": {},
       "effects": [
         {

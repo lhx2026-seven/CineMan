@@ -158,6 +158,7 @@ console.log('PASS eb007/eb008: fixed 20000 compensation without lock, ignored co
 
 for(const[id,field,value]of[['ea013','maintenance',500000],['ea014','maintenance',30000],['eb010','staffing',72000]]){
  const e=event(id),ctx=context(e);const s=E.begin(stateFor(e,ctx),ctx,{events:[e]}),settings=E.settings(s,ctx.week);assert.equal(settings.minimums[field],value);assert.equal(settings.locks[field],undefined);assert.equal(E.settings(s,ctx.week+1).minimums[field],undefined);assert.deepEqual(E.resolve(s,ctx.week,db),s);
+ if(id==="ea013")assert.match(s.draws.at(-1).message,/^[1-5]廳銀幕遭觀眾破壞$/);
 }
 console.log('PASS ea013/ea014/eb010 editable minimums and one-week expiry; original attendance effects retained');
 for(const id of['ec012','ec018'])for(const halls of[1,3,30]){
