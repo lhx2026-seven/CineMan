@@ -37,14 +37,8 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
    await p.waitForFunction(()=>document.querySelector('#final-film video').currentTime>4.6);
    await p.screenshot({path:'/tmp/combined-'+width+'.png'});
  }
- if(width===390){
-   await p.click('#final-open-report');
-   assert(await video.evaluate(v=>v.paused));
-   await p.click('#final-back');
- }else{
    await video.evaluate(v=>v.playbackRate=4);
    await p.waitForFunction(()=>document.querySelector('#final-film video').ended,null,{timeout:15000});
- }
  assert(await video.isVisible());
  assert(await video.evaluate(v=>v.paused));
  await p.click('#final-replay');
@@ -55,12 +49,16 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  await p.locator('#final-open-report').click();assert.equal(await p.locator('#final-slide-label').textContent(),'1 / 4');
  for(let n=1;n<4;n++)await p.locator('#final-next').click();assert.equal(await p.locator('#final-slide-label').textContent(),'4 / 4');assert(await p.locator('#final-next').isDisabled());await p.locator('#final-prev').click();
  assert.equal(await p.locator('#final-export-page').count(),0);
+ assert(await video.evaluate(v=>v.paused));
+ assert.equal(await p.locator('#final-report-title').textContent(),'CineMan開戲院的點點滴滴');
+ assert.equal(await p.locator('#final-back').count(),0);
+ assert(!(await p.locator('#final-report').innerText()).includes('THE CINEMA YEARS'));
  const tools=p.locator('#final-report .report-tools');
  assert.equal(await tools.locator('svg').count(),2);
  assert.equal(await tools.getByRole('link',{name:'返回首頁'}).getAttribute('href'),'index.html');
  assert(await tools.getByRole('button',{name:'下載整份紀念圖'}).isVisible());
  const allPromise=p.waitForEvent('download');await p.locator('#final-export-all').click();const allDownload=await allPromise,all=fs.readFileSync(await allDownload.path());assert.equal(all.readUInt32BE(16),1600);assert.equal(all.readUInt32BE(20),3600);if(id==='C04'&&width===1440){fs.mkdirSync('/workspace/previews/final',{recursive:true});await allDownload.saveAs('/workspace/previews/final/YLC-five-year-sample.png');}
- await p.screenshot({path:`/tmp/final-report-${id}-${width}.png`});await p.locator('#final-back').click();await p.keyboard.press('Escape');assert(await p.locator('#final-screen').isVisible());
+ await p.screenshot({path:`/tmp/final-report-${id}-${width}.png`});await p.keyboard.press('Escape');assert(await p.locator('#final-screen').isVisible());
  await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const state=await p.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(state.year,2026);assert.equal(state.week,50);assert.equal(state.annualMeeting.completed,true);assert.equal(state.movies.lastWeek,250);
  await p.reload();await p.locator('#final-screen').waitFor({state:'visible'});assert.equal(await p.locator('#final-screen').getAttribute('data-response-id'),expected);
  assert.equal(await video.getAttribute('src'),null);
@@ -77,6 +75,11 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
    await p.evaluate(async values=>{const profits=Object.fromEntries(values.map((value,i)=>[2022+i,value]));await CinemaFinal.show({cinema:{name:'YLC影城',color:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()},years:values.map((profit,i)=>({year:2022+i,profit,gross:1000})),profit:values.reduce((a,b)=>a+b,0),gross:5000,complete:true,ranking:[],responseID:CinemaFinal.responseID(profits),secondRun:false});},values);
    assert.equal(await p.locator('#final-screen').getAttribute('data-response-id'),response);assert.equal(await p.locator('#final-response').textContent(),await p.evaluate(id=>CinemaFinalResponses[id].text,response));
   }
+ }
+ if(id==='C02'){
+   await p.click('#final-open-report');
+   await tools.getByRole('link',{name:'返回首頁'}).click();
+   await p.waitForURL('**/index.html');
  }
  assert.deepEqual(errors,[]);console.log('PASS',id,width,'2026 final flow, exact response, themed full screen, four slides, PNG downloads, reload, no 2027');await p.close();
 }

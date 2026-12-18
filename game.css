@@ -740,14 +740,13 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .final-screen .final-link{color:#ffffffba;background:transparent;border:0;text-decoration:none;padding:12px}
 .final-screen :focus-visible{outline:2px solid #fff;outline-offset:5px}
 .final-report{max-width:1400px;box-sizing:border-box;margin:auto;padding:32px clamp(16px,4vw,64px)}
-.final-report-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
-.final-report-header h2{font-weight:500;font-size:clamp(23px,3vw,34px);margin:0}.final-report-header .final-eyebrow{margin-bottom:10px}
+#final-report-title{font-weight:500;font-size:clamp(23px,3vw,34px);margin:0 0 24px}
 .final-slide{border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:12px;overflow:hidden;background:#101116;box-shadow:0 20px 80px #0005}.final-slide canvas{display:block;width:100%;height:auto}
 .final-pager{display:flex;justify-content:center;align-items:center;gap:24px;margin:22px 0}.final-pager span{font-variant-numeric:tabular-nums;color:#ffffffb3}
 .report-tools{display:flex;justify-content:center;gap:22px}
 .final-report>[role=status]{text-align:center;font-size:14px;color:#ffffffad}
 .final-screen [hidden]{display:none!important}
-@media(max-width:480px){.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}.final-report-header .final-eyebrow{letter-spacing:.13em;font-size:10px}}
+@media(max-width:480px){.final-actions{gap:10px}.final-screen button{padding:10px 16px}.final-report{padding:24px 12px}.final-pager{gap:18px}}
 
 /* The hidden text preserves the original header geometry; only the approved wordmark is visible. */
 .logo a { position:relative;display:inline-block; }

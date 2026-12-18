@@ -2884,7 +2884,6 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
     const describe=dialog.querySelector('#final-report-data');describe.textContent=`${model.cinema.name}，5年累計稅後損益：${money(model.profit)}。5年票房：${money(model.gross)}。`+model.years.map(y=>`${y.year}年稅後損益：${money(y.profit)}`).join('。')+'。'+model.ranking.map((r,i)=>`第${i+1}名：《${r.title}》，${money(r.gross)}`).join('。');
     function render(){holder.replaceChildren(slides[index]);label.textContent=`${index+1} / 4`;dialog.querySelector('#final-prev').disabled=index===0;dialog.querySelector('#final-next').disabled=index===3;}
     dialog.querySelector('#final-open-report').onclick=()=>{dialog.querySelector('#final-film video').pause();ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
-    dialog.querySelector('#final-back').onclick=()=>{report.hidden=true;ending.hidden=false;dialog.querySelector('#final-open-report').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-prev').onclick=()=>{if(index>0)index--;render();};dialog.querySelector('#final-next').onclick=()=>{if(index<3)index++;render();};
     const download=dialog.querySelector('#final-export-all');
     download.onclick=async()=>{
