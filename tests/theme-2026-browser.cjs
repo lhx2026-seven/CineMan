@@ -48,6 +48,27 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8220';
     });
     await p.locator('#event-notice-dialog').waitFor();
     assert.deepEqual(await p.locator('#event-notice-dialog,#event-notice-actions button').evaluateAll(els=>els.map(e=>getComputedStyle(e).backgroundImage)),['none','none','none']);
+    const contrast=await p.evaluate(()=>{
+      const ctx=document.createElement('canvas').getContext('2d');
+      function luminance(color){
+        ctx.fillStyle=color;
+        ctx.fillRect(0,0,1,1);
+        const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data,v=>v/255)
+          .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+        return .2126*r+.7152*g+.0722*b+.05;
+      }
+      const button=getComputedStyle(document.querySelector('#event-notice-actions button'));
+      const background=button.backgroundColor;
+      const dialog=luminance(getComputedStyle(document.querySelector('#event-notice-dialog')).backgroundColor);
+      const fill=luminance(background);
+      const label=luminance(button.color);
+      const message=luminance(getComputedStyle(document.querySelector('#event-notice-message')).color);
+      ctx.clearRect(0,0,1,1);
+      luminance(background);
+      return {alpha:ctx.getImageData(0,0,1,1).data[3]/255,label:label/fill,message:message/dialog};
+    });
+    assert(contrast.alpha>0&&contrast.alpha<=.15);
+    assert(contrast.label>=4.5&&contrast.message>=4.5);
     await p.screenshot({path:file+'-event.png'});
     console.log('PASS',id,width);
     await p.close();

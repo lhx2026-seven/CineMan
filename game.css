@@ -701,9 +701,20 @@ body.game-page[data-visual-year="2026"] :is(.management-tabs,.report-tabs) butto
 body.game-page[data-visual-year="2026"] .gold-button { border-color:var(--accent); background:linear-gradient(135deg,var(--theme-light),var(--accent)); color:#100e0b; }
 body.game-page[data-visual-year="2026"] :is(.carry-feature button,#event-notice-actions button):focus-visible { outline-color:var(--theme-light); }
 body.game-page[data-visual-year="2026"] #event-notice-dialog { background:color-mix(in srgb,var(--accent) 8%,#111114); }
-body.game-page[data-visual-year="2026"] #event-notice-title { color:var(--theme-light); }
-body.game-page[data-visual-year="2026"] #event-notice-message { color:#f4efea; }
-body.game-page[data-visual-year="2026"] #event-notice-actions .gold-button:enabled { background:color-mix(in srgb,var(--accent) 66%,white); }
+body.game-page[data-visual-year="2026"] :is(#event-notice-title,#event-notice-status) { color:var(--theme-light); }
+body.game-page[data-visual-year="2026"] #event-notice-message { color:color-mix(in srgb,var(--accent) 14%,white); }
+body.game-page[data-visual-year="2026"] #event-notice-actions .gold-button {
+  color:var(--theme-light);
+  border-color:var(--theme-edge);
+  background:color-mix(in srgb,var(--accent) 10%,transparent);
+  box-shadow:none;
+}
+@media (hover:hover) {
+  body.game-page[data-visual-year="2026"] #event-notice-actions .gold-button:enabled:hover {
+    background:color-mix(in srgb,var(--accent) 18%,transparent);
+    border-color:var(--accent);
+  }
+}
 body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button { border-color:var(--accent); color:var(--theme-light); background:color-mix(in srgb,var(--accent) 12%,#100e0bf2); box-shadow:0 0 12px var(--theme-glow); }
 body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button:not(:disabled):hover { color:#fff; background:color-mix(in srgb,var(--accent) 24%,#100e0b); }
 body.game-page[data-visual-year="2026"] .gold-button:disabled { color:#bcb8b2; background:#252525ed; border-color:var(--line); box-shadow:none; }
