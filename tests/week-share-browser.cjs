@@ -6,7 +6,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
  try{
   for(const id of ['C04','C01','C02','C03','C05']){
    const width=id==='C04'?320:id==='C02'?1440:390;
-   const p=await browser.newPage({reducedMotion:'reduce',viewport:{width,height:760}});
+   const p=await browser.newPage({reducedMotion:'reduce',hasTouch:width<=760,viewport:{width,height:760}});
    p.setDefaultTimeout(6000);
    const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text());});
    await isolate(p);
@@ -25,8 +25,12 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
    }
    await open.click();
    await p.waitForFunction(()=>document.querySelector('#week-share img').naturalWidth===1080);
-   const download=p.waitForEvent('download');await p.click('#save-week');
+   const preview=await p.locator('#week-share img').getAttribute('src');
+   const download=p.waitForEvent('download');
+   if(width<=760)await p.tap('#save-week');else await p.click('#save-week');
    const png=await download;
+   assert(await p.locator('#week-share').isVisible());
+   assert.equal(await p.locator('#week-share img').getAttribute('src'),preview);
    assert.match(png.suggestedFilename(),/2022W1.png$/);
    const bytes=fs.readFileSync(await png.path());
    assert.equal(bytes.readUInt32BE(16),1080);

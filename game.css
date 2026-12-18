@@ -812,7 +812,7 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
   #open-share span { font-size:11px; line-height:14px; white-space:nowrap; max-width:none; letter-spacing:normal; -webkit-text-size-adjust:100%; text-size-adjust:100% }
 }
 #open-share .budget-icon { width:1em; height:1em; color:inherit }
-#week-share button:disabled { opacity:.55; cursor:default }
+#week-share button:disabled, #save-week[aria-disabled] { opacity:.55; cursor:default }
 #week-share { width:min(94vw,540px); max-height:94dvh; padding:0; background:#141317; color:#f6ebda; border:1px solid #68523f; border-radius:14px }
 #week-share[open] { display:flex; flex-direction:column }
 #week-share::backdrop { background:#060508db }
@@ -820,10 +820,17 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
 #week-share img { width:100%; vertical-align:top }
 #week-share [role=status]:not(:empty) { padding:10px; text-align:center }
 #week-share form { display:flex; justify-content:center; gap:22px; padding:16px; background:#19171b; border-top:1px solid #675036 }
-#week-share button, .report-tools :is(button,a) { width:56px; height:56px; padding:0; background:#211e20; border:1px solid #ab8856; color:#f5cd90; border-radius:13px; display:grid; place-items:center; font:bold 13px Arial; cursor:pointer }
+#week-share :is(button,a), .report-tools :is(button,a) { width:56px; height:56px; padding:0; background:#211e20; border:1px solid #ab8856; color:#f5cd90; border-radius:13px; display:grid; place-items:center; font:bold 13px Arial; cursor:pointer }
 #week-share #send-week { background:#f3c583; color:#211916 }
 #week-share svg, .report-tools svg { width:27px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-#week-share button:enabled:hover, .report-tools :is(button:enabled,a):hover { filter:brightness(1.25) }
+@media (hover:hover) and (pointer:fine) {
+  #week-share :is(button:enabled,a[href]):hover, .report-tools :is(button:enabled,a):hover { filter:brightness(1.25) }
+}
+@media (pointer:coarse), (hover:none) {
+  #week-share::backdrop { background:#09080b; backdrop-filter:none }
+  #week-share :is(button,a) { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+  #week-share :is(button,a):active { border-color:#795f40 }
+}
 
 .game-save-bar { width:min(850px,calc(100% - 32px)); margin:5px auto; display:flex; align-items:center; min-height:29px }
 #auto-save-toggle { justify-self:start; display:flex; align-items:center; gap:3px; min-height:20px; padding:0; background:none; border:0; color:#a99d86; font:inherit; font-size:9px; cursor:pointer; }

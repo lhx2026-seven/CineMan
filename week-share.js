@@ -98,7 +98,9 @@ globalThis.CinemaWeekShare=(()=>{
     });
     document.querySelector('#open-share').addEventListener('click',async()=>{
       const token=++version;
-      save.disabled=send.disabled=true;
+      save.removeAttribute('href');
+      save.setAttribute('aria-disabled','true');
+      send.disabled=true;
       status.textContent='正在製作分享圖片…';dialog.showModal();
       try{
         const data=snapshot();
@@ -109,16 +111,15 @@ globalThis.CinemaWeekShare=(()=>{
         file=new File([blob],'CineMan-'+data.name+'-'+data.period+'.png',{type:'image/png'});
         url=URL.createObjectURL(file);preview.src=url;preview.hidden=false;
         preview.parentElement.scrollTop=0;
-        save.disabled=send.disabled=false;status.textContent='';
+        save.download=file.name;
+        save.href=url;
+        save.removeAttribute('aria-disabled');
+        send.disabled=false;status.textContent='';
       }catch(error){
         if(token===version)status.textContent='圖片製作失敗，請返回遊戲後重試。';
         console.error(error);
       }
     });
-    save.onclick=()=>{
-      const link=document.createElement('a');
-      link.href=url;link.download=file.name;link.click();
-    };
     send.onclick=async()=>{
       const token=version;
       try{
