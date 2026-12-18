@@ -30,6 +30,12 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  assert(await p.locator('#final-response').isVisible());
  assert.equal(await p.locator('#final-open-report').textContent(),'點點滴滴');
  assert.equal(await p.locator('#final-replay').textContent(),'再看一眼');
+ const actions=await p.locator('#final-ending .final-actions button').evaluateAll(buttons=>buttons.map(button=>{
+   const {top,width,height}=button.getBoundingClientRect(),style=getComputedStyle(button);
+   return {top,width:Math.round(width),height,color:style.color,background:style.background,border:style.border};
+ }));
+ assert.equal(actions.length,2);
+ assert.deepEqual(actions[0],actions[1]);
  const filmRect=await video.boundingBox(),copyRect=await p.locator('#final-response').boundingBox();
  assert(width===390?filmRect.y+filmRect.height<=copyRect.y:filmRect.x+filmRect.width<=copyRect.x);
  if(id==='C02'){

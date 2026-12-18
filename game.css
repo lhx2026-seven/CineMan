@@ -737,7 +737,7 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 .final-logo{display:block;position:relative;width:fit-content;font:bold 32px Georgia,serif;letter-spacing:normal;margin-bottom:8px}
 .final-copy .final-eyebrow{margin-bottom:10px;font-size:11px}
 .final-copy .final-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;border-top:1px solid #ffffff26;padding-top:18px}
-.final-copy .final-actions button{padding:8px 3px;font-size:clamp(13px,3.6vw,15px)}
+.final-copy .final-actions button{margin:0;align-self:stretch;padding:8px 3px;font-size:clamp(13px,3.6vw,15px)}
 .final-copy .final-actions a{grid-column:1/-1;justify-self:center;font-size:14px}
 @media(max-width:900px){
   .final-card{width:min(100%,540px);grid-template-columns:100%}
