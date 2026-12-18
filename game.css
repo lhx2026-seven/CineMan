@@ -699,18 +699,18 @@ body.game-page[data-visual-year="2026"] :is(.film-select,.carry-feature button) 
 body.game-page[data-visual-year="2026"] :is(.film-select,.carry-feature button)[aria-pressed="true"] { background:color-mix(in srgb,var(--accent) 18%,#0b0a09); }
 body.game-page[data-visual-year="2026"] :is(.management-tabs,.report-tabs) button[aria-selected="true"] { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 10%,#110f0c); border-color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
 body.game-page[data-visual-year="2026"] .gold-button { border-color:var(--accent); background:linear-gradient(135deg,var(--theme-light),var(--accent)); color:#100e0b; }
-body.game-page[data-visual-year="2026"] :is(.carry-feature button,#event-notice-actions button):focus-visible { outline-color:var(--theme-light); }
-body.game-page[data-visual-year="2026"] #event-notice-dialog { background:color-mix(in srgb,var(--accent) 8%,#111114); }
-body.game-page[data-visual-year="2026"] :is(#event-notice-title,#event-notice-status) { color:var(--theme-light); }
-body.game-page[data-visual-year="2026"] #event-notice-message { color:color-mix(in srgb,var(--accent) 14%,white); }
-body.game-page[data-visual-year="2026"] #event-notice-actions .gold-button {
+body.game-page[data-visual-year="2026"] :is(.carry-feature button,.notice-dialog button,#week-dialog button):focus-visible { outline-color:var(--theme-light); }
+body.game-page[data-visual-year="2026"] :is(.notice-dialog,#week-dialog) { background:color-mix(in srgb,var(--accent) 8%,#111114); }
+body.game-page[data-visual-year="2026"] :is(.notice-dialog h2,#week-dialog h2,#event-notice-status,#payment-notice-list strong) { color:var(--theme-light); }
+body.game-page[data-visual-year="2026"] :is(.notice-dialog p,#week-dialog p,#payment-notice-list p):not([role="status"]) { color:color-mix(in srgb,var(--accent) 14%,white); }
+body.game-page[data-visual-year="2026"] :is(.notice-dialog,#week-dialog) button:enabled {
   color:var(--theme-light);
   border-color:var(--theme-edge);
   background:color-mix(in srgb,var(--accent) 10%,transparent);
   box-shadow:none;
 }
 @media (hover:hover) {
-  body.game-page[data-visual-year="2026"] #event-notice-actions .gold-button:enabled:hover {
+  body.game-page[data-visual-year="2026"] :is(.notice-dialog,#week-dialog) button:enabled:hover {
     background:color-mix(in srgb,var(--accent) 18%,transparent);
     border-color:var(--accent);
   }
@@ -797,8 +797,8 @@ body.game-page[data-visual-year="2026"] #annual-meeting-section { border-color:v
 #hall-alter-dialog .ticket-confirm-actions { margin-top:14px; }
 #hall-alter-message { font-size:14px; }
 #hall-alter-error { color:#ffb296; font-size:14px; }
-body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-rename-input,#hall-alter-dialog .ticket-confirm-actions button) { border-color:var(--line); }
-body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-alter-dialog .ticket-confirm-actions button) { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 8%,#0b0a09); }
+body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button,#hall-rename-input) { border-color:var(--line); }
+body.game-page[data-visual-year="2026"] :is(#hall-alter-toggle,.hall-action-buttons button) { color:var(--theme-light); background:color-mix(in srgb,var(--accent) 8%,#0b0a09); }
 #hall-alter-toggle[aria-expanded="true"] { border-color:#e6c584; color:#ffe2a4; background:#b9934a30; }
 body.game-page[data-visual-year="2026"] button#hall-alter-toggle[aria-expanded="true"] { border-color:var(--accent); color:var(--theme-light); background:color-mix(in srgb,var(--accent) 18%,#0b0a09); }
 
@@ -815,7 +815,6 @@ body.game-page[data-visual-year="2026"] button#hall-alter-toggle[aria-expanded="
 #hall-alter-form[data-result="rejected"] #hall-alter-message { font-size:17px; line-height:1.8; margin:8px 0 23px; white-space:pre-line; overflow-wrap:anywhere; }
 #hall-alter-form[data-result="rejected"] .ticket-confirm-actions { margin-top:0; }
 #hall-alter-form[data-result="rejected"] .gold-button { margin:0; background:#c9a66b; color:#21180d; }
-body.game-page[data-visual-year="2026"] #hall-alter-form[data-result="rejected"] .gold-button { border-color:var(--accent); background:linear-gradient(135deg,var(--theme-light),var(--accent)); color:#100e0b; }
 
 /* Invalid hall proposals remain visibly disabled in every cinema theme. */
 body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#858585; border-color:#555; background:#242424; opacity:.6; cursor:not-allowed; }

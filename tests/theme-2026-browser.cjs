@@ -70,7 +70,19 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8220';
     assert(contrast.alpha>0&&contrast.alpha<=.15);
     assert(contrast.label>=4.5&&contrast.message>=4.5);
     await p.screenshot({path:file+'-event.png'});
-    console.log('PASS',id,width);
+    const palette=await style(p.locator('#event-notice-actions button').first());
+    for(const button of await p.locator('.notice-dialog button:enabled,#week-dialog button:enabled').all()){
+      assert.deepEqual(await style(button),palette,await button.getAttribute('id'));
+    }
+    await p.locator('#event-notice-actions button').last().click();
+    await p.click('#next-week');
+    await p.locator('#payment-notice-dialog').waitFor();
+    assert.deepEqual(await style(p.locator('#payment-notice-ok')),palette);
+    assert.equal(await p.locator('#payment-notice-ok').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+    await p.screenshot({path:file+'-payment.png'});
+    console.log('PASS',id,width,await p.textContent('#payment-notice-list'));
+    await p.click('#payment-notice-ok');
+    await p.locator('#payment-notice-dialog').waitFor({state:'hidden'});
     await p.close();
   }
  }finally{await browser.close()}
