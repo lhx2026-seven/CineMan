@@ -319,6 +319,12 @@ function initGame() {
   function meetingTrend(){
     return CinemaFinancialTotals.annualTrend(gameDate.year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState});
   }
+  function weeklyNotices(week,includeRead=false){
+    const draws=eventState.draws.filter(d=>d.week===week);
+    const normal=draws.length?(includeRead?draws:CinemaEventRules.notice(eventState,week))
+      :CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
+    return [...CinemaEventRules.releaseNotices(CinemaEventDatabase,movies,week),...normal];
+  }
   function renderBulletin(){
     if(annualMeeting){
       CinemaEvents.render({events:[]});
@@ -326,7 +332,7 @@ function initGame() {
     }else{
       document.querySelector('#annual-meeting-section').hidden=true;
       const week=currentWeek();
-      CinemaEvents.render({events:eventState.draws.some(d=>d.week===week)?CinemaEventRules.notice(eventState,week):CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week),defer:showPaymentNotice(),
+      CinemaEvents.render({events:weeklyNotices(week),defer:showPaymentNotice(),
         onDecision:({eventId,choiceId})=>{
           eventState=CinemaEventRules.decide(eventState,eventContext(),eventId,choiceId);
           projectEventVenue();renderFinance();updateControls();
@@ -339,15 +345,14 @@ function initGame() {
           if(eventNoticeAcknowledged.week!==week)eventNoticeAcknowledged={week,ids:[]};
           if(!eventNoticeAcknowledged.ids.includes(eventID))eventNoticeAcknowledged.ids.push(eventID);
           updateControls();saveDraft();
-          if(eventState.effects.some(e=>e.kind==='end'&&e.start===week&&e.source.endsWith('/'+week)))queueMicrotask(openImmediateMeeting);
+          if(!pendingWeeklyEvent()&&eventState.effects.some(e=>e.kind==='end'&&e.start===week&&e.source.endsWith('/'+week)))queueMicrotask(openImmediateMeeting);
         }});
     }
   }
   function pendingWeeklyEvent(){
     if(!eventState)return false;
-    if(eventState.draws.some(d=>d.week===currentWeek()))return CinemaEventRules.pending(eventState,currentWeek());
-    if(CinemaEventRules.postShutdown(eventState,currentWeek()))return false;
-    return CinemaMovieRules.eventsFor(movies,currentWeek()).some(e=>eventNoticeAcknowledged.week!==currentWeek()||!eventNoticeAcknowledged.ids.includes(e.id));
+    const week=currentWeek();
+    return weeklyNotices(week).some(e=>eventNoticeAcknowledged.week!==week||!eventNoticeAcknowledged.ids.includes(e.id));
   }
   function showPaymentNotice(){
     const week=currentWeek();
@@ -886,8 +891,7 @@ function initGame() {
     const films=paused?[]:Object.keys(plan.shares)
       .filter(key=>plan.shares[key]>0||special.has(key)&&!plan.removed.includes(key))
       .map(key=>titles.get(key));
-    const draws=eventState.draws.filter(d=>d.week===week);
-    const events=draws.length?draws:CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
+    const events=weeklyNotices(week,true);
     return {...common,films,events:events.map(e=>e.message).filter(Boolean),profit:read('#weekly-profit')};
   });
 

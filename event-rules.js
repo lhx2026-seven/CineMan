@@ -32,7 +32,14 @@
     const previous=state.frames.findLast(f=>f.week===week-1);
     return previous?previous.shutdown:state.effects.some(e=>e.kind==='shutdown'&&active(e,week-1));
   }
+  // Guaranteed release notices are independent of the weekly weighted draw.
+  function releaseNotices(database,movies,week){
+    if(!movies||movies.lastWeek!==week)return [];
+    return database.events.filter(e=>e.noticeOnly&&e.enabled!==false&&movies.current.length<=e.condition.maxNewFilms)
+      .map(e=>({id:e.id+'/'+week,title:'本週大事',message:e.message,warning:false}));
+  }
   function eligible(event,state,ctx){
+    if(event.noticeOnly)return false;
     if(postShutdown(state,ctx.week)&&!RECOVERY_EVENTS.includes(event.id))return false;
     if(ctx.week===1||event.enabled===false)return false;
     const now=ctx.week,year=yearOf(now),w=weekOf(now),c=event.condition,previous=state.frames.at(-1),prior=previous?.week===now-1?previous:null;
@@ -218,5 +225,5 @@
     return{...state,feeReceipts:[...state.feeReceipts,{week,year:yearOf(week),rentDelta,taxDelta}]};
   }
   function totals(state,now,year){const result={weekly:0,annual:0,premisesWeekly:0,premisesAnnual:0};for(const r of state?.receipts||[])if(r.accountingYear===year){result.annual+=r.gross;if(r.bookedAt===now)result.weekly+=r.gross;}for(const r of state?.feeReceipts||[])if(r.year===year){result.premisesAnnual+=r.rentDelta+r.taxDelta;if(r.week===now)result.premisesWeekly+=r.rentDelta+r.taxDelta;}return result;}
-  const api={adverseEffect,warning,RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
+  const api={releaseNotices,adverseEffect,warning,RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
 })(globalThis);

@@ -1926,6 +1926,13 @@
           "delay": 0
         }
       ]
+    },
+    "ef009": {
+      "noticeOnly": true,
+      "condition": {
+        "maxNewFilms": 1
+      },
+      "effects": []
     }
   }
 }

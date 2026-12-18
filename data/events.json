@@ -2874,6 +2874,20 @@
         }
       ],
       "enabled": true
+    },
+    {
+      "id": "ef009",
+      "message": "股東決議營業至年底",
+      "weight": 1,
+      "repeatable": true,
+      "triggerText": "當週新片剩1部或以下",
+      "resultText": "僅顯示通知，無其他影響",
+      "noticeOnly": true,
+      "condition": {
+        "maxNewFilms": 1
+      },
+      "effects": [],
+      "enabled": true
     }
   ]
 }
