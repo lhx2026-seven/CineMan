@@ -33,9 +33,9 @@
     return previous?previous.shutdown:state.effects.some(e=>e.kind==='shutdown'&&active(e,week-1));
   }
   // Guaranteed release notices are independent of the weekly weighted draw.
-  function releaseNotices(database,movies,week){
+  function releaseNotices(database,movies,week,seen={}){
     if(!movies||movies.lastWeek!==week)return [];
-    return database.events.filter(e=>e.noticeOnly&&e.enabled!==false&&movies.current.length<=e.condition.maxNewFilms)
+    return database.events.filter(e=>e.noticeOnly&&e.enabled!==false&&(e.repeatable||!seen[e.id]||seen[e.id]===week)&&movies.current.length<=e.condition.maxNewFilms)
       .map(e=>({id:e.id+'/'+week,title:'本週大事',message:e.message,warning:false}));
   }
   function eligible(event,state,ctx){

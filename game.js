@@ -319,11 +319,17 @@ function initGame() {
   function meetingTrend(){
     return CinemaFinancialTotals.annualTrend(gameDate.year,{distributor,activation,foodRevenue,merchandise,operatingExpenses,rent,propertyTax,managementFee,utilityBills,eventState});
   }
+  function rememberReleaseNotice(key,week){
+    const notice=CinemaEventDatabase.events.find(e=>e.noticeOnly&&!e.repeatable&&key===e.id+'/'+week);
+    if(!notice)return;
+    eventState.releaseNoticeWeeks??={};
+    eventState.releaseNoticeWeeks[notice.id]??=week;
+  }
   function weeklyNotices(week,includeRead=false){
     const draws=eventState.draws.filter(d=>d.week===week);
     const normal=draws.length?(includeRead?draws:CinemaEventRules.notice(eventState,week))
       :CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
-    return [...CinemaEventRules.releaseNotices(CinemaEventDatabase,movies,week),...normal];
+    return [...CinemaEventRules.releaseNotices(CinemaEventDatabase,movies,week,eventState.releaseNoticeWeeks),...normal];
   }
   function renderBulletin(){
     if(annualMeeting){
@@ -342,6 +348,7 @@ function initGame() {
         acknowledged:eventNoticeAcknowledged.week===week?eventNoticeAcknowledged.ids:[],
         onAcknowledge:eventID=>{
           if(eventState.draws.some(d=>d.key===eventID))eventState=CinemaEventRules.acknowledge(eventState,eventID);
+          rememberReleaseNotice(eventID,week);
           if(eventNoticeAcknowledged.week!==week)eventNoticeAcknowledged={week,ids:[]};
           if(!eventNoticeAcknowledged.ids.includes(eventID))eventNoticeAcknowledged.ids.push(eventID);
           updateControls();saveDraft();
@@ -582,6 +589,8 @@ function initGame() {
       }
       annualMeeting=CinemaMeeting.resolve(checkpoint?.annualMeeting,gameDate.year,gameDate.week,runId);
       eventState=CinemaEventRules.resolve(checkpoint?.eventState,currentWeek(),CinemaEventDatabase);
+      // Older saves only kept the most recent week's acknowledged IDs.
+      for(const key of eventNoticeAcknowledged.ids)rememberReleaseNotice(key,eventNoticeAcknowledged.week);
       hallManagement=CinemaHalls.resolve(checkpoint?.hallManagement,currentWeek());
       eventBudgetState=checkpoint?.eventBudgetState?structuredClone(checkpoint.eventBudgetState):null;
       if(property.hasSpace){const now=currentWeek();activation=CinemaActivation.resolve(checkpoint?.activation,property.activationType,Number(form.elements.activationRate.value),now);form.elements.activationRate.value=String(activation.rate);}

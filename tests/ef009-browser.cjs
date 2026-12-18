@@ -25,7 +25,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8231';
   for(const [week,count] of [[47,2],[48,1],[49,0],[50,0]]){
     assert.equal(await p.textContent('.week-badge'),'2026 W'+week);
     if(await p.isVisible('#payment-notice-dialog'))await p.click('#payment-notice-ok');
-    if(count<2){
+    if(week===48){
       await event.waitFor();
       assert.equal(await p.textContent('#event-notice-message'),message);
       assert.deepEqual(await buttons.allTextContents(),['了解']);
@@ -33,6 +33,11 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8231';
       await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
       await p.reload();
       await p.locator('#venue-data').waitFor();
+    }
+    if(week===49){
+      await p.reload();
+      await p.locator('#venue-data').waitFor();
+      assert.equal(await p.evaluate(async()=>(await CinemaSave.getByRun('ef009-3')).eventState.releaseNoticeWeeks.ef009),248);
     }
     if(await event.isVisible()){
       assert.notEqual(await p.textContent('#event-notice-message'),message);

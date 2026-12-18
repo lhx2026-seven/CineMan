@@ -17,6 +17,8 @@ for(const count of [0,1,2]){
  const notices=E.releaseNotices(db,{lastWeek:249,current:Array(count).fill('movie')},249);
  assert.deepEqual(notices,count<2?[{id:'ef009/249',title:'本週大事',message:'股東決議營業至年底',warning:false}]:[]);
 }
+assert.deepEqual(E.releaseNotices(db,{lastWeek:250,current:[]},250,{ef009:248}),[]);
+assert.equal(E.releaseNotices(db,{lastWeek:250,current:[]},250,{}).length,1);
 for(const entry of db.events){
  if(entry.noticeOnly){assert.equal(entry.id,'ef009');assert(!E.eligible(entry,E.create(1),context(entry)));continue;}
  const event={...entry,enabled:true};const ctx=context(event),state=stateFor(event,ctx),before=JSON.stringify(state);assert(E.eligible(event,state,ctx),event.id+' eligibility');const selected=E.begin(state,ctx,{events:[event]});assert.equal(JSON.stringify(state),before);assert.equal(selected.draws.at(-1).id,event.id);assert.deepEqual(E.begin(selected,ctx,db),selected);
