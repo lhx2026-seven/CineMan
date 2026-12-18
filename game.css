@@ -715,6 +715,12 @@ body.game-page[data-visual-year="2026"] :is(.notice-dialog,#week-dialog) button:
     border-color:var(--accent);
   }
 }
+:is(#event-notice-dialog,#payment-notice-dialog) .gold-button { background:rgba(201,166,107,.16); color:#f4d397; }
+@media (hover:hover) {
+  :is(#event-notice-dialog,#payment-notice-dialog) .gold-button:hover { background:rgba(201,166,107,.24); }
+}
+body.game-page :is(#event-notice-dialog,#payment-notice-dialog).notice-dialog[open] .ticket-confirm-actions button:not(:active) { border-color:transparent; }
+body.game-page :is(#event-notice-dialog,#payment-notice-dialog).notice-dialog[open] .ticket-confirm-actions button:enabled:active { border-color:var(--theme-light,#ffd47c); }
 body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button { border-color:var(--accent); color:var(--theme-light); background:color-mix(in srgb,var(--accent) 12%,#100e0bf2); box-shadow:0 0 12px var(--theme-glow); }
 body.game-page[data-visual-year="2026"] .counter-scene .next-week-area .gold-button:not(:disabled):hover { color:#fff; background:color-mix(in srgb,var(--accent) 24%,#100e0b); }
 body.game-page[data-visual-year="2026"] .gold-button:disabled { color:#bcb8b2; background:#252525ed; border-color:var(--line); box-shadow:none; }

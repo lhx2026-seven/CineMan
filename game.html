@@ -10,14 +10,14 @@
 <meta property="og:title" content="CineMan 開戲院">
 <meta property="og:description" content="CineMan 開戲院">
 <meta property="og:site_name" content="CineMan 開戲院">
-<link rel="stylesheet" href="game.css?v=7a0f82b3cab5">
+<link rel="stylesheet" href="game.css?v=2e7857f80a8c">
 <link rel="icon" type="image/x-icon" href="assets/brand/favicon.ico?v=brand2">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/icon-32.png?v=brand2">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/brand/icon-16.png?v=brand2">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/icon-180.png?v=brand2">
 <link rel="manifest" href="manifest.webmanifest?v=name2">
 <meta name="theme-color" content="#000000">
-<script src="game-runtime.js?v=11e780983024" defer></script>
+<script src="game-runtime.js?v=54a91a2bd5ec" defer></script>
 </head>
 <body class="game-page page-entering">
 <svg class="brand-filter-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="brand-ink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1 0 0 0 0"/><feComponentTransfer><feFuncA type="linear" slope="8" intercept="-4.5"/></feComponentTransfer></filter></defs></svg>
@@ -237,12 +237,12 @@
   <p id="ticket-confirm-description">（確認後今年度即不得再修改）</p>
   <div class="ticket-confirm-actions"><button type="button" id="ticket-return">返回修改</button><button type="button" id="ticket-confirm" class="gold-button">確認</button></div>
 </dialog>
-<dialog class="notice-dialog" id="event-notice-dialog" aria-labelledby="event-notice-title" aria-describedby="event-notice-message">
+<dialog autofocus class="notice-dialog" id="event-notice-dialog" aria-labelledby="event-notice-title" aria-describedby="event-notice-message">
   <h2 id="event-notice-title"></h2><p id="event-notice-message"></p>
   <p id="event-notice-status" role="status" hidden></p>
   <div class="ticket-confirm-actions" id="event-notice-actions"></div>
 </dialog>
-<dialog class="notice-dialog" id="payment-notice-dialog" aria-labelledby="payment-notice-title" aria-describedby="payment-notice-list">
+<dialog autofocus class="notice-dialog" id="payment-notice-dialog" aria-labelledby="payment-notice-title" aria-describedby="payment-notice-list">
   <h2 class="sr-only" id="payment-notice-title">本週繳費通知</h2>
   <div id="payment-notice-list"></div>
   <div class="ticket-confirm-actions"><button type="button" id="payment-notice-ok" class="gold-button">了解</button></div>
