@@ -54,8 +54,12 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  assert(!await p.locator('#final-screen').evaluate(e=>e.scrollWidth>e.clientWidth));await p.screenshot({path:`/tmp/final-${id}-${width}.png`});
  await p.locator('#final-open-report').click();assert.equal(await p.locator('#final-slide-label').textContent(),'1 / 4');
  for(let n=1;n<4;n++)await p.locator('#final-next').click();assert.equal(await p.locator('#final-slide-label').textContent(),'4 / 4');assert(await p.locator('#final-next').isDisabled());await p.locator('#final-prev').click();
- const downloadPromise=p.waitForEvent('download');await p.locator('#final-export-page').click();const download=await downloadPromise;const file=await download.path();const bytes=fs.readFileSync(file);assert.equal(bytes.readUInt32BE(16),1600);assert.equal(bytes.readUInt32BE(20),900);
- const allPromise=p.waitForEvent('download');await p.locator('#final-export-all').click();const allDownload=await allPromise,all=fs.readFileSync(await allDownload.path());assert.equal(all.readUInt32BE(20),3600);if(id==='C04'&&width===1440){fs.mkdirSync('/workspace/previews/final',{recursive:true});await allDownload.saveAs('/workspace/previews/final/YLC-five-year-sample.png');}
+ assert.equal(await p.locator('#final-export-page').count(),0);
+ const tools=p.locator('#final-report .report-tools');
+ assert.equal(await tools.locator('svg').count(),2);
+ assert.equal(await tools.getByRole('link',{name:'返回首頁'}).getAttribute('href'),'index.html');
+ assert(await tools.getByRole('button',{name:'下載整份紀念圖'}).isVisible());
+ const allPromise=p.waitForEvent('download');await p.locator('#final-export-all').click();const allDownload=await allPromise,all=fs.readFileSync(await allDownload.path());assert.equal(all.readUInt32BE(16),1600);assert.equal(all.readUInt32BE(20),3600);if(id==='C04'&&width===1440){fs.mkdirSync('/workspace/previews/final',{recursive:true});await allDownload.saveAs('/workspace/previews/final/YLC-five-year-sample.png');}
  await p.screenshot({path:`/tmp/final-report-${id}-${width}.png`});await p.locator('#final-back').click();await p.keyboard.press('Escape');assert(await p.locator('#final-screen').isVisible());
  await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');const state=await p.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));assert.equal(state.year,2026);assert.equal(state.week,50);assert.equal(state.annualMeeting.completed,true);assert.equal(state.movies.lastWeek,250);
  await p.reload();await p.locator('#final-screen').waitFor({state:'visible'});assert.equal(await p.locator('#final-screen').getAttribute('data-response-id'),expected);

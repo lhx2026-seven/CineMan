@@ -107,14 +107,21 @@
     dialog.querySelector('#final-open-report').onclick=()=>{dialog.querySelector('#final-film video').pause();ending.hidden=true;report.hidden=false;render();dialog.querySelector('#final-report-title').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-back').onclick=()=>{report.hidden=true;ending.hidden=false;dialog.querySelector('#final-open-report').focus();dialog.scrollTop=0;};
     dialog.querySelector('#final-prev').onclick=()=>{if(index>0)index--;render();};dialog.querySelector('#final-next').onclick=()=>{if(index<3)index++;render();};
-    async function download(all){
-      const status=dialog.querySelector('#final-export-status'),buttons=[...dialog.querySelectorAll('[data-final-export]')];buttons.forEach(b=>b.disabled=true);status.textContent='正在製作紀念圖…';
-      try{const canvas=all?document.createElement('canvas'):slides[index];if(all){canvas.width=1600;canvas.height=3600;const c=canvas.getContext('2d');slides.forEach((s,i)=>c.drawImage(s,0,i*900));}
+    const download=dialog.querySelector('#final-export-all');
+    download.onclick=async()=>{
+      const status=dialog.querySelector('#final-export-status');
+      download.disabled=true;
+      status.textContent='正在製作紀念圖…';
+      try{
+        const canvas=document.createElement('canvas');
+        canvas.width=1600;
+        canvas.height=900*slides.length;
+        const c=canvas.getContext('2d');
+        slides.forEach((s,i)=>c.drawImage(s,0,i*900));
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('無法產生圖片');
-        const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`CineMan-${model.cinema.name}-2022-2026-${all?'紀念簡報':`第${index+1}頁`}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='紀念圖已準備下載。';
-      }catch{status.textContent='下載未完成，請重試。';}finally{buttons.forEach(b=>b.disabled=false);}
-    }
-    dialog.querySelector('#final-export-page').onclick=()=>download(false);dialog.querySelector('#final-export-all').onclick=()=>download(true);
+        const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`CineMan-${model.cinema.name}-2022-2026-紀念簡報.png`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='紀念圖已準備下載。';
+      }catch{status.textContent='下載未完成，請重試。';}finally{download.disabled=false;}
+    };
     if(!dialog.open)dialog.showModal();
     setupFilm(dialog,model.cinema,playFilm);
     window.dispatchEvent(new Event('cineman-final'));
