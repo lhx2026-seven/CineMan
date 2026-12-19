@@ -1413,14 +1413,23 @@
       "message": "戈登霍斯影展前來洽談租借",
       "weight": 0.03,
       "repeatable": true,
-      "triggerText": "寶宮、布洛威、YLC限定；每年最多一次",
+      "triggerText": "寶宮、布洛威、YLC限定；每年最多一次；兩影展共用20週冷卻期（含婉拒、跨年）",
       "resultText": "depend on option",
       "condition": {
         "cinemas": [
           "C01",
           "C03",
           "C04"
-        ]
+        ],
+        "eventGap": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "weeks": 20
+        }
       },
       "effects": [],
       "choices": [
@@ -1457,12 +1466,21 @@
       "message": "戈登霍斯影展前來洽談租借",
       "weight": 0.1,
       "repeatable": true,
-      "triggerText": "公會堂限定；每年最多一次",
+      "triggerText": "公會堂限定；每年最多一次；兩影展共用20週冷卻期（含婉拒、跨年）",
       "resultText": "depend on option",
       "condition": {
         "cinemas": [
           "C05"
-        ]
+        ],
+        "eventGap": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "weeks": 20
+        }
       },
       "effects": [],
       "choices": [
@@ -1497,14 +1515,23 @@
       "message": "芬特西影展前來洽談租借",
       "weight": 0.02,
       "repeatable": true,
-      "triggerText": "寶宮、布洛威、YLC限定；每年最多一次",
+      "triggerText": "寶宮、布洛威、YLC限定；每年最多一次；兩影展共用20週冷卻期（含婉拒、跨年）",
       "resultText": "depend on option",
       "condition": {
         "cinemas": [
           "C01",
           "C03",
           "C04"
-        ]
+        ],
+        "eventGap": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "weeks": 20
+        }
       },
       "effects": [],
       "choices": [
@@ -1541,12 +1568,21 @@
       "message": "芬特西影展前來洽談租借",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "公會堂限定；每年最多一次",
+      "triggerText": "公會堂限定；每年最多一次；兩影展共用20週冷卻期（含婉拒、跨年）",
       "resultText": "depend on option",
       "condition": {
         "cinemas": [
           "C05"
-        ]
+        ],
+        "eventGap": {
+          "ids": [
+            "ee001",
+            "ee002",
+            "ee003",
+            "ee004"
+          ],
+          "weeks": 20
+        }
       },
       "effects": [],
       "choices": [

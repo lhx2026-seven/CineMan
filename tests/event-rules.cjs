@@ -166,3 +166,17 @@ for(const id of['ec012','ec018'])for(const halls of[1,3,30]){
  const state=E.begin(stateFor(event,ctx),ctx,{events:[event]});assert.equal(E.settings(state,ctx.week).expenses.maintenance,halls*500000);for(let n=1;n<=4;n++){assert(E.settings(state,ctx.week+n).shutdown);assert(!E.effects(state,ctx.week+n).some(e=>e.kind==='attendance'));}assert(!E.settings(state,ctx.week+5).shutdown);assert.equal(E.effects(state,ctx.week+5).find(e=>e.kind==='attendance').factor,1.2);assert.equal(E.effects(state,ctx.week+28).find(e=>e.kind==='attendance').factor,1.2);assert(!E.effects(state,ctx.week+29).some(e=>e.kind==='attendance'));
 }
 console.log('PASS ec012/ec018 charge 500000 per hall, following four-week shutdown, then full 24-week attendance boost');
+
+for(const [first,other] of [['ee001','ee003'],['ee003','ee001'],['ee002','ee004'],['ee004','ee002']]){
+  for(const week of [20,45])for(const choice of ['1','2']){
+    const e=event(first),ctx={...context(e),week};
+    const draw=E.begin(E.create(week),ctx,{events:[e]});
+    const state=E.decide(draw,ctx,draw.draws[0].key,choice);
+    const eligible=(id,gap)=>E.eligible(event(id),state,{...ctx,week:week+gap});
+    assert.equal(eligible(other,19),false);
+    assert.equal(eligible(other,20),true);
+    assert.equal(eligible(first,19),false);
+    assert.equal(eligible(first,20),week===45);
+    assert.equal(eligible('ec030',2),choice==='1');
+  }
+}
