@@ -257,7 +257,7 @@ function initGame() {
     if(!eventBudgetState)return;
     for(const [name,old]of Object.entries(eventBudgetState.restore)){
       const control=form.elements[name];if(!control)continue;
-      const value=old.surcharge||old.minimum?String(Number(control.value)-(old.surcharge||0)):old.value;
+      const value=old.minimum ? old.min : old.surcharge ? String(Number(control.value)-old.surcharge) : old.value;
       for(const k of ['min','max','step'])control[k]=old[k];control.value=value;control.disabled=old.disabled;delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',old.disabled);
       if(budgets.has(control))budgets.set(control,control.value);
