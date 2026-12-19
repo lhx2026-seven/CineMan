@@ -2607,7 +2607,7 @@
       "enabled": true
     },
     {
-      "id": "ee025",
+      "id": "ee026",
       "message": "包場業務經營得宜",
       "weight": 0.1,
       "repeatable": true,
@@ -2924,6 +2924,28 @@
         "maxNewFilms": 1
       },
       "effects": [],
+      "enabled": true
+    },
+    {
+      "id": "ee025",
+      "message": "成功拍賣手繪電影看板",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "世紀限定，每年限一次，隔年可重覆",
+      "resultText": "獲其它收入100,000 × n，n 為 1 至 5 的隨機整數",
+      "condition": {
+        "cinemas": [
+          "C02"
+        ]
+      },
+      "maxPerYear": 1,
+      "effects": [
+        {
+          "kind": "income",
+          "value": 100000,
+          "randomMultiplierMax": 5
+        }
+      ],
       "enabled": true
     }
   ]

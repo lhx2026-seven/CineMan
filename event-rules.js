@@ -24,7 +24,19 @@
       if(e.kind==='reissue'&&!['MV0504','MV0505'].includes(e.movieID))throw Error('重映片單錯誤');
     }
     if(saved.acknowledged.some(k=>!keys.has(k)))throw Error('事件確認紀錄錯誤');
-    return structuredClone(saved);
+    const restored=structuredClone(saved);
+    // Earlier saves used EE025 for the featured-film attendance bonus.
+    const renamed=new Map();
+    for(const d of restored.draws)if(d.id==='ee025'&&d.message==='包場業務經營得宜'){
+      d.id='ee026';
+      renamed.set(d.key,`ee026/${d.week}`);
+      d.key=renamed.get(d.key);
+    }
+    if(renamed.size){
+      for(const e of restored.effects)e.source=renamed.get(e.source)??e.source;
+      restored.acknowledged=restored.acknowledged.map(key=>renamed.get(key)??key);
+    }
+    return restored;
   }
   function owner(state,property,week){return property.tenure==='owned'&&!state.effects.some(e=>e.kind==='sellLand'&&e.start<=week);}
   const format=s=>s.name.replace(/\s*\([^)]*\)$/, '');
@@ -101,6 +113,9 @@
     return definitions.map((definition,n)=>{
       const e={...structuredClone(definition),source:draw.key,start:draw.week+(definition.delay||0)};e.end=definition.untilYearEnd?yearOf(e.start)*50-2022*50+50:e.start+(definition.duration||1)-1;
       if(Object.hasOwn(e,'value')&&e.kind!=='fact')e.value=valueOf(e.value,ctx,e.field);
+      if(e.kind==='income'&&e.randomMultiplierMax){
+        e.value*=1+Math.floor(random(ctx.seed,`${draw.key}/income/${n}`)*e.randomMultiplierMax);
+      }
       if(e.kind==='upgrade'||e.kind==='closeHall'){
         const screens=ctx.allocation.screens.filter(s=>e.kind==='upgrade'?s.type!=='EXTRA'&&!s.underConstructionUntil&&s.size>=e.minSeats:s.type==='EXTRA'&&format(s)===e.format);
         if(!screens.length)throw Error('事件影廳條件已失效');const screen=screens[Math.floor(random(ctx.seed,`${draw.key}/hall/${n}`)*screens.length)];

@@ -1700,16 +1700,6 @@
         }
       ]
     },
-    "ee025": {
-      "condition": {},
-      "effects": [
-        {
-          "kind": "attendance",
-          "factor": 1.5,
-          "scope": "featured"
-        }
-      ]
-    },
     "ec026": {
       "condition": {
         "cinemas": [
@@ -1970,6 +1960,31 @@
         "maxNewFilms": 1
       },
       "effects": []
+    },
+    "ee026": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "attendance",
+          "factor": 1.5,
+          "scope": "featured"
+        }
+      ]
+    },
+    "ee025": {
+      "condition": {
+        "cinemas": [
+          "C02"
+        ]
+      },
+      "maxPerYear": 1,
+      "effects": [
+        {
+          "kind": "income",
+          "value": 100000,
+          "randomMultiplierMax": 5
+        }
+      ]
     }
   }
 }
