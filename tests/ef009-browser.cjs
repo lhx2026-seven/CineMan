@@ -57,5 +57,11 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8231';
     console.log('PASS 2026 W'+week,count,'new releases');
   }
   await p.locator('#annual-meeting-section').waitFor();
+  const reply=p.locator(".meeting-response p");
+  assert.equal(await reply.textContent(),"這幾年大家都做得很好，辛苦了");
+  await p.waitForFunction(()=>document.querySelector("#draft-status").textContent==="已自動存檔");
+  await p.reload();
+  await reply.waitFor();
+  assert.equal(await reply.textContent(),"這幾年大家都做得很好，辛苦了");
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

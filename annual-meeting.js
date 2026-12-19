@@ -15,7 +15,9 @@
     if(expenses<=knownIncome*1.5)return 'loss150';
     return 'loss200';
   }
-  function selectResponse(database,state,figures,seed){
+  function selectResponse(database,state,figures,seed,closingNoticeWeek){
+    if(2022+Math.floor((closingNoticeWeek-1)/50)===state.year)
+      return {id:"ef009",text:"這幾年大家都做得很好，辛苦了"};
     const condition=responseCondition(figures);
     const candidates=(database?.responses||[]).filter(r=>r.role===state.role&&r.condition===condition);
     if(!candidates.length)return null;
@@ -68,7 +70,7 @@
     return svg;
   }
   let chartResizeObserver;
-  function render({state,cinemaName,figures,trend,seed,topFive=[],showRanking=true,rankingByWeek=false}){
+  function render({state,closingNoticeWeek,cinemaName,figures,trend,seed,topFive=[],showRanking=true,rankingByWeek=false}){
     chartResizeObserver?.disconnect();
     const section=document.querySelector('#annual-meeting-section'),list=document.querySelector('#annual-meeting-content');section.hidden=false;
     const article=document.createElement('article');article.className='meeting-layout';
@@ -81,7 +83,7 @@
     if(showRanking&&topFive.length){const heading=document.createElement('h4');heading.textContent=rankingTitle;const ol=document.createElement('ol');for(const film of topFive){const li=document.createElement('li');li.textContent=film.title;if(rankingByWeek)li.dataset.week=String(film.week);else li.dataset.movieId=film.id;ol.append(li);}ranking.append(heading,ol);}
     if(!ranking.children.length){const heading=document.createElement('h4');heading.textContent=rankingTitle;const p=document.createElement('p');p.textContent=showRanking?'本年度尚無票房紀錄':'本院僅顯示合計票房';ranking.append(heading,p);}
     const response=document.createElement('div');response.className='meeting-response';response.dataset.role=state.role;const speaker=document.createElement('h4');speaker.textContent=state.role==='shareholders'?'股東回應':'董事長回應';const reply=document.createElement('p');
-    const selected=selectResponse(root.CinemaAnnualResponses,state,figures,seed);
+    const selected=selectResponse(root.CinemaAnnualResponses,state,figures,seed,closingNoticeWeek);
     reply.textContent=selected?.text??'⋯';
     if(selected)response.dataset.responseId=selected.id;else reply.setAttribute('aria-label','本年度損益尚無對應回應');
     response.append(speaker,reply);

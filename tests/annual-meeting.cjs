@@ -38,3 +38,11 @@ assert.equal(reached.size,24,'Every supplied response must be reachable');
 assert.equal(M.responseCondition({knownIncome:1,expenses:null,profit:-1}),null);
 assert.equal(M.responseCondition({knownIncome:NaN,expenses:1,profit:-1}),null);
 console.log('PASS all 24 supplied responses, both roles, exact ratio boundaries, after-tax profit, zero/nonpositive income and deterministic reload');
+
+for(const role of ['chairperson','shareholders']){
+  const meeting={year:2026,role};
+  for(const week of [201,248,250])
+    assert.equal(M.selectResponse(null,meeting,{},'test',week).text,'這幾年大家都做得很好，辛苦了');
+  for(const week of [undefined,200])
+    assert.equal(M.selectResponse(null,meeting,{},'test',week),null);
+}
