@@ -46,3 +46,14 @@ assert(highMaintenance.films[0].dailyViewers>lowMaintenance.films[0].dailyViewer
 console.log('PASS maintenance budget flows through real pricing and weekly gross; regular viewers improve, special sessions unchanged');
 
 assert.throws(()=>B.settle({...context,values:{...values,featuredSlots:0}}),/場次占比錯誤/);
+
+{
+  const exhausted={...poorState,current:[]};
+  assert.deepEqual(B.retireLowGross(exhausted,poorLedger),exhausted);
+  for(const share of [.6,.9]){
+    const plan=B.screeningPlan(exhausted,'C01','MV0100',share,poorLedger,1);
+    assert.deepEqual(plan.removed,[]);
+    assert(exhausted.history.every(h=>plan.shares[h.id]>0));
+  }
+  console.log('PASS exhausted pools preserve low-gross and Baogong films');
+}

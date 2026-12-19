@@ -22,6 +22,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8231';
   await p.locator('#venue-data').waitFor();
   const message='股東決議營業至年底';
   const event=p.locator('#event-notice-dialog'),buttons=p.locator('#event-notice-actions button');
+  let lastLineup;
   for(const [week,count] of [[47,2],[48,1],[49,0],[50,0]]){
     assert.equal(await p.textContent('.week-badge'),'2026 W'+week);
     if(await p.isVisible('#payment-notice-dialog'))await p.click('#payment-notice-ok');
@@ -46,6 +47,10 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8231';
     }
     await p.click('#tab-films');
     assert.equal(await p.locator('.film-option:visible').count(),count);
+    assert.equal(await p.isVisible("#new-films-heading"),count>0);
+    const lineup=await p.locator(".film-option:visible,.old-film").evaluateAll(nodes=>nodes.map(n=>n.dataset.filmValue||n.dataset.movieId).sort());
+    if(!count)assert.deepEqual(lineup,lastLineup);
+    lastLineup=lineup;
     if(count)await p.locator('.film-select').first().click();
     else if(await p.isVisible('#carry-feature-button'))await p.click('#carry-feature-button');
     await p.click('#next-week');

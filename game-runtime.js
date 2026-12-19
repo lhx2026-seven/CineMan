@@ -994,6 +994,7 @@ globalThis.CinemaPosterVariants={
       document.querySelector('#carry-feature').hidden=!carry;carryRadio.disabled=!carry;carryRadio.value=carry?.id||'';carryRadio.checked=!!carry&&values.featuredFilm===carry.id;document.querySelector('#carry-film-title').textContent=carry?.title||'';
       const legacy={'new-01':movies[0]?.id,'new-02':movies[1]?.id};
       available=movies.length;midpoint=(available-1)/2;carousel.hidden=!available;
+      document.querySelector("#new-films-heading").hidden=!available;
       cards.forEach((card,i)=>{
         const movie=movies[i];card.hidden=!movie;card.querySelector("input").disabled=!movie;if(!movie){card.querySelector("input").checked=false;return;}card.dataset.filmValue=movie.id;
         const input=card.querySelector('input');input.value=movie.id;input.checked=(legacy[values.featuredFilm]||values.featuredFilm)===movie.id;
@@ -1994,6 +1995,7 @@ globalThis.CinemaAnnualResponses = {
       if(second&&(gross.get(second.id)||0)>=2000&&(gross.get(second.id)||0)>=highest*.5)winners.push(second);
       kept=[...fresh,...(screenCount>1?retained.slice(0,Math.max(0,6-fresh.length)):winners)];
     }
+    if(!movies.current.length)kept=live;
     const keepIDs=new Set(kept.map(h=>h.id));
     const secondary=featured?kept.find(h=>h.id!==selected):null;
     const removed=live.filter(h=>!keepIDs.has(h.id)).map(h=>h.id);
@@ -2056,6 +2058,7 @@ globalThis.CinemaAnnualResponses = {
     if(saved.lastSettledWeek!==(previous||null)||JSON.stringify(Object.entries(totals).sort())!==JSON.stringify(Object.entries(saved.totalsByMovie).sort())||JSON.stringify(Object.entries(years).sort())!==JSON.stringify(Object.entries(saved.byYear).sort()))throw Error('票房累計存檔錯誤');return saved;
   }
   function retireLowGross(movies,ledger,week=movies.lastWeek){
+    if(!movies.current.length)return movies;
     const previous=ledger?.receipts.find(r=>r.earnedAt===week-1);
     if(!previous)return movies;
     const earned=new Map(previous.films.map(f=>[f.id,f.gross])),copy=structuredClone(movies);
@@ -2111,9 +2114,13 @@ globalThis.CinemaAnnualResponses = {
   }
   function releaseAfterSettlement(context,next,receipt){
     const now=context.movies.lastWeek,nextNow=now+1,year=2022+Math.floor((nextNow-1)/50),week=(nextNow-1)%50+1;
-    let movies=structuredClone(context.movies);for(const h of showing(movies))if(receipt.strategyRetirements.includes(h.id)){h.retiredAt=now;h.retirementReason='baogong-focus';}
-    movies=R().releaseWeek(context.database,movies,year,week);for(const h of movies.history)h.retiredAt??=null;
-    movies=balanceLineup(context.database,movies,next,context.cinemaID,context.allocation?.screenCount??1);
+    let movies=R().releaseWeek(context.database,context.movies,year,week);
+    for(const h of movies.history)h.retiredAt??=null;
+    // Without new releases the entire previous lineup continues, including Baogong.
+    if(movies.current.length){
+      for(const h of showing(movies))if(receipt.strategyRetirements.includes(h.id)){h.retiredAt=now;h.retirementReason='baogong-focus';}
+      movies=balanceLineup(context.database,movies,next,context.cinemaID,context.allocation?.screenCount??1);
+    }
     return{movies,ledger:next,year,week,receipt};
   }
   function completeYear(context,ledger){
