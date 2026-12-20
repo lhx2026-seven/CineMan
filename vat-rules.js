@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
   const VERSION=1,yearOf=week=>2022+Math.floor((week-1)/50);
-  const TAXABLE_EVENT_RENTS=new Set(['ee001','ee002','ee003','ee004','ec028']);
+  const TAXABLE_EVENT_RENTS=new Set(['ee001','ee002','ee003','ee004','ee029']);
   const valid=n=>Number.isSafeInteger(n)&&n>=0;
   function calculate(outputBase,inputBase,openingCredit=0){
     if(![outputBase,inputBase,openingCredit].every(valid))throw Error('營業稅資料錯誤');

@@ -177,7 +177,7 @@ for(const [first,other] of [['ee001','ee003'],['ee003','ee001'],['ee002','ee004'
     assert.equal(eligible(other,20),true);
     assert.equal(eligible(first,19),false);
     assert.equal(eligible(first,20),week===45);
-    assert.equal(eligible('ec030',2),choice==='1');
+    assert.equal(eligible('ee031',2),choice==='1');
   }
 }
 
@@ -206,4 +206,16 @@ for(const [first,other] of [['ee001','ee003'],['ee003','ee001'],['ee002','ee004'
   assert(E.eligible(auction,migrated,{...ctx,week:11}));
   assert.deepEqual(E.resolve(migrated,11,db),migrated);
   console.log('PASS EE025 cinema, yearly cap, payouts, reload and legacy EE026 migration');
+}
+
+for(let n=26;n<=30;n++){
+  const before="ec0"+n,after="ee0"+(n+1),s=E.create(1);
+  s.draws.push({id:before,key:before+"/5",week:5,message:event(after).message,choice:null,choices:[],applied:true});
+  s.effects.push({source:before+"/5",kind:"attendance",factor:1.1,start:5,end:6});
+  s.acknowledged.push(before+"/5");
+  const migrated=E.resolve(s,6,db);
+  assert.equal(migrated.draws[0].id,after);
+  assert.equal(migrated.effects[0].source,after+"/5");
+  assert.deepEqual(migrated.acknowledged,[after+"/5"]);
+  assert.deepEqual(E.resolve(migrated,6,db),migrated);
 }

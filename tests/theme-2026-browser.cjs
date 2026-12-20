@@ -43,7 +43,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8220';
     const file='/tmp/theme-'+id+'-'+width;
     await p.screenshot({path:file+'.png'});
     await p.evaluate(()=>{
-      const event=CinemaEventDatabase.events.find(e=>e.id==='ec028');
+      const event=CinemaEventDatabase.events.find(e=>e.id==='ee029');
       CinemaEvents.render({events:[{id:event.id,title:'本週大事',message:event.message,choices:event.choices}],onDecision:()=>{}});
     });
     await p.locator('#event-notice-dialog').waitFor();

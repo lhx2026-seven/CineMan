@@ -8,11 +8,12 @@
   const active=(e,w)=>e.start<=w&&w<=e.end;
   const numeric=n=>Number.isSafeInteger(n)&&n>=0;
   function create(week){return{version:1,introducedAt:week,throughWeek:0,draws:[],effects:[],facts:{},frames:[],annualProfits:{},annualFinancials:{},receipts:[],feeReceipts:[],acknowledged:[]};}
+  const legacyEventIDs=new Map(Object.entries({ec026:"ee027",ec027:"ee028",ec028:"ee029",ec029:"ee030",ec030:"ee031"}));
   function resolve(saved,now,database){
     if(saved==null)return create(now);
     if(saved.version!==1||!numeric(saved.introducedAt)||saved.introducedAt<1||saved.introducedAt>now||!numeric(saved.throughWeek)||saved.throughWeek>now||!saved.facts||!saved.annualProfits||!['draws','effects','frames','receipts','feeReceipts','acknowledged'].every(k=>Array.isArray(saved[k])))throw Error('事件存檔無法讀取');
     const known=new Set(database.events.map(e=>e.id)),weeks=new Set(),keys=new Set();
-    for(const d of saved.draws){if(!known.has(d.id)||!Number.isInteger(d.week)||d.week<saved.introducedAt||d.week>now||weeks.has(d.week)||d.key!==`${d.id}/${d.week}`||typeof d.message!=='string'||typeof d.applied!=='boolean'||!Array.isArray(d.choices)||d.choice!==null&&!d.choices.some(c=>c.id===d.choice))throw Error('事件抽選紀錄錯誤');weeks.add(d.week);keys.add(d.key);}
+    for(const d of saved.draws){if(!known.has(legacyEventIDs.get(d.id)??d.id)||!Number.isInteger(d.week)||d.week<saved.introducedAt||d.week>now||weeks.has(d.week)||d.key!==`${d.id}/${d.week}`||typeof d.message!=='string'||typeof d.applied!=='boolean'||!Array.isArray(d.choices)||d.choice!==null&&!d.choices.some(c=>c.id===d.choice))throw Error('事件抽選紀錄錯誤');weeks.add(d.week);keys.add(d.key);}
     for(const e of saved.effects)if(!keys.has(e.source)||!kinds.has(e.kind)||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<1||e.end<e.start)throw Error('事件效果紀錄錯誤');
     let last=0;for(const f of saved.frames){if(!Number.isInteger(f.week)||f.week<=last||f.week>=now||!f.values||!numeric(f.viewers)||!Number.isFinite(f.averagePrice)||!Number.isSafeInteger(f.profit)||typeof f.shutdown!=='boolean'||f.plannedShutdown!==undefined&&typeof f.plannedShutdown!=='boolean')throw Error('事件上週資料錯誤');last=f.week;}
     last=0;for(const r of saved.receipts){if(!Number.isInteger(r.earnedAt)||r.earnedAt<=last||(r.bookedAt!==r.earnedAt+1&&!(r.bookedAt===r.earnedAt&&saved.draws.some(d=>/^ee00[1-4]$/.test(d.id)&&d.week===r.earnedAt&&d.applied&&d.choice==='1')))||r.bookedAt>now||r.accountingYear!==yearOf(r.earnedAt)||!numeric(r.gross))throw Error('事件收入紀錄錯誤');last=r.earnedAt;}
@@ -27,9 +28,11 @@
     const restored=structuredClone(saved);
     // Earlier saves used EE025 for the featured-film attendance bonus.
     const renamed=new Map();
-    for(const d of restored.draws)if(d.id==='ee025'&&d.message==='包場業務經營得宜'){
-      d.id='ee026';
-      renamed.set(d.key,`ee026/${d.week}`);
+    for(const d of restored.draws){
+      const id=d.id==="ee025"&&d.message==="包場業務經營得宜"?"ee026":legacyEventIDs.get(d.id);
+      if(!id)continue;
+      renamed.set(d.key,`${id}/${d.week}`);
+      d.id=id;
       d.key=renamed.get(d.key);
     }
     if(renamed.size){
@@ -182,7 +185,7 @@
     return e.kind==='fact'&&e.value===true&&['blockedExit','extinguisher','recheck','shutdownOrder','labor','foodDanger'].includes(e.name);
   }
   function warning(event){
-    if(event.id==='ec028')return false; // 劇組租借視為一般合作邀約。
+    if(event.id==='ee029')return false; // 劇組租借視為一般合作邀約。
     return(event.effects||[]).some(adverseEffect)||(event.choices||[]).some(choice=>(choice.effects||[]).some(adverseEffect));}
   function notice(state,week){const d=state.draws.find(d=>d.week===week);if(!d||state.acknowledged.includes(d.key)||postShutdown(state,week)&&!RECOVERY_EVENTS.includes(d.id))return[];return[{id:d.key,title:'本週大事',message:d.message,warning:warning(d),choices:d.applied?[]:d.choices.map(c=>({id:c.id,label:c.label}))}];}
   function acknowledge(state,key){if(state.acknowledged.includes(key))return state;const d=state.draws.find(d=>d.key===key);if(!d?.applied)throw Error('請先完成事件決策');return{...state,acknowledged:[...state.acknowledged,key]};}

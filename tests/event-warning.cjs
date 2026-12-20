@@ -4,7 +4,7 @@ const original=JSON.stringify(db);for(const event of db.events)assert.equal(E.wa
 for(const name of['blockedExit','extinguisher','labor','foodDanger','shutdownOrder','recheck']){assert(E.warning({choices:[{effects:[{kind:'fact',name,value:true}]}]}));assert(!E.warning({effects:[{kind:'fact',name,value:false}]}));}
 assert(!E.warning({effects:[{kind:'attendance',scope:'featured',set:1}]}));assert(!E.warning({effects:[{kind:'income',value:2000000}]}));assert(E.warning({effects:[{kind:'income',value:2000000}],choices:[{effects:[{kind:'ticketZero',delay:1}]}]}));
 const ctx={week:2,seed:'event-warning',cinemaID:'C03',property:{locationID:'LOC01'},allocation:{screens:[],screenCount:1},database:{movies:[]}};
-for(const id of['ea001','ec003','ee007','ed007','ec028']){
+for(const id of['ea001','ec003','ee007','ed007','ee029']){
  const event={...db.events.find(e=>e.id===id),condition:{}},state=E.begin(E.create(1),ctx,{events:[event]}),notice=E.notice(state,2)[0];assert.equal(notice.warning,expected.has(id));assert.equal(notice.message,event.message);assert.deepEqual(notice.choices.map(c=>c.label),(event.choices||[]).map(c=>c.label));
  const restored=E.resolve(state,2,db);assert.equal(E.notice(restored,2)[0].warning,notice.warning);
 }

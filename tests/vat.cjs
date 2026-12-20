@@ -10,7 +10,7 @@ const s={
 };
 const before=JSON.stringify(s),tax=V.annual(s,2022);assert.equal(tax.output,5000);assert.equal(tax.input,7000);assert.equal(tax.credit,2000);assert.equal(JSON.stringify(s),before);assert.deepEqual(V.annual(s,2022),tax);
 assert.equal(tax.outputBase,105000); // Theft does not reverse sales; gross output and distributor input stay separate.
-const mixed={eventState:{draws:[{id:'ec028',week:2,applied:true,choice:'1'},{id:'ef003',week:3,applied:true,choice:null}],receipts:[{earnedAt:2,bookedAt:3,accountingYear:2022,gross:105000},{earnedAt:3,bookedAt:4,accountingYear:2022,gross:10000000}]}};
+const mixed={eventState:{draws:[{id:'ee029',week:2,applied:true,choice:'1'},{id:'ef003',week:3,applied:true,choice:null}],receipts:[{earnedAt:2,bookedAt:3,accountingYear:2022,gross:105000},{earnedAt:3,bookedAt:4,accountingYear:2022,gross:10000000}]}};
 assert.equal(V.annual(mixed,2022).output,5000);
 const carry={operatingExpenses:{receipts:[{bookedAt:51,accountingYear:2022,inputs:{},amounts:{goods:42000,maintenance:0,marketing:0}}]},foodRevenue:{receipts:[{bookedAt:52,gross:105000}]}};
 assert.equal(V.timeline(carry,2022)[49].credit,0);assert.equal(V.timeline(carry,2022)[50].credit,2000);assert.equal(V.timeline(carry,2023)[0].credit,2000);

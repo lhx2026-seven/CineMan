@@ -2624,7 +2624,7 @@
       "enabled": true
     },
     {
-      "id": "ec026",
+      "id": "ee027",
       "message": "會員招募計劃成功",
       "weight": 0.03,
       "repeatable": false,
@@ -2649,7 +2649,7 @@
       "enabled": true
     },
     {
-      "id": "ec027",
+      "id": "ee028",
       "message": "信用卡優惠合作銀行增加",
       "weight": 0.05,
       "repeatable": true,
@@ -2674,7 +2674,7 @@
       "enabled": true
     },
     {
-      "id": "ec028",
+      "id": "ee029",
       "message": "劇組租借為拍攝場地",
       "weight": 0.01,
       "repeatable": true,
@@ -2710,7 +2710,7 @@
       "enabled": true
     },
     {
-      "id": "ec029",
+      "id": "ee030",
       "message": "特別場觀眾評價好，敲碗加碼",
       "weight": 0.1,
       "repeatable": true,
@@ -2732,7 +2732,7 @@
       "enabled": true
     },
     {
-      "id": "ec030",
+      "id": "ee031",
       "message": "影展期間場地獲觀眾好評，回訪觀眾增加",
       "weight": 0.2,
       "repeatable": false,
