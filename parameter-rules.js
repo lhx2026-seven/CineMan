@@ -304,7 +304,7 @@
   const budgetNames=Object.freeze(['staffing','foodCost','maintenance','marketing','consumables']);
   function syncSlider(input) {
     // A range with no value attribute falls back to its midpoint on native reset.
-    if(budgetNames.includes(input.name)&&input.defaultValue!==input.value)input.defaultValue=input.value;
+    if((budgetNames.includes(input.name)||input.closest('#panel-pricing'))&&input.defaultValue!==input.value)input.defaultValue=input.value;
     const value=Number(input.value).toLocaleString('zh-TW');
     input.amountOutput.textContent=(input.amountOutput.parentElement.classList.contains('centered-amount')?'NT$':'')+value;
     if(input.dataset.amountUnit) {

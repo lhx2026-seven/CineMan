@@ -15,6 +15,9 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8201';
       await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
       await p.evaluate(async()=>{
         const s=await CinemaSave.getByRun(new URL(location.href).searchParams.get('run'));
+        for(const input of document.querySelectorAll('#panel-pricing input.amount-range:not([name=posterPrice],[name=figurePrice]):not(:disabled)')){
+          s.values[input.name]=input.max;
+        }
         s.week=50;
         let movies=CinemaMovieRules.create(s.runId,s.allocation.screenCount);
         for(let w=1;w<=50;w++)movies=CinemaMovieRules.releaseWeek(CinemaMovieDatabase,movies,2022,w);
@@ -27,9 +30,22 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8201';
       await p.locator('#venue-data').waitFor();
       const expected={staffing:85000,foodCost:33000,maintenance:21000,marketing:15000,consumables:4000};
       for(const [name,value] of Object.entries(expected))await p.fill('[name='+name+']',String(value));
+      const prices=await p.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#panel-pricing input.amount-range:not([name=posterPrice],[name=figurePrice])')].map(input=>[input.name,input.value])));
+      assert(prices.popcornPrice && prices.drinkPrice && (prices.ticketFull || prices.secondRunPrice));
       for(let w=0;w<=5;w++){
         if(w===1)await p.click('#next-week');
         if(await p.isVisible('#payment-notice-dialog'))await p.click('#payment-notice-ok');
+        if(w===1){
+          await p.click('#tab-pricing');
+          for(const name of [id==='C02'?'secondRunPrice':'ticketFull','popcornPrice','drinkPrice']){
+            const slider=p.locator('[name='+name+']');
+            assert.equal(await slider.inputValue(),prices[name]);
+            await slider.press('ArrowLeft');
+            assert.notEqual(await slider.inputValue(),prices[name]);
+            prices[name]=await slider.inputValue();
+            assert.equal(await slider.evaluate(input=>input.defaultValue),prices[name]);
+          }
+        }
         await p.click('#tab-budget');
         if(w===3){expected.marketing=50000;await p.fill('[name=marketing]','50000');}
         await p.click('#tab-films');
@@ -37,7 +53,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8201';
         // Simulate a silent browser reset with no player input before settlement.
         await p.evaluate(names=>{
           for(const name of names)document.querySelector('#management-form').elements[name].value='';
-        },Object.keys(expected));
+        },Object.keys({...expected,...prices}));
         await p.click('#next-week');
         if(w===1)await p.click('#ticket-confirm');
         await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
@@ -49,6 +65,10 @@ const base=process.env.CINEMAN_BASE_URL||'http://localhost:8201';
           assert.equal(r.inputs[name],value,'settled '+name+' week '+w);
           assert.equal(+s.values[name],value);
           assert.equal(+await p.inputValue('[name='+name+']'),value);
+        }
+        for(const [name,value] of Object.entries(prices)){
+          assert.equal(s.values[name],value,id+' saved '+name+' week '+w);
+          assert.equal(await p.inputValue('[name='+name+']'),value,id+' displayed '+name+' week '+w);
         }
         if(w===2){await p.reload();await p.locator('#venue-data').waitFor();}
       }

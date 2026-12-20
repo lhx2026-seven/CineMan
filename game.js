@@ -232,16 +232,16 @@ function initGame() {
   const form = document.querySelector('#management-form');
   CinemaParameters.apply(form,id);
   // Native range values may change without an input event. Only accept edits,
-  // restored saves and explicit event adjustments as budget changes.
-  const budgets=new Map();
-  function loadBudgets(){
-    for(const name of CinemaParameters.budgetNames){
+  // restored saves and explicit event adjustments as budget or price changes.
+  const savedRanges=new Map();
+  function loadSavedRanges(){
+    for(const name of [...CinemaParameters.budgetNames,'ticketFull','secondRunPrice','popcornPrice','drinkPrice','exclusiveFoodPrice']){
       const field=form.elements[name];
-      budgets.set(field,field.value);
+      savedRanges.set(field,field.value);
     }
   }
-  function syncBudgetControls(){
-    for(const [field,value] of budgets)if(field.value!==value)field.value=value;
+  function syncSavedRanges(){
+    for(const [field,value] of savedRanges)if(field.value!==value)field.value=value;
   }
   const films = CinemaFilms.init(form,{showBoxOffice:!secondRun,runId});
   function renderMovieWeek(values={}) {
@@ -260,7 +260,7 @@ function initGame() {
       const value=old.minimum ? old.min : old.surcharge ? String(Number(control.value)-old.surcharge) : old.value;
       for(const k of ['min','max','step'])control[k]=old[k];control.value=value;control.disabled=old.disabled;delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',old.disabled);
-      if(budgets.has(control))budgets.set(control,control.value);
+      if(savedRanges.has(control))savedRanges.set(control,control.value);
       if(values)values[name]=control.value;
     }eventBudgetState=null;
   }
@@ -280,7 +280,7 @@ function initGame() {
       control.min=String((locked?Math.min(Number(old.min)||0,locks[name]):Math.max(Number(old.min),minimums[name]??0))+extra);
       control.max=String((locked?Math.max(Number(old.max)||locks[name],locks[name]):minimumMax)+extra);
       control.step=locked?'1':old.step;control.value=String(baseValue+extra);control.disabled=locked||old.disabled;
-      if(budgets.has(control))budgets.set(control,control.value);
+      if(savedRanges.has(control))savedRanges.set(control,control.value);
       old.surcharge=extra;old.minimum=minimums[name]??0;old.minimumMax=old.minimum?minimumMax:0;
       if(locked)control.dataset.eventLocked='true';else delete control.dataset.eventLocked;
       control.closest('.budget-field')?.classList.toggle('is-locked',control.disabled);
@@ -479,14 +479,17 @@ function initGame() {
       if (typeof restoredDraft?.[input.name] === 'string') input.value = restoredDraft[input.name];
       wrap.append(currency, input);CinemaParameters.makeSlider(input); label.append(title, wrap);label.htmlFor=input.id; return label;
     });
-    document.querySelector('#special-ticket-fields').replaceChildren(...fields);
+    const container=document.querySelector('#special-ticket-fields');
+    for(const input of container.querySelectorAll('input'))savedRanges.delete(input);
+    container.replaceChildren(...fields);
+    for(const input of container.querySelectorAll('input'))savedRanges.set(input,input.value);
     document.querySelector('#special-ticket-group').hidden = !formats.length;
   }
 
   const tabList = document.querySelector('.management-tabs');
   const tabs = [...tabList.querySelectorAll('[role="tab"]')];
   function activateTab(tab, moveFocus = false) {
-    if(tab.id==='tab-budget')syncBudgetControls();
+    if(tab.id==='tab-budget'||tab.id==='tab-pricing')syncSavedRanges();
     const listTop = tabList.getBoundingClientRect().top;
     tabs.forEach(button => {
       const active = button === tab;
@@ -616,7 +619,7 @@ function initGame() {
       draftStatus.textContent='自動存檔暫時無法使用，本次設定尚未保存。';
     }
     eventState??=CinemaEventRules.create(currentWeek());
-    loadBudgets();
+    loadSavedRanges();
     restoring=false;
     await loadVenue();
   }
@@ -668,7 +671,7 @@ function initGame() {
   }
   function updateControls() {
     document.querySelector('#open-share').disabled=!venueReady||restoring||advancing;
-    syncBudgetControls();
+    syncSavedRanges();
     applyEventBudgets();
     updateTicketLocks();updateActivationLock();
     form.inert=restoring||!venueReady||!!annualMeeting;tabList.inert=!venueReady||!!annualMeeting;form.hidden=!!annualMeeting;tabList.hidden=!!annualMeeting;
@@ -714,7 +717,7 @@ function initGame() {
       if (!control.name || CinemaParameters.isDerived(control.name) || control.closest('.special-screenings')?.disabled || (control.name==='activationRate'&&!property?.hasSpace)) continue;
       if (control.type==='checkbox')values[control.name]=control.checked;
       else if(control.type==='radio'){if(control.checked)values[control.name]=control.value;}
-      else values[control.name]=budgets.get(control)??control.value;
+      else values[control.name]=savedRanges.get(control)??control.value;
     }
     return values;
   }
@@ -743,8 +746,8 @@ function initGame() {
   form.addEventListener('submit', event => event.preventDefault());
   function queueDraftSave(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(),150);}
   function updateRangeControl(input){
-    if(budgets.has(input)&&!input.disabled)budgets.set(input,input.value);
-    syncBudgetControls();
+    if(savedRanges.has(input)&&!input.disabled)savedRanges.set(input,input.value);
+    syncSavedRanges();
     if(input.name==='activationRate'){captureActivation();updateActivationLock();}
     if(input.name==='ticketFull')CinemaParameters.updateDerived(form);
     if(input.classList.contains('amount-range'))CinemaParameters.syncSliders(form,input);
