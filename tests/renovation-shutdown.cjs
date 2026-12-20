@@ -6,7 +6,7 @@ for(const id of ['ec012','ec018']){
  let state=initial;for(let week=50;week<=53;week++){assert(E.settings(state,week).shutdown);assert.equal(E.settings(state,week).expenses.maintenance,0);state=finish(state,week);assert.equal(state.frames.at(-1).plannedShutdown,true);assert(!E.eligible(db.events.find(e=>e.id==='ef002'),state,{...ctx,week:week+1}));}
  assert.equal(E.settings(state,54).shutdown,false);assert.equal(E.effects(state,54).find(e=>e.kind==='attendance').factor,1.2);assert.equal(E.effects(state,77).find(e=>e.kind==='attendance').factor,1.2);assert(!E.effects(state,78).some(e=>e.kind==='attendance'));assert.deepEqual(E.resolve(state,54,db),state);
  let unplanned=structuredClone(initial);unplanned.effects.push({kind:'shutdown',source:`${id}/49`,start:50,end:53});unplanned=finish(finish(unplanned,50),51);assert.equal(unplanned.frames.at(-1).plannedShutdown,undefined);assert(!E.eligible(db.events.find(e=>e.id==='ef002'),unplanned,{...ctx,week:52}));
- const legacy=structuredClone(unplanned);legacy.effects=legacy.effects.filter(e=>!e.planned);assert(E.eligible(db.events.find(e=>e.id==='ef002'),legacy,{...ctx,week:52}));console.log('PASS',id,'four-week year-crossing shutdown, single cost, 24-week boost, frozen reload, planned-work exclusion and unchanged unplanned dissolution');
+ const legacy=structuredClone(unplanned);legacy.effects=legacy.effects.filter(e=>!e.planned);assert(!E.eligible(db.events.find(e=>e.id==='ef002'),legacy,{...ctx,week:52}));legacy.effects.find(e=>e.kind==='shutdown').end=51;assert(E.eligible(db.events.find(e=>e.id==='ef002'),legacy,{...ctx,week:52}));console.log('PASS',id,'four-week year-crossing shutdown, single cost, 24-week boost, frozen reload, planned-work exclusion and unplanned dissolution only after closure ends');
 }
 
 const order={...db.events.find(e=>e.id==='ef001'),condition:{}};
@@ -17,7 +17,7 @@ for(const id of ['ec010','ec011','ec012','ec018']){
   s.effects.push({...work,source:id+'/49',start:50,end:53});
   for(const week of [50,51,52,53]){
     const c={...ctx,week};
-    for(const eventID of ['ea001','ea002','eb002','ef001','ef002','ec019','ec012','ec018']){
+    for(const {id:eventID} of db.events){
       assert(!E.eligible({...db.events.find(e=>e.id===eventID),condition:{}},s,c),id+' '+eventID);
     }
     assert.equal(E.begin(s,c,{events:[order]}).draws.length,0);

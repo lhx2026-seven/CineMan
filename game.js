@@ -252,7 +252,7 @@ function initGame() {
       .sort((a,b)=>(previousGross.get(b.id)||0)-(previousGross.get(a.id)||0)).map(h=>byID.get(h.id));
     films.setMovies(movies.current.map(id=>byID.get(id)),values,retained,boxOffice?.totalsByMovie||{},byID.get(CinemaBoxOffice.carryCandidate(movies,boxOffice))||null);
   }
-  function eventContext(){return{week:currentWeek(),seed:runId,cinemaID:id,property,rent,hallManagement,baseAllocation,allocation:currentAllocation,database:CinemaMovieDatabase,movies,minimums:Object.fromEntries(['staffing','maintenance','foodCost','consumables'].map(k=>[k,Number(eventBudgetState?.restore[k]?.min??form.elements[k].min)]))};}
+  function eventContext(){return{noOperatingHalls:!hasOperatingHall(),week:currentWeek(),seed:runId,cinemaID:id,property,rent,hallManagement,baseAllocation,allocation:currentAllocation,database:CinemaMovieDatabase,movies,minimums:Object.fromEntries(['staffing','maintenance','foodCost','consumables'].map(k=>[k,Number(eventBudgetState?.restore[k]?.min??form.elements[k].min)]))};}
   function restoreEventBudgets(values){
     if(!eventBudgetState)return;
     for(const [name,old]of Object.entries(eventBudgetState.restore)){
@@ -300,7 +300,7 @@ function initGame() {
     eventState=CinemaEventRules.billing(eventState,annualMeeting?.settled?CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week):currentWeek(),rent,propertyTax);
     if(!annualMeeting){
       if(currentWeek()===1&&eventBudgetState)restoreEventBudgets();
-      const story=CinemaMovieRules.eventsFor(movies,currentWeek());
+      const story=isShutdownWeek()?[]:CinemaMovieRules.eventsFor(movies,currentWeek());
       if(story.length&&!CinemaEventRules.postShutdown(eventState,currentWeek())&&!CinemaEventRules.staffingFollowUp(eventState,currentWeek())&&!eventState.draws.some(d=>d.week===currentWeek()))eventState={...eventState,throughWeek:currentWeek()};
       else{
         const previous=eventState.draws.find(d=>d.week===currentWeek());
@@ -327,6 +327,8 @@ function initGame() {
   }
   function weeklyNotices(week,includeRead=false){
     const draws=eventState.draws.filter(d=>d.week===week);
+    // Keep the decision that caused the closure, but skip all additional notices.
+    if(isShutdownWeek())return includeRead?draws:CinemaEventRules.notice(eventState,week);
     const normal=draws.length?(includeRead?draws:CinemaEventRules.notice(eventState,week))
       :CinemaEventRules.postShutdown(eventState,week)?[]:CinemaMovieRules.eventsFor(movies,week);
     return [...CinemaEventRules.releaseNotices(CinemaEventDatabase,movies,week,eventState.releaseNoticeWeeks),...normal];
