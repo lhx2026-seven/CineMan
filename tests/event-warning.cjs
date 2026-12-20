@@ -8,4 +8,4 @@ for(const id of['ea001','ec003','ee007','ed007','ee029']){
  const event={...db.events.find(e=>e.id===id),condition:{}},state=E.begin(E.create(1),ctx,{events:[event]}),notice=E.notice(state,2)[0];assert.equal(notice.warning,expected.has(id));assert.equal(notice.message,event.message);assert.deepEqual(notice.choices.map(c=>c.label),(event.choices||[]).map(c=>c.label));
  const restored=E.resolve(state,2,db);assert.equal(E.notice(restored,2)[0].warning,notice.warning);
 }
-console.log('PASS all 106 classifications (71 warnings), direct/choice/delayed risk, positive exceptions, unchanged labels/definitions and frozen-save reload');
+console.log('PASS all 107 classifications (71 warnings), direct/choice/delayed risk, positive exceptions, unchanged labels/definitions and frozen-save reload');

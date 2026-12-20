@@ -116,6 +116,11 @@
     return definitions.map((definition,n)=>{
       const e={...structuredClone(definition),source:draw.key,start:draw.week+(definition.delay||0)};e.end=definition.untilYearEnd?yearOf(e.start)*50-2022*50+50:e.start+(definition.duration||1)-1;
       if(Object.hasOwn(e,'value')&&e.kind!=='fact')e.value=valueOf(e.value,ctx,e.field);
+      if(e.kind==="income"&&e.ranges){
+        const {min,max,step}=e.ranges[ctx.cinemaID];
+        e.value=min+step*Math.floor(random(ctx.seed,`${draw.key}/income/${n}`)*((max-min)/step+1));
+        delete e.ranges;
+      }
       if(e.kind==='income'&&e.randomMultiplierMax){
         e.value*=1+Math.floor(random(ctx.seed,`${draw.key}/income/${n}`)*e.randomMultiplierMax);
       }
@@ -162,6 +167,9 @@
       // weekly news. An eligible board dissolution still shares this slot.
       if(staffing)candidates=[staffing,...candidates.filter(e=>e.id==='ef002')];
     }
+    // Fixed weekly probability is independent of the size of the weighted pool.
+    const fixed=candidates.find(e=>e.fixedChance);
+    if(fixed)candidates=random(ctx.seed,`chance/${fixed.id}/${ctx.week}`)<fixed.weight?[fixed]:candidates.filter(e=>e!==fixed);
     if(!candidates.length)return next;
     const total=candidates.reduce((sum,e)=>sum+e.weight,0),needle=random(ctx.seed,`draw/${ctx.week}`)*total;let sum=0;
     const event=candidates.find(e=>(sum+=e.weight)>needle)||candidates.at(-1);
