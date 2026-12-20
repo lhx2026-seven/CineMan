@@ -53,7 +53,23 @@
     return database.events.filter(e=>e.noticeOnly&&e.enabled!==false&&(e.repeatable||!seen[e.id]||seen[e.id]===week)&&movies.current.length<=e.condition.maxNewFilms)
       .map(e=>({id:e.id+'/'+week,title:'本週大事',message:e.message,warning:false}));
   }
+  // Partial closures, forced closures and their follow-ups cannot stack with board work.
+  const closureEvents=new Set([
+    'ea001','ea002','eb002','ec003','ec004','ec005','ec006','ec007',
+    'ec010','ec011','ec012','ec013','ec014','ec015','ec018','ec019','ed010',
+    'ef001','ef002','ef005','ef006','ef007'
+  ]);
+  function boardShutdown(state,ctx){
+    const activeWork=effects(state,ctx.week);
+    if(activeWork.some(e=>e.kind==='shutdown'&&e.planned))return true;
+    const upgrades=activeWork.filter(e=>e.kind==='upgrade'&&/^ec01[01]\//.test(e.source));
+    if(!upgrades.length)return false;
+    const open=ctx.allocation.screens.filter(s=>!s.closed);
+    return open.some(s=>upgrades.some(e=>e.screenID===s.eventScreenID))&&
+      open.every(s=>s.underConstructionUntil>ctx.week||upgrades.some(e=>e.screenID===s.eventScreenID));
+  }
   function eligible(event,state,ctx){
+    if(closureEvents.has(event.id)&&boardShutdown(state,ctx))return false;
     if(event.noticeOnly)return false;
     if(postShutdown(state,ctx.week)&&!RECOVERY_EVENTS.includes(event.id))return false;
     if(ctx.week===1||event.enabled===false)return false;
@@ -155,13 +171,18 @@
     }
     const stale=state.draws.find(d=>d.week===ctx.week);
     const recovery=postShutdown(state,ctx.week);
-    if((recovery||staffingFollowUp(state,ctx.week))&&stale&&!(recovery?RECOVERY_EVENTS:['eb002','ef002']).includes(stale.id)&&stale.choice===null&&!state.acknowledged.includes(stale.key)){
+    const protectedWeek=boardShutdown(state,ctx);
+    const blocked=stale&&protectedWeek&&closureEvents.has(stale.id)&&
+      !state.effects.some(e=>e.source===stale.key&&e.kind==='upgrade');
+    const superseded=stale&&(recovery||staffingFollowUp(state,ctx.week))&&
+      !(recovery?RECOVERY_EVENTS:['eb002','ef002']).includes(stale.id);
+    if((blocked||superseded)&&stale.choice===null&&!state.acknowledged.includes(stale.key)){
       const remaining=state.effects.filter(e=>e.source!==stale.key),facts={};for(const e of remaining)if(e.kind==='fact')facts[e.name]=e.value;
       state={...state,draws:state.draws.filter(d=>d.key!==stale.key),effects:remaining,facts,throughWeek:ctx.week-1};
     }
     if(state.draws.some(d=>d.week===ctx.week)||state.throughWeek>=ctx.week)return state;
     const next=structuredClone(state);let candidates=database.events.filter(e=>eligible(e,state,ctx));next.throughWeek=ctx.week;
-    if(!recovery&&staffingFollowUp(state,ctx.week)){
+    if(!protectedWeek&&!recovery&&staffingFollowUp(state,ctx.week)){
       const staffing=database.events.find(e=>e.id==='eb002'&&e.enabled!==false);
       // Keep mandatory staffing decisions from being replaced by unrelated
       // weekly news. An eligible board dissolution still shares this slot.
