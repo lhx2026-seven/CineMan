@@ -228,7 +228,13 @@ for(let n=26;n<=30;n++){
     const amounts=new Set(),base={...context(poster),cinemaID,week:10,database:{movies:[]}};
     for(let i=0;i<250;i++){
       const ctx={...base,seed:'posters/'+i};
-      const s=E.begin(E.create(1),ctx,{events:[{...poster,weight:1}]});
+      const pending=E.begin(E.create(1),ctx,{events:[{...poster,weight:1}]});
+      assert.deepEqual(pending.effects,[]);
+      const key=pending.draws[0].key;
+      const destroyed=E.decide(pending,ctx,key,"2");
+      assert.deepEqual(destroyed.effects,[]);
+      assert(!E.eligible(poster,destroyed,{...ctx,week:51}));
+      const s=E.decide(pending,ctx,key,"1");
       const restored=E.resolve(JSON.parse(JSON.stringify(s)),10,db);
       assert.deepEqual(restored,s);
       assert(!E.eligible(poster,restored,{...ctx,week:51}));
