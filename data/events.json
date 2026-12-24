@@ -415,12 +415,18 @@
       "message": "監視系統故障，導致人力不足時隨票贈海報遭人偷走",
       "weight": 0.2,
       "repeatable": true,
-      "triggerText": "2025~2026年",
+      "triggerText": "2025~2026年，世紀除外",
       "resultText": "硬體維護額外支出50,000；當週主打片上座率*0.5",
       "condition": {
         "years": [
           2025,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [
@@ -548,12 +554,18 @@
       "message": "發生「海報之亂」癱瘓現場人力",
       "weight": 0.1,
       "repeatable": true,
-      "triggerText": "2026年",
+      "triggerText": "2026年，世紀除外",
       "resultText": "每片上座率*4；人力預算最低值提高為(廳數+1)*12,000，仍可向上調整",
       "condition": {
         "years": [
           2026,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [
@@ -575,12 +587,18 @@
       "message": "顧客因隨票贈海報四角不夠銳利而對售票員咆哮",
       "weight": 0.02,
       "repeatable": true,
-      "triggerText": "2026年",
+      "triggerText": "2026年，世紀除外",
       "resultText": "depend on option",
       "condition": {
         "years": [
           2026,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [],
@@ -1277,12 +1295,18 @@
       "message": "管理失職，隨票贈海報損壞率高",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "2024~2026年",
+      "triggerText": "2024~2026年，世紀除外",
       "resultText": "當週主打片上座率*0.1",
       "condition": {
         "years": [
           2024,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [
@@ -1299,12 +1323,18 @@
       "message": "網路流傳戲院與海報黃牛勾結",
       "weight": 0.1,
       "repeatable": true,
-      "triggerText": "2025~2026年",
+      "triggerText": "2025~2026年，世紀除外",
       "resultText": "當週主打片上座率直達100%",
       "condition": {
         "years": [
           2025,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [
@@ -1321,12 +1351,18 @@
       "message": "得罪片商，獲分配之隨票贈特典海報數量不足",
       "weight": 0.05,
       "repeatable": true,
-      "triggerText": "2026年",
+      "triggerText": "2026年，世紀除外",
       "resultText": "當週主打片上座率*0.33",
       "condition": {
         "years": [
           2026,
           2026
+        ],
+        "cinemas": [
+          "C01",
+          "C03",
+          "C04",
+          "C05"
         ]
       },
       "effects": [

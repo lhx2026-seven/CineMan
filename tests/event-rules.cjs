@@ -247,3 +247,12 @@ for(let n=26;n<=30;n++){
   }
   console.log('PASS EE032 all five payout ranges, reload, income and once per run');
 }
+
+for(const id of ['eb005','eb010','eb011','ed006','ed007','ed008','eb012','ed004','ee025','ee032']){
+  const e=event(id),ctx=context(e),state=stateFor(e,ctx);
+  for(const cinemaID of ['C01','C02','C03','C04','C05']){
+    const allowed=cinemaID==='C02'?['eb012','ed004','ee025','ee032'].includes(id):id!=='ee025';
+    assert.equal(E.eligible(e,state,{...ctx,cinemaID,property:{...ctx.property,cinemaID}}),allowed,cinemaID+' '+id);
+  }
+}
+console.log('PASS poster event eligibility across five cinemas');
