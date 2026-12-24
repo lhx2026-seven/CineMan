@@ -42,7 +42,7 @@ globalThis.CinemaAnnualResponses = {
       "role": "chairperson",
       "condition": "loss200",
       "trigger": "年度損益為負，支出為收入的200%以內",
-      "text": "緊急支出是刻不容緩的事"
+      "text": "限縮支出是刻不容緩的事"
     },
     {
       "id": "am007",
