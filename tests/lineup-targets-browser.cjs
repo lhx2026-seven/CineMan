@@ -1,12 +1,14 @@
+const isolate=require('./helpers/isolate-random-events.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8178';
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  for(const [id,halls]of[['C01',3],['C02',6],['C03',7],['C04',14],['C05',2]]){
   const page=await browser.newPage({viewport:{width:390,height:1000},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await isolate(page);
   await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=lineup-seed`);await page.locator('#venue-data').waitFor();
   const run=await page.evaluate(({id,halls})=>{for(let i=0;i<300;i++){const run=`lineup-ui-${id}-${i}`,p=CinemaProperty.draw(CinemaDatabase,id,run),a=CinemaRules.generate(CinemaDatabase,id,run,null,p.locationID);if(a.screenCount===halls)return run;}throw Error('seed');},{id,halls});
-  await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=${run}`);await page.locator('#venue-data').waitFor();await page.evaluate(()=>CinemaSave.setEnabled(true));
+  await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=${run}`);await page.locator('#venue-data').waitFor();await page.click('#auto-save-toggle');await page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
   const saved=()=>page.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');
   const read=()=>page.evaluate(()=>CinemaSave.getByRun(new URL(location.href).searchParams.get('run')));
   await page.locator('#tab-budget').click();

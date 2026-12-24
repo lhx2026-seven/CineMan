@@ -50,7 +50,7 @@ The weekly regular-session multiplier is now 3 (previously 4). This applies to f
 
 ## Mandatory low-gross retirement
 
-At the beginning of each operating week, any still-showing film whose **immediately previous week's** finalized gross is below NT$2,000 is forced off. Exactly NT$2,000 survives this specific check. Gross includes that week's regular and special-session income and uses the already rounded per-film amount in the receipt. Lifetime cumulative gross is irrelevant, even if very high.
+Except at Century (C02), at the beginning of each operating week, any still-showing film whose **immediately previous week's** finalized gross is below NT$2,000 is forced off. Exactly NT$2,000 survives this specific check. Gross includes that week's regular and special-session income and uses the already rounded per-film amount in the receipt. Lifetime cumulative gross is irrelevant, even if very high.
 
 This mandatory rule overrides normal/special minimum-run protections; the existing scheduled/probabilistic retirement rules still apply to survivors. The film is marked retiredAt=currentWeek with retirementReason=low-gross. It is removed from remaining screening shares, special-session choices and carry-feature eligibility. A retired MV0503 cannot trigger its opening-week-4 event later.
 
@@ -68,9 +68,11 @@ Tests: `node tests/films.cjs`, `tests/second-run-share-browser.cjs`.
 
 ## Cinema scheduling limits
 
-非單廳戲院採「新片＋同步上映」期望片量，包含當週實際抽到的新片：寶宮4–6部、布洛威8–10部、YLC 10–15部；世紀為約5/3～2倍廳數（下限ceil(廳數×5/3)、上限廳數×2），故2廳4部、3廳5–6部、4廳7–8部、6廳10–12部。公會堂與所有單廳不新增片量目標。
+非單廳戲院採「新片＋同步上映」期望片量，包含當週實際抽到的新片：寶宮4–6部、布洛威8–10部、YLC 10–15部；世紀為約5/3～2倍廳數（下限ceil(廳數×5/3)、上限廳數×2），故2廳4部、3廳5–6部、4廳7–8部、6廳10–12部。公會堂與其他單廳不新增片量目標。
 
-每週先依上週實際票房執行＜2,000元強制下片，保留MV0003在W2必下的規則，再以兩個原本新片池正常抽選（片池不足仍允許少於2部）。新片加入後，依上週單片票房由低到高處理已符合原隨機下片資格的舊片：片量高於下限時沿用原隨機機率；達下限就保護剩餘影片，讓較強舊片留下。仍超過上限時優先淘汰符合下片資格的較弱舊片。非寶宮不為強制達標提早淘汰尚未符合年齡門檻的普通／special片，可能暫時超過上限；開局、強制下片與片池不足也可能低於下限，不補造／復活電影。寶宮原本即有獨立結構性片數限制，非單廳正常上限由3／4放寬為6，保留當週新片及最強舊片，玩家指定沿用的主打仍優先保留。
+世紀換週時保留新片，以影廳數 × 2 為上限。超額時依上週實際上座率由低至高下片，同率時先下較早上映者，再依電影編號排序。取消票房門檻、隨機及固定週次下片，沒有新片時全部續映。
+
+其他戲院每週先依上週實際票房執行＜2,000元強制下片，保留MV0003在W2必下的規則，再以兩個原本新片池正常抽選（片池不足仍允許少於2部）。新片加入後，依上週單片票房由低到高處理已符合原隨機下片資格的舊片：片量高於下限時沿用原隨機機率；達下限就保護剩餘影片，讓較強舊片留下。仍超過上限時優先淘汰符合下片資格的較弱舊片。非寶宮不為強制達標提早淘汰尚未符合年齡門檻的普通／special片，可能暫時超過上限；開局、強制下片與片池不足也可能低於下限，不補造／復活電影。寶宮原本即有獨立結構性片數限制，非單廳正常上限由3／4放寬為6，保留當週新片及最強舊片，玩家指定沿用的主打仍優先保留。
 
 單廳寶宮沿用原規則：兩部新片＋上週票房最高的舊片；第二部舊片須上週至少2,000元且達最高舊片票房50%，最多四部。這個舊的50%第四片條件不再限制非單廳寶宮。既有單廳開局不放MV0001–MV0003規則不變。
 

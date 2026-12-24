@@ -131,7 +131,8 @@
     }
     if(saved.lastSettledWeek!==(previous||null)||JSON.stringify(Object.entries(totals).sort())!==JSON.stringify(Object.entries(saved.totalsByMovie).sort())||JSON.stringify(Object.entries(years).sort())!==JSON.stringify(Object.entries(saved.byYear).sort()))throw Error('票房累計存檔錯誤');return saved;
   }
-  function retireLowGross(movies,ledger,week=movies.lastWeek){
+  function retireLowGross(movies,ledger,week=movies.lastWeek,cinemaID){
+    if(cinemaID==='C02')return movies;
     if(!movies.current.length)return movies;
     const previous=ledger?.receipts.find(r=>r.earnedAt===week-1);
     if(!previous)return movies;
@@ -141,18 +142,29 @@
   }
   function lineupRange(cinemaID,screenCount){
     if(!Number.isInteger(screenCount)||screenCount<1)throw Error('片量目標廳數錯誤');
+    if(cinemaID==='C02')return{min:Math.ceil(screenCount*5/3),max:screenCount*2};
     if(screenCount===1||cinemaID==='C05')return null;
     if(cinemaID==='C01')return{min:4,max:6};
-    if(cinemaID==='C02')return{min:Math.ceil(screenCount*5/3),max:screenCount*2};
     if(cinemaID==='C03')return{min:8,max:10};
     if(cinemaID==='C04')return{min:10,max:15};
     return null;
   }
   function balanceLineup(database,movies,ledger,cinemaID,screenCount){
-    const hard=retireLowGross(movies,ledger,movies.lastWeek);
+    const hard=retireLowGross(movies,ledger,movies.lastWeek,cinemaID);
     const next=hard===movies?{...movies,history:movies.history.map(h=>({...h}))}:hard,now=next.lastWeek;
     const by=new Map(database.movies.map(m=>[m.id,m])),target=lineupRange(cinemaID,screenCount);
     const retire=(h,reason)=>{h.retiredAt=now;h.retirementReason=reason;};
+    if(cinemaID==='C02'){
+      const live=showing(next),excess=live.length-target.max;
+      if(!next.current.length||excess<=0)return next;
+      const receipt=ledger?.receipts.find(r=>r.earnedAt===now-1);
+      const rates=new Map((receipt?.films||[]).map(f=>[f.id,f.rate??0]));
+      const rate=h=>rates.get(h.id)??0;
+      const old=live.filter(h=>!next.current.includes(h.id));
+      old.sort((a,b)=>rate(a)-rate(b)||a.releasedAt-b.releasedAt||a.id.localeCompare(b.id));
+      for(const h of old.slice(0,excess))retire(h,'lineup-cap');
+      return next;
+    }
     // Opening films keep their original expiry odds even below the soft lineup floor.
     for(const h of showing(next))if(h.initial&&R().retirement(by.get(h.id),h,now,next.seed))retire(h,h.id==='MV0003'?'fixed-expiry':'random');
     if(!target){

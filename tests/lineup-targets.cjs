@@ -14,12 +14,12 @@ for(const [id,n] of [['C01',3],['C02',6],['C03',8],['C04',20]]){
  assert.equal(JSON.stringify({movies,l}),before);
  const small=fixture(range.min),retained=B.balanceLineup(db,small,ledger(small),id,n);assert.equal(B.showing(retained).length,range.min);
  const high=small.history.filter(h=>!small.current.includes(h.id)).at(-1).id;assert(B.showing(retained).some(h=>h.id===high));
- const poor=ledger(small);poor.receipts[0].films.forEach(f=>f.gross=1999);const fallen=B.balanceLineup(db,small,poor,id,n);assert.deepEqual(B.showing(fallen).map(h=>h.id),small.current);assert(fallen.history.filter(h=>!small.current.includes(h.id)).every(h=>h.retirementReason==='low-gross'));
+ const poor=ledger(small);poor.receipts[0].films.forEach(f=>f.gross=1999);const fallen=B.balanceLineup(db,small,poor,id,n);if(id==='C02'){assert.deepEqual(fallen,small);continue;}assert.deepEqual(B.showing(fallen).map(h=>h.id),small.current);assert(fallen.history.filter(h=>!small.current.includes(h.id)).every(h=>h.retirementReason==='low-gross'));
 }
 // Make all eligible random rolls hit; only the weakest old titles may leave
 // while the higher previous-week gross titles are protected at the floor.
 const realRetirement=R.retirement;R.retirement=()=>true;
-for(const [id,n]of [['C01',3],['C02',4],['C03',8],['C04',20]]){
+for(const [id,n]of [['C01',3],['C03',8],['C04',20]]){
  const range=B.lineupRange(id,n),m=fixture(range.max+2),l=ledger(m),result=B.balanceLineup(db,m,l,id,n),kept=B.showing(result).filter(h=>!m.current.includes(h.id));
  assert.equal(B.showing(result).length,range.min);assert.deepEqual(kept.map(h=>h.id),m.history.slice(0,-2).slice(-(range.min-2)).map(h=>h.id));
 }
@@ -31,7 +31,8 @@ const long={...fixture(2),history:[{id:'MV0504',releasedAt:9,initial:false,retir
 assert(B.showing(B.balanceLineup(db,long,{receipts:[]},'C04',20)).some(h=>h.id==='MV0504'));
 const initial={...fixture(2),lastWeek:2,history:[{id:'MV0003',releasedAt:1,initial:true,retiredAt:null},...fixture(2).history.map(h=>({...h,releasedAt:2}))]};
 assert.equal(B.balanceLineup(db,initial,{receipts:[]},'C04',20).history.find(h=>h.id==='MV0003').retiredAt,2);
-for(const [id,n]of [['C01',1],['C05',2]]){const m=fixture(12),out=B.balanceLineup(db,m,ledger(m),id,n);for(const h of m.history)assert.equal(out.history.find(x=>x.id===h.id).retiredAt,R.retirement(db.movies.find(x=>x.id===h.id),h,m.lastWeek,m.seed)?m.lastWeek:null);}
+for(const [id,n]of [['C01',1],['C05',2]]){const m=fixture(12),out=B.balanceLineup(db,m,ledger(m),id,n);
+   for(const h of m.history)assert.equal(out.history.find(x=>x.id===h.id).retiredAt,R.retirement(db.movies.find(x=>x.id===h.id),h,m.lastWeek,m.seed)?m.lastWeek:null);}
 // Non-single Baogong retains two new films and up to four best old films.
 const many=fixture(9,3),l=ledger(many),plan=B.screeningPlan(many,'C01',many.current[0],.8,l,3);
 assert.equal(many.history.length-plan.removed.length,6);assert(many.current.every(id=>!plan.removed.includes(id)));
@@ -57,9 +58,19 @@ for(const [cinemaID,screenCount] of [['C01',3],['C02',6],['C03',8],['C04',20],['
   for(const week of [2,3,17]){
    const m={version:1,weeksPerYear:50,seed,lastWeek:week,current:[],history:['MV0001','MV0002'].map(id=>({id,initial:true,releasedAt:1,retiredAt:null}))};
    const before=JSON.stringify(m),out=B.balanceLineup(db,m,{receipts:[]},cinemaID,screenCount);
+   if(cinemaID==='C02'){assert.deepEqual(out,m);continue;}
    for(const h of m.history)assert.equal(out.history.find(x=>x.id===h.id).retiredAt,R.retirement(db.movies.find(x=>x.id===h.id),h,week,seed)?week:null);
    assert.equal(JSON.stringify(m),before);
   }
  }
 }
 console.log('PASS opening films retain W3+ 90% retirement odds below every lineup floor');
+
+for(const count of [7,8,9,10]){
+ const m=fixture(count,2),l=ledger(m);
+ l.receipts[0].films.forEach((f,i)=>{f.rate=[.9,.08,.7,.03,.8,.6,.4,.5][i];f.gross=i===0?0:10000;});
+ const out=B.balanceLineup(db,m,l,'C02',4);
+ assert.deepEqual(out.history.filter(h=>h.retiredAt).map(h=>h.id),count===10?[ids[1],ids[3]]:count===9?[ids[3]]:[]);
+ assert.deepEqual(B.retireLowGross(out,l,20,'C02'),out);
+ assert.deepEqual(B.showing(out).length,Math.min(8,count));
+}
