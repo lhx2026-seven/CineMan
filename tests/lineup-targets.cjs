@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');globalThis.CinemaRules=require('../assignment-rules.js');globalThis.CinemaMovieRules=require('../movie-rules.js');globalThis.CinemaParameters=require('../parameter-rules.js');
 const B=require('../box-office.js'),R=CinemaMovieRules,db=require('../data/movies.json');
-for(const [id,n,range] of [['C01',3,{min:4,max:6}],['C03',5,{min:8,max:10}],['C04',20,{min:10,max:15}],['C02',2,{min:4,max:4}],['C02',3,{min:5,max:6}],['C02',4,{min:7,max:8}],['C02',6,{min:10,max:12}],['C05',2,null],['C01',1,null],['C05',1,null]])assert.deepEqual(B.lineupRange(id,n),range);
+for(const [id,n,range] of [['C01',3,{min:4,max:6}],['C03',5,{min:8,max:10}],['C04',20,{min:10,max:15}],['C02',2,{min:4,max:6}],['C02',3,{min:5,max:6}],['C02',4,{min:7,max:8}],['C02',6,{min:10,max:12}],['C05',2,{min:0,max:6}],['C01',1,{min:0,max:4}],['C05',1,{min:0,max:4}]])assert.deepEqual(B.lineupRange(id,n),range);
 const ids=db.movies.filter(m=>!m.initial&&m.tier!=='special').slice(0,30).map(m=>m.id);
 const fixture=(count,age=6)=>({version:1,weeksPerYear:50,seed:'lineup-target',lastWeek:20,current:ids.slice(count-2,count),history:ids.slice(0,count).map((id,i)=>({id,releasedAt:i>=count-2?20:21-age,initial:false,retiredAt:null}))});
 const ledger=movies=>({receipts:[{earnedAt:19,bookedAt:20,films:movies.history.filter(h=>!movies.current.includes(h.id)).map((h,i)=>({id:h.id,gross:10000+i*10000}))}]});
@@ -31,13 +31,21 @@ const long={...fixture(2),history:[{id:'MV0504',releasedAt:9,initial:false,retir
 assert(B.showing(B.balanceLineup(db,long,{receipts:[]},'C04',20)).some(h=>h.id==='MV0504'));
 const initial={...fixture(2),lastWeek:2,history:[{id:'MV0003',releasedAt:1,initial:true,retiredAt:null},...fixture(2).history.map(h=>({...h,releasedAt:2}))]};
 assert.equal(B.balanceLineup(db,initial,{receipts:[]},'C04',20).history.find(h=>h.id==='MV0003').retiredAt,2);
-for(const [id,n]of [['C01',1],['C05',2]]){const m=fixture(12),out=B.balanceLineup(db,m,ledger(m),id,n);
-   for(const h of m.history)assert.equal(out.history.find(x=>x.id===h.id).retiredAt,R.retirement(db.movies.find(x=>x.id===h.id),h,m.lastWeek,m.seed)?m.lastWeek:null);}
+for(const id of ['C01','C02','C03','C04','C05'])for(const [n,max] of [[1,4],[2,6]]){
+ const m=fixture(12,2),l=ledger(m);
+ l.receipts[0].films.forEach((f,i)=>f.rate=1-i/10);
+ const out=B.balanceLineup(db,m,l,id,n);
+ assert.equal(B.showing(out).length,max);
+ assert(m.current.every(k=>B.showing(out).some(h=>h.id===k)));
+ assert.equal(B.showing(out)[0].id,id==='C02'?ids[0]:ids[12-max]);
+ assert.equal(B.capLineup(out,l,id,n),out);
+ assert.equal(B.showing(B.capLineup({...m,current:[]},l,id,n)).length,max);
+}
 // Non-single Baogong retains two new films and up to four best old films.
 const many=fixture(9,3),l=ledger(many),plan=B.screeningPlan(many,'C01',many.current[0],.8,l,3);
 assert.equal(many.history.length-plan.removed.length,6);assert(many.current.every(id=>!plan.removed.includes(id)));
 assert.equal(many.history.length-B.screeningPlan(many,'C01',many.current[0],.80001,l,3).removed.length,2);
-console.log('PASS soft lineup ranges, ranked floor protection, upper trimming, forced low-gross/fixed expiry, young/special protection, one-screen/public exemptions, deterministic reload and Baogong focus exception');
+console.log('PASS soft lineup ranges, ranked floor protection, upper trimming, forced low-gross/fixed expiry, young/special protection, single and double screen hard caps, deterministic reload and Baogong focus exception');
 
 for(const [cinemaID,screenCount,seats]of[['C01',3,1000],['C02',6,750],['C03',7,1800],['C04',16,2500],['C05',2,450]]){
  let movies=B.hydrate(db,R.resolve(db,'lineup-season-'+cinemaID,screenCount,2022,1)),book=B.createLedger();

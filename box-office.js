@@ -140,10 +140,23 @@
     for(const h of showing(copy))if(earned.has(h.id)&&earned.get(h.id)<2000){h.retiredAt=week;h.retirementReason='low-gross';}
     return copy;
   }
+  function smallLimit(count){return count===1?4:count===2?6:null;}
+  function capLineup(movies,ledger,cinemaID,count,limit=smallLimit(count)){
+    if(!limit)return movies;
+    const live=showing(movies),excess=live.length-limit;
+    if(excess<=0)return movies;
+    const previous=ledger?.receipts.find(r=>r.earnedAt===movies.lastWeek-1);
+    const scores=new Map((previous?.films||[]).map(f=>[f.id,cinemaID==='C02'?f.rate:f.gross]));
+    const old=live.filter(h=>!movies.current.includes(h.id));
+    old.sort((a,b)=>(scores.get(a.id)??0)-(scores.get(b.id)??0)||a.releasedAt-b.releasedAt||a.id.localeCompare(b.id));
+    const removed=new Set(old.slice(0,excess).map(h=>h.id));
+    return {...movies,history:movies.history.map(h=>removed.has(h.id)?{...h,retiredAt:movies.lastWeek,retirementReason:'lineup-cap'}:h)};
+  }
   function lineupRange(cinemaID,screenCount){
     if(!Number.isInteger(screenCount)||screenCount<1)throw Error('片量目標廳數錯誤');
+    if(screenCount<=2)return{min:screenCount===2&&['C01','C02'].includes(cinemaID)?4:0,max:smallLimit(screenCount)};
     if(cinemaID==='C02')return{min:Math.ceil(screenCount*5/3),max:screenCount*2};
-    if(screenCount===1||cinemaID==='C05')return null;
+    if(cinemaID==='C05')return null;
     if(cinemaID==='C01')return{min:4,max:6};
     if(cinemaID==='C03')return{min:8,max:10};
     if(cinemaID==='C04')return{min:10,max:15};
@@ -154,22 +167,12 @@
     const next=hard===movies?{...movies,history:movies.history.map(h=>({...h}))}:hard,now=next.lastWeek;
     const by=new Map(database.movies.map(m=>[m.id,m])),target=lineupRange(cinemaID,screenCount);
     const retire=(h,reason)=>{h.retiredAt=now;h.retirementReason=reason;};
-    if(cinemaID==='C02'){
-      const live=showing(next),excess=live.length-target.max;
-      if(!next.current.length||excess<=0)return next;
-      const receipt=ledger?.receipts.find(r=>r.earnedAt===now-1);
-      const rates=new Map((receipt?.films||[]).map(f=>[f.id,f.rate??0]));
-      const rate=h=>rates.get(h.id)??0;
-      const old=live.filter(h=>!next.current.includes(h.id));
-      old.sort((a,b)=>rate(a)-rate(b)||a.releasedAt-b.releasedAt||a.id.localeCompare(b.id));
-      for(const h of old.slice(0,excess))retire(h,'lineup-cap');
-      return next;
-    }
+    if(cinemaID==='C02')return capLineup(next,ledger,cinemaID,screenCount,next.current.length?target.max:smallLimit(screenCount));
     // Opening films keep their original expiry odds even below the soft lineup floor.
     for(const h of showing(next))if(h.initial&&R().retirement(by.get(h.id),h,now,next.seed))retire(h,h.id==='MV0003'?'fixed-expiry':'random');
-    if(!target){
+    if(!target||target.min===0){
       for(const h of showing(next))if(!h.initial&&R().retirement(by.get(h.id),h,now,next.seed))retire(h,'random');
-      return next;
+      return capLineup(next,ledger,cinemaID,screenCount);
     }
     const previous=ledger?.receipts.find(r=>r.earnedAt===now-1),gross=new Map((previous?.films||[]).map(f=>[f.id,f.gross]));
     const fresh=new Set(next.current),old=showing(next).filter(h=>!fresh.has(h.id)).sort((a,b)=>(gross.get(a.id)||0)-(gross.get(b.id)||0)||a.releasedAt-b.releasedAt||a.id.localeCompare(b.id));
@@ -203,10 +206,11 @@
     let movies=R().releaseWeek(context.database,context.movies,year,week);
     for(const h of movies.history)h.retiredAt??=null;
     // Without new releases the entire previous lineup continues, including Baogong.
-    if(movies.current.length){
+    const count=context.nextScreenCount??context.allocation?.screenCount??1;
+    if(movies.current.length&&count>0){
       for(const h of showing(movies))if(receipt.strategyRetirements.includes(h.id)){h.retiredAt=now;h.retirementReason='baogong-focus';}
-      movies=balanceLineup(context.database,movies,next,context.cinemaID,context.allocation?.screenCount??1);
-    }
+      movies=balanceLineup(context.database,movies,next,context.cinemaID,count);
+    }else movies=capLineup(movies,next,context.cinemaID,count);
     return{movies,ledger:next,year,week,receipt};
   }
   function completeYear(context,ledger){
@@ -215,5 +219,5 @@
     if(receipt?.earnedAt!==now||receipt.accountingYear!==2022+Math.floor((now-1)/50))throw Error('年度尚未結算');
     return releaseAfterSettlement(context,ledger,receipt);
   }
-  const api={extraKey,standardPrice,pricing,hydrate,showing,marketingFactor,specialBaseline,specialGross,carryCandidate,screeningPlan,settle,createLedger,resolveLedger,retireLowGross,lineupRange,balanceLineup,advance,completeYear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaBoxOffice=api;
+  const api={extraKey,standardPrice,pricing,hydrate,showing,marketingFactor,specialBaseline,specialGross,carryCandidate,screeningPlan,settle,createLedger,resolveLedger,retireLowGross,capLineup,lineupRange,balanceLineup,advance,completeYear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaBoxOffice=api;
 })(globalThis);

@@ -75,6 +75,7 @@ function initGame() {
       foodRevenue=CinemaConcessions.resolve(checkpoint?.foodRevenue,currentWeek());
       merchandise=CinemaMerchandise.resolve(checkpoint?.merchandise,currentWeek());
       if(!annualMeeting?.settled)movies=CinemaBoxOffice.retireLowGross(movies,boxOffice,movies.lastWeek,id);
+      if(!annualMeeting?.settled)movies=CinemaBoxOffice.capLineup(movies,boxOffice,id,CinemaHalls.operating(allocation).screenCount);
       distributor=CinemaDistributor.sync(CinemaDistributor.resolve(checkpoint?.distributor,id,movies.seed,currentWeek()),{database:CinemaMovieDatabase,movies,boxOffice,cinemaID:id,now:currentWeek(),year:gameDate.year});
       rent=CinemaRent.sync(checkpoint?.rent,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
       propertyTax=CinemaPropertyTax.sync(checkpoint?.propertyTax,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
@@ -291,6 +292,8 @@ function initGame() {
     const before=currentAllocation,projected=projectedVenue();
     if(JSON.stringify(projected)!==JSON.stringify(before)){
       const values=formValues();currentAllocation=projected;venueScreenCount=Math.max(1,CinemaHalls.operating(projected).screenCount);CinemaVenue.render(projected);
+      const capped=CinemaBoxOffice.capLineup(movies,boxOffice,id,CinemaHalls.operating(projected).screenCount);
+      if(capped!==movies){movies=capped;renderMovieWeek(values);}
       const draft=restoredDraft;restoredDraft=values;renderSpecialPricing(projected);restoredDraft=draft;
       form.elements.featuredSlots.max=String(CinemaFilms.screeningCapacity(venueScreenCount,id));
     }
@@ -932,7 +935,7 @@ function initGame() {
     try {
       const values=formValues(),finishing=annualMeeting?.settled===true,earlyClosing=!finishing&&CinemaEventRules.ending(eventState,currentWeek()),closing=(gameDate.week===50||earlyClosing)&&!finishing;
       if(finishing){
-        const next=CinemaBoxOffice.completeYear({database:CinemaMovieDatabase,movies,cinemaID:id,allocation:CinemaHalls.operating(currentAllocation)},boxOffice);
+        const next=CinemaBoxOffice.completeYear({nextScreenCount:CinemaHalls.operating(projectedVenue(movies.lastWeek+1)).screenCount,database:CinemaMovieDatabase,movies,cinemaID:id,allocation:CinemaHalls.operating(currentAllocation)},boxOffice);
         movies=next.movies;gameDate.year=next.year;gameDate.week=next.week;annualMeeting=null;
         exclusiveFood=CinemaFood.nextYear(`${id}/${runId}`,gameDate.year,exclusiveFood);renderExclusiveFood();
       }else{
@@ -941,7 +944,7 @@ function initGame() {
         const sourceWeek=currentWeek(),eventSettings=CinemaEventRules.settings(eventState,sourceWeek),sourceProfit=financialSummary.weekly.profit,noOperatingHalls=!hasOperatingHall(),plannedConstruction=noOperatingHalls&&(!!currentAllocation.pendingHallWorks?.length||currentAllocation.screens.some(s=>s.underConstructionUntil>sourceWeek));
         const activeAllocation=CinemaHalls.operating(currentAllocation);
         const settlementAllocation=activeAllocation.screenCount?activeAllocation:{...baseAllocation,screenCount:1,totalSeats:1,screens:[{type:'A',name:'停止營業',size:1,underConstructionUntil:999999}],counts:{A:1,B:0,C:0,EXTRA:0}};
-        const next=CinemaBoxOffice.advance({database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
+        const next=CinemaBoxOffice.advance({nextScreenCount:CinemaHalls.operating(projectedVenue(sourceWeek+1)).screenCount,database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
         const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero||noOperatingHalls):null;
         const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero||noOperatingHalls,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
         const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
@@ -953,6 +956,7 @@ function initGame() {
       }
       movies=CinemaEventRules.reissue(movies,eventState,currentWeek());
       projectEventVenue();
+      if(!annualMeeting?.settled)movies=CinemaBoxOffice.capLineup(movies,boxOffice,id,CinemaHalls.operating(currentAllocation).screenCount);
       distributor=CinemaDistributor.sync(distributor,{database:CinemaMovieDatabase,movies,boxOffice,cinemaID:id,now:currentWeek(),year:gameDate.year});
       rent=CinemaRent.sync(rent,property,currentAllocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
       propertyTax=CinemaPropertyTax.sync(propertyTax,property,currentAllocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));

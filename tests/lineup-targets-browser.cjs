@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8178';
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
- for(const [id,halls]of[['C01',3],['C02',6],['C03',7],['C04',14],['C05',2]]){
+ for(const [id,halls]of[['C01',3],['C02',6],['C03',7],['C04',14],['C05',2],['C05',1],['C02',2]]){
   const page=await browser.newPage({viewport:{width:390,height:1000},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await isolate(page);
   await page.goto(`${base}/game.html?cinema=${id}&fresh=1&run=lineup-seed`);await page.locator('#venue-data').waitFor();
@@ -16,7 +16,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8178';
   const counts=[];
   for(let week=1;week<=12;week++){
    await page.locator('#tab-films').click();const s=await read();
-   if(s){const result=await page.evaluate(s=>({live:CinemaBoxOffice.showing(s.movies).length,range:CinemaBoxOffice.lineupRange(s.cinemaID,s.allocation.screenCount)}),s);counts.push(result.live);assert.equal(await page.locator('.film-option:not([hidden])').count(),s.movies.current.length);assert.equal(await page.locator('.old-film').count(),result.live-s.movies.current.length);}
+   if(s){const result=await page.evaluate(s=>({live:CinemaBoxOffice.showing(s.movies).length,range:CinemaBoxOffice.lineupRange(s.cinemaID,s.allocation.screenCount)}),s);counts.push(result.live);if(halls<=2)assert(result.live<=(halls===1?4:6));assert.equal(await page.locator('.film-option:not([hidden])').count(),s.movies.current.length);assert.equal(await page.locator('.old-film').count(),result.live-s.movies.current.length);}
    await page.locator('.film-select').first().click();
    await page.locator('[name=featuredSlots]').evaluate(input=>{input.value=String(Math.floor(Number(input.max)/2));input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));});
    await page.locator('#next-week').click();if(week===1)await page.locator('#ticket-confirm').click();
