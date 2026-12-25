@@ -256,3 +256,34 @@ for(const id of ['eb005','eb010','eb011','ed006','ed007','ed008','eb012','ed004'
   }
 }
 console.log('PASS poster event eligibility across five cinemas');
+
+{
+  const B=require('../box-office.js');
+  for(const promotion of db.events.filter(e=>/^ee01[2-8]$/.test(e.id))){
+    const ctx=context(promotion),week=ctx.week,prior=stateFor(promotion,ctx),effect=promotion.effects[0];
+    const ids=effect.movies||movies.movies.filter(m=>m.seriesID===effect.series).map(m=>m.id);
+    prior.frames.at(-1).liveIDs=ids;
+    const current=['MV0090','MV0091'];
+    ctx.movies={lastWeek:week,current,history:[
+      ...ids.map(id=>({id,releasedAt:week-3,retiredAt:week,retirementReason:'low-gross'})),
+      ...current.map(id=>({id,releasedAt:week,retiredAt:null}))
+    ]};
+    const drawn=E.begin(prior,ctx,{events:[promotion]});
+    assert.equal(drawn.draws.at(-1)?.id,promotion.id);
+    const ledger={receipts:[{earnedAt:week-1,films:ids.map(id=>({id,gross:0}))}]};
+    const active=E.effects(drawn,week);
+    const kept=B.protectEventFilms(movies,ctx.movies,ledger,'C01',2,active);
+    const reload=B.retireLowGross(JSON.parse(JSON.stringify(kept)),ledger,week,'C01',movies);
+    assert.deepEqual(reload,kept);
+    const plan=B.screeningPlan(reload,'C01',current[0],.9,ledger,2,movies);
+    for(const id of ids)assert(plan.shares[id]>0,promotion.id+' '+id);
+    ledger.receipts[0].earnedAt=week;
+    const next=B.retireLowGross({...kept,lastWeek:week+1},ledger,week+1,'C01',movies);
+    assert.deepEqual(B.showing(next).map(h=>h.id),current);
+    if(ids.length>2){
+      ctx.allocation.screens=ctx.allocation.screens.slice(0,1);
+      assert.equal(E.eligible(promotion,prior,ctx),false);
+    }
+  }
+  console.log('PASS EE012–EE018 protect matching films through reload and Baogong focus for one week');
+}

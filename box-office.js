@@ -73,6 +73,8 @@
       if(second&&(gross.get(second.id)||0)>=grossFloor(database,second.id)&&(gross.get(second.id)||0)>=highest*.5)winners.push(second);
       kept=[...fresh,...(screenCount>1?retained.slice(0,Math.max(0,6-fresh.length)):winners)];
     }
+    // A featured-film strategy cannot cancel a film-specific publicity event.
+    for(const h of live)if(h.eventWeek===movies.lastWeek&&!kept.includes(h))kept.push(h);
     if(!movies.current.length)kept=live;
     const keepIDs=new Set(kept.map(h=>h.id));
     const secondary=featured?kept.find(h=>h.id!==selected):null;
@@ -141,7 +143,7 @@
     const previous=ledger?.receipts.find(r=>r.earnedAt===week-1);
     if(!previous)return movies;
     const earned=new Map(previous.films.map(f=>[f.id,f.gross])),copy=structuredClone(movies);
-    for(const h of showing(copy))if(earned.has(h.id)&&earned.get(h.id)<grossFloor(database,h.id)){h.retiredAt=week;h.retirementReason='low-gross';}
+    for(const h of showing(copy))if(h.eventWeek!==week&&earned.has(h.id)&&earned.get(h.id)<grossFloor(database,h.id)){h.retiredAt=week;h.retirementReason='low-gross';}
     return copy;
   }
   function smallLimit(count){return count===1?4:count===2?6:null;}
@@ -151,7 +153,7 @@
     if(excess<=0)return movies;
     const previous=ledger?.receipts.find(r=>r.earnedAt===movies.lastWeek-1);
     const scores=new Map((previous?.films||[]).map(f=>[f.id,cinemaID==='C02'?f.rate:f.gross]));
-    const old=live.filter(h=>!movies.current.includes(h.id));
+    const old=live.filter(h=>!movies.current.includes(h.id)&&h.eventWeek!==movies.lastWeek);
     old.sort((a,b)=>(scores.get(a.id)??0)-(scores.get(b.id)??0)||a.releasedAt-b.releasedAt||a.id.localeCompare(b.id));
     const removed=new Set(old.slice(0,excess).map(h=>h.id));
     return {...movies,history:movies.history.map(h=>removed.has(h.id)?{...h,retiredAt:movies.lastWeek,retirementReason:'lineup-cap'}:h)};
@@ -196,6 +198,27 @@
     }
     return next;
   }
+  function protectEventFilms(database,movies,ledger,cinemaID,count,effects){
+    const week=movies.lastWeek;
+    const targets=effects.filter(e=>e.kind==='attendance'&&(e.movies||e.series));
+    if(!targets.length)return movies;
+    // Events draw from last week's screenings after provisional retirements.
+    // Only undo this transition, never revive a title from an earlier week.
+    const byID=new Map(database.movies.map(m=>[m.id,m]));
+    let changed=false;
+    const history=movies.history.map(h=>{
+      if(h.retiredAt!=null&&h.retiredAt!==week)return h;
+      if(!targets.some(e=>e.movies?.includes(h.id)||(e.series&&e.series===byID.get(h.id)?.seriesID)))return h;
+      if(h.eventWeek===week&&h.retiredAt==null)return h;
+      changed=true;
+      const kept={...h,eventWeek:week,retiredAt:null};
+      delete kept.retirementReason;
+      return kept;
+    });
+    if(!changed)return movies;
+    const limit=cinemaID==='C02'&&count>0&&movies.current.length?lineupRange(cinemaID,count).max:smallLimit(count);
+    return capLineup({...movies,history},ledger,cinemaID,count,limit);
+  }
   function advance(context,ledger,{deferRelease=false,earlyClose=false}={}){
     const now=context.movies.lastWeek;ledger=resolveLedger(ledger,now);if(ledger.lastSettledWeek!==null&&ledger.lastSettledWeek>=now)throw Error('本週已結算');
     const receipt=settle({...context,ledger}),nextNow=now+1,year=2022+Math.floor((nextNow-1)/50);
@@ -223,5 +246,5 @@
     if(receipt?.earnedAt!==now||receipt.accountingYear!==2022+Math.floor((now-1)/50))throw Error('年度尚未結算');
     return releaseAfterSettlement(context,ledger,receipt);
   }
-  const api={extraKey,standardPrice,pricing,hydrate,showing,marketingFactor,specialBaseline,specialGross,carryCandidate,screeningPlan,settle,createLedger,resolveLedger,retireLowGross,capLineup,lineupRange,balanceLineup,advance,completeYear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaBoxOffice=api;
+  const api={protectEventFilms,extraKey,standardPrice,pricing,hydrate,showing,marketingFactor,specialBaseline,specialGross,carryCandidate,screeningPlan,settle,createLedger,resolveLedger,retireLowGross,capLineup,lineupRange,balanceLineup,advance,completeYear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaBoxOffice=api;
 })(globalThis);

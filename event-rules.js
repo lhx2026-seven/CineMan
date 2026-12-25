@@ -115,6 +115,15 @@
     // Film conditions also use the preceding operating week's actual lineup.
     const filmIDs=prior?.liveIDs||[],by=new Map(ctx.database.movies.map(m=>[m.id,m]));
     if(c.movies&&!c.movies.some(id=>filmIDs.includes(id))||c.allMovies&&!c.allMovies.every(id=>filmIDs.includes(id))||c.series&&!filmIDs.some(id=>by.get(id)?.seriesID===c.series)||c.titleContains&&!filmIDs.some(id=>by.get(id)?.title.includes(c.titleContains)))return false;
+    // A series promotion must fit alongside the week's new releases.
+    if(ctx.movies?.current&&(c.movies||c.allMovies||c.series)){
+      const halls=screens.filter(s=>!s.closed).length;
+      if(halls===1||halls===2){
+        const required=new Set(ctx.movies.current);
+        for(const id of filmIDs)if(event.effects.some(e=>e.movies?.includes(id)||(e.series&&e.series===by.get(id)?.seriesID)))required.add(id);
+        if(required.size>(halls===1?4:6))return false;
+      }
+    }
     return true;
   }
   function valueOf(value,ctx,field){
