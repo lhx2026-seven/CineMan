@@ -219,7 +219,7 @@
     return e.kind==='fact'&&e.value===true&&['blockedExit','extinguisher','recheck','shutdownOrder','labor','foodDanger'].includes(e.name);
   }
   function warning(event){
-    if(event.id==='ee029')return false; // 劇組租借視為一般合作邀約。
+    if(['ee001','ee002','ee003','ee004','ee029'].includes(event.id))return false; // 影展及劇組租借視為一般合作邀約。
     return(event.effects||[]).some(adverseEffect)||(event.choices||[]).some(choice=>(choice.effects||[]).some(adverseEffect));}
   function notice(state,week){const d=state.draws.find(d=>d.week===week);if(!d||state.acknowledged.includes(d.key)||postShutdown(state,week)&&!RECOVERY_EVENTS.includes(d.id))return[];return[{id:d.key,title:'本週大事',message:d.message,warning:warning(d),choices:d.applied?[]:d.choices.map(c=>({id:c.id,label:c.label}))}];}
   function acknowledge(state,key){if(state.acknowledged.includes(key))return state;const d=state.draws.find(d=>d.key===key);if(!d?.applied)throw Error('請先完成事件決策');return{...state,acknowledged:[...state.acknowledged,key]};}

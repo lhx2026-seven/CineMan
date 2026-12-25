@@ -9,7 +9,7 @@ for(const width of[320,390,1440]){
  await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');await p.reload();await p.locator('#venue-data').waitFor();assert(await warning.isVisible());
  if(width===390)await p.locator('#event-notice-dialog').screenshot({path:'/tmp/cineman-warning-390.png'});
  await p.locator('#event-notice-actions button').nth(1).click();await p.locator('#event-notice-dialog').waitFor({state:'hidden'});await p.waitForFunction(()=>document.querySelector('#draft-status').textContent==='已自動存檔');assert(await p.evaluate(async()=> (await CinemaSave.getByRun(new URL(location.href).searchParams.get('run'))).eventState.facts.blockedExit));
- for(const id of['ee007','ea001','ee001','ed007','eb011','ec016','ee029']){
+ for(const id of['ee007','ea001','ee001','ee002','ee003','ee004','ed007','eb011','ec016','ee029']){
   const expected=await p.evaluate(id=>{const event=CinemaEventDatabase.events.find(e=>e.id===id),warning=CinemaEventRules.warning(event);CinemaEvents.render({events:[{id,title:'本週大事',message:event.message,warning,choices:event.choices?.map(c=>({id:c.id,label:c.label}))}],onDecision:()=>{}});return{warning,message:event.message,labels:event.choices?.map(c=>c.label)||['了解']};},id);
   assert.equal(await warning.count(),expected.warning?1:0);assert.equal(await p.locator('#event-notice-message').textContent(),(expected.warning?'⚠':'')+expected.message);assert.deepEqual(await p.locator('#event-notice-actions button').allTextContents(),expected.labels);assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));await p.locator('#event-notice-actions button').first().click();
  }
