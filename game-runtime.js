@@ -1980,7 +1980,11 @@ globalThis.CinemaAnnualResponses = {
     if(!id||!showing(movies).some(h=>h.id===id)||ledger.receipts.some(r=>r.featuredID===id&&r.extendedFeatured===true))return null;
     return id;
   }
-  function screeningPlan(movies,cinemaID,selected,featuredShare,ledger,screenCount=1){
+  function grossFloor(database,id){
+    const tier=database?.movies.find(m=>m.id===id)?.tier;
+    return tier==='hit'||tier==='special'?200:2000;
+  }
+  function screeningPlan(movies,cinemaID,selected,featuredShare,ledger,screenCount=1,database=root.CinemaMovieDatabase){
     const live=showing(movies),featured=live.find(h=>h.id===selected);
     const cap=cinemaID==='C01'?(featured&&featuredShare>.8?2:3):live.length;
     const others=live.filter(h=>h.id!==selected).sort((a,b)=>Number(b.releasedAt===featured?.releasedAt&&!!b.initial===!!featured?.initial)-Number(a.releasedAt===featured?.releasedAt&&!!a.initial===!!featured?.initial)||b.releasedAt-a.releasedAt||a.id.localeCompare(b.id));
@@ -1994,7 +1998,7 @@ globalThis.CinemaAnnualResponses = {
       const retained=featured&&!movies.current.includes(featured.id)?[featured,...old.filter(h=>h.id!==featured.id)]:old;
       const winners=retained.slice(0,1),second=retained[1];
       const highest=Math.max(0,...old.map(h=>gross.get(h.id)||0));
-      if(second&&(gross.get(second.id)||0)>=2000&&(gross.get(second.id)||0)>=highest*.5)winners.push(second);
+      if(second&&(gross.get(second.id)||0)>=grossFloor(database,second.id)&&(gross.get(second.id)||0)>=highest*.5)winners.push(second);
       kept=[...fresh,...(screenCount>1?retained.slice(0,Math.max(0,6-fresh.length)):winners)];
     }
     if(!movies.current.length)kept=live;
@@ -2017,7 +2021,7 @@ globalThis.CinemaAnnualResponses = {
     const availableSeats=operating.reduce((sum,s)=>sum+s.size,0);
     if(availableSeats)p.averagePrice=operating.reduce((sum,s)=>sum+s.size*(s.type==='EXTRA'?amount(values[extraKey(s)]):standardPrice(cinemaID,values,allocation.screenCount)),0)/availableSeats;
     const venue={cinemaID,locationID,screenCount:allocation.screenCount},featuredShare=slots/capacity;
-    const plan=screeningPlan(movies,cinemaID,selected,featuredShare,ledger,allocation.screenCount);
+    const plan=screeningPlan(movies,cinemaID,selected,featuredShare,ledger,allocation.screenCount,database);
     const result=live.map(h=>{
       const movie=by.get(h.id),share=plan.shares[h.id],forcedOff=plan.removed.includes(h.id);
       const rawRate=R().attendance(movie,h,now,movies.seed);
@@ -2059,13 +2063,13 @@ globalThis.CinemaAnnualResponses = {
     }
     if(saved.lastSettledWeek!==(previous||null)||JSON.stringify(Object.entries(totals).sort())!==JSON.stringify(Object.entries(saved.totalsByMovie).sort())||JSON.stringify(Object.entries(years).sort())!==JSON.stringify(Object.entries(saved.byYear).sort()))throw Error('票房累計存檔錯誤');return saved;
   }
-  function retireLowGross(movies,ledger,week=movies.lastWeek,cinemaID){
+  function retireLowGross(movies,ledger,week=movies.lastWeek,cinemaID,database=root.CinemaMovieDatabase){
     if(cinemaID==='C02')return movies;
     if(!movies.current.length)return movies;
     const previous=ledger?.receipts.find(r=>r.earnedAt===week-1);
     if(!previous)return movies;
     const earned=new Map(previous.films.map(f=>[f.id,f.gross])),copy=structuredClone(movies);
-    for(const h of showing(copy))if(earned.has(h.id)&&earned.get(h.id)<2000){h.retiredAt=week;h.retirementReason='low-gross';}
+    for(const h of showing(copy))if(earned.has(h.id)&&earned.get(h.id)<grossFloor(database,h.id)){h.retiredAt=week;h.retirementReason='low-gross';}
     return copy;
   }
   function smallLimit(count){return count===1?4:count===2?6:null;}
@@ -2091,7 +2095,7 @@ globalThis.CinemaAnnualResponses = {
     return null;
   }
   function balanceLineup(database,movies,ledger,cinemaID,screenCount){
-    const hard=retireLowGross(movies,ledger,movies.lastWeek,cinemaID);
+    const hard=retireLowGross(movies,ledger,movies.lastWeek,cinemaID,database);
     const next=hard===movies?{...movies,history:movies.history.map(h=>({...h}))}:hard,now=next.lastWeek;
     const by=new Map(database.movies.map(m=>[m.id,m])),target=lineupRange(cinemaID,screenCount);
     const retire=(h,reason)=>{h.retiredAt=now;h.retirementReason=reason;};
@@ -3220,7 +3224,7 @@ function initGame() {
       boxOffice=CinemaBoxOffice.resolveLedger(checkpoint?.boxOffice,currentWeek());
       foodRevenue=CinemaConcessions.resolve(checkpoint?.foodRevenue,currentWeek());
       merchandise=CinemaMerchandise.resolve(checkpoint?.merchandise,currentWeek());
-      if(!annualMeeting?.settled)movies=CinemaBoxOffice.retireLowGross(movies,boxOffice,movies.lastWeek,id);
+      if(!annualMeeting?.settled)movies=CinemaBoxOffice.retireLowGross(movies,boxOffice,movies.lastWeek,id,CinemaMovieDatabase);
       if(!annualMeeting?.settled)movies=CinemaBoxOffice.capLineup(movies,boxOffice,id,CinemaHalls.operating(allocation).screenCount);
       distributor=CinemaDistributor.sync(CinemaDistributor.resolve(checkpoint?.distributor,id,movies.seed,currentWeek()),{database:CinemaMovieDatabase,movies,boxOffice,cinemaID:id,now:currentWeek(),year:gameDate.year});
       rent=CinemaRent.sync(checkpoint?.rent,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
@@ -4044,7 +4048,7 @@ function initGame() {
     }
     const week=currentWeek(),values=formValues();
     const fraction=Number(values.featuredSlots)/CinemaFilms.screeningCapacity(venueScreenCount,id);
-    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount);
+    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount,CinemaMovieDatabase);
     const special=new Set();
     if(!secondRun&&!CinemaEventRules.ticketZero(eventState,week)){
       for(const suffix of ['',2,3,4,5])special.add(values['specialMovie'+suffix]);

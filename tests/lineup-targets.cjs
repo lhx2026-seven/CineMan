@@ -14,7 +14,7 @@ for(const [id,n] of [['C01',3],['C02',6],['C03',8],['C04',20]]){
  assert.equal(JSON.stringify({movies,l}),before);
  const small=fixture(range.min),retained=B.balanceLineup(db,small,ledger(small),id,n);assert.equal(B.showing(retained).length,range.min);
  const high=small.history.filter(h=>!small.current.includes(h.id)).at(-1).id;assert(B.showing(retained).some(h=>h.id===high));
- const poor=ledger(small);poor.receipts[0].films.forEach(f=>f.gross=1999);const fallen=B.balanceLineup(db,small,poor,id,n);if(id==='C02'){assert.deepEqual(fallen,small);continue;}assert.deepEqual(B.showing(fallen).map(h=>h.id),small.current);assert(fallen.history.filter(h=>!small.current.includes(h.id)).every(h=>h.retirementReason==='low-gross'));
+ const poor=ledger(small);poor.receipts[0].films.forEach(f=>f.gross=199);const fallen=B.balanceLineup(db,small,poor,id,n);if(id==='C02'){assert.deepEqual(fallen,small);continue;}assert.deepEqual(B.showing(fallen).map(h=>h.id),small.current);assert(fallen.history.filter(h=>!small.current.includes(h.id)).every(h=>h.retirementReason==='low-gross'));
 }
 // Make all eligible random rolls hit; only the weakest old titles may leave
 // while the higher previous-week gross titles are protected at the floor.

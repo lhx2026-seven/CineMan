@@ -74,7 +74,7 @@ function initGame() {
       boxOffice=CinemaBoxOffice.resolveLedger(checkpoint?.boxOffice,currentWeek());
       foodRevenue=CinemaConcessions.resolve(checkpoint?.foodRevenue,currentWeek());
       merchandise=CinemaMerchandise.resolve(checkpoint?.merchandise,currentWeek());
-      if(!annualMeeting?.settled)movies=CinemaBoxOffice.retireLowGross(movies,boxOffice,movies.lastWeek,id);
+      if(!annualMeeting?.settled)movies=CinemaBoxOffice.retireLowGross(movies,boxOffice,movies.lastWeek,id,CinemaMovieDatabase);
       if(!annualMeeting?.settled)movies=CinemaBoxOffice.capLineup(movies,boxOffice,id,CinemaHalls.operating(allocation).screenCount);
       distributor=CinemaDistributor.sync(CinemaDistributor.resolve(checkpoint?.distributor,id,movies.seed,currentWeek()),{database:CinemaMovieDatabase,movies,boxOffice,cinemaID:id,now:currentWeek(),year:gameDate.year});
       rent=CinemaRent.sync(checkpoint?.rent,property,allocation.totalSeats,CinemaMovieRules.absoluteWeek(gameDate.year,gameDate.week));
@@ -898,7 +898,7 @@ function initGame() {
     }
     const week=currentWeek(),values=formValues();
     const fraction=Number(values.featuredSlots)/CinemaFilms.screeningCapacity(venueScreenCount,id);
-    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount);
+    const plan=CinemaBoxOffice.screeningPlan(movies,id,values.featuredFilm,fraction,boxOffice,venueScreenCount,CinemaMovieDatabase);
     const special=new Set();
     if(!secondRun&&!CinemaEventRules.ticketZero(eventState,week)){
       for(const suffix of ['',2,3,4,5])special.add(values['specialMovie'+suffix]);

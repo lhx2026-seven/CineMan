@@ -1,11 +1,11 @@
 const assert=require('node:assert/strict');globalThis.CinemaRules=require('../assignment-rules.js');globalThis.CinemaMovieRules=require('../movie-rules.js');globalThis.CinemaParameters=require('../parameter-rules.js');const B=require('../box-office.js'),db=require('../data/movies.json');
 const movies={version:1,weeksPerYear:50,seed:'retention',lastWeek:3,current:['MV0054','MV0055'],history:[['MV0056',1],['MV0057',2],['MV0058',1],['MV0054',3],['MV0055',3]].map(([id,releasedAt])=>({id,releasedAt,initial:false,retiredAt:null}))};
 const ledger=(first,second,third=999)=>({receipts:[{earnedAt:1,films:[{id:'MV0057',gross:999999}]},{earnedAt:2,films:[{id:'MV0056',gross:first},{id:'MV0057',gross:second},{id:'MV0058',gross:third}]}]});
-const plan=(l,share=.8,selected='MV0054')=>B.screeningPlan(movies,'C01',selected,share,l);
+const plan=(l,share=.8,selected='MV0054')=>B.screeningPlan(movies,'C01',selected,share,l,1,db);
 assert.deepEqual(plan(ledger(10000,4999)).removed,['MV0057','MV0058']);
 assert.deepEqual(plan(ledger(10000,5000)).removed,['MV0058']);
-assert.deepEqual(plan(ledger(3000,1999)).removed,['MV0057','MV0058']);
-assert.deepEqual(plan(ledger(3000,2000)).removed,['MV0058']);
+assert.deepEqual(plan(ledger(300,199,0)).removed,['MV0057','MV0058']);
+assert.deepEqual(plan(ledger(400,200,0)).removed,['MV0058']);
 assert.deepEqual(plan(ledger(10000,20000)).removed,['MV0058']);
 assert.equal(plan(ledger(10000,4999)).shares.MV0056,(1-.8)/2);
 assert.equal(plan(ledger(10000,5000)).shares.MV0057,(1-.8)/3);
@@ -18,4 +18,4 @@ const allocation={screenCount:10,totalSeats:1000,screens:Array.from({length:10},
 const context={database:db,movies,cinemaID:'C01',locationID:'LOC01',allocation,values:{marketing:5000,ticketFull:300,featuredFilm:'MV0054',featuredSlots:48}};
 const receipt=B.settle({...context,ledger:ledger(10000,5000)});assert.deepEqual(receipt.strategyRetirements,[]);assert.equal(receipt.films.filter(f=>!f.forcedOff).length,5);assert(Math.abs(receipt.films.reduce((s,f)=>s+f.share,0)-1)<1e-12);
 const high=B.settle({...context,values:{...context.values,featuredSlots:49},ledger:ledger(10000,5000)});assert.equal(high.films.filter(f=>!f.forcedOff).length,2);
-console.log('PASS Baogong preserves two new releases, ranks old movies by immediate previous-week gross, inclusive 50%/2000 thresholds, single-screen legacy retention, non-single 4–6 lineup, carry preservation, >80% two-film exception and settlement shares');
+console.log('PASS Baogong preserves two new releases, ranks old movies by immediate previous-week gross, inclusive 50% and hit NT$200 thresholds, single-screen legacy retention, non-single 4–6 lineup, carry preservation, >80% two-film exception and settlement shares');
