@@ -11,6 +11,7 @@ const cinemas = {
   C04: { slug:'ylc', name:'YLC影城', type:'結合商場的大型連鎖影城', color:'#338cff', exterior:'ylc-exterior-v2.webp' },
   C05: { slug:'arthouse', name:'公會堂電影中心', type:'公部門支持的藝術電影院', color:'#58c96b', exterior:'arthouse-exterior.webp' },
 };
+Object.defineProperty(cinemas,Symbol('catalog'),{value:'94eae618-32e4-40a6-8e08-5d41935d0614'});
 const id = new URLSearchParams(location.search).get('cinema');
 const cinema = Object.hasOwn(cinemas, id) ? cinemas[id] : null;
 if (!cinema) {
