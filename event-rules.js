@@ -3,7 +3,7 @@
   const yearOf=w=>2022+Math.floor((w-1)/50),weekOf=w=>(w-1)%50+1;
   const money=n=>Math.round(n+Number.EPSILON*Math.max(1,Math.abs(n))*4);
   const random=(seed,key)=>root.CinemaRules.seededRandom(`events/v1/${seed}/${key}`)();
-  const kinds=new Set(['attendance','lock','expense','regularGross','shutdown','fact','spaceZero','upgrade','closeHall','reissue','foodAdd','foodFactor','foodZero','income','ticketZero','specialBase','end','sellLand','raiseRent','netFactor','specialFactor','costFactor','minimum']);
+  const kinds=new Set(['attendance','lock','expense','regularGross','shutdown','fact','spaceZero','upgrade','closeHall','reissue','foodAdd','foodFactor','foodZero','income','ticketZero','specialBase','end','sellLand','raiseRent','netFactor','specialFactor','costFactor','minimum','netLoss']);
   const RECOVERY_EVENTS=Object.freeze(['eb002','ef001','ef002','ec005','ec007','eb008']);
   const active=(e,w)=>e.start<=w&&w<=e.end;
   const numeric=n=>Number.isSafeInteger(n)&&n>=0;
@@ -19,7 +19,7 @@
     last=0;for(const r of saved.receipts){if(!Number.isInteger(r.earnedAt)||r.earnedAt<=last||(r.bookedAt!==r.earnedAt+1&&!(r.bookedAt===r.earnedAt&&saved.draws.some(d=>/^ee00[1-4]$/.test(d.id)&&d.week===r.earnedAt&&d.applied&&d.choice==='1')))||r.bookedAt>now||r.accountingYear!==yearOf(r.earnedAt)||!numeric(r.gross))throw Error('事件收入紀錄錯誤');last=r.earnedAt;}
     last=0;for(const r of saved.feeReceipts){if(!Number.isInteger(r.week)||r.week<=last||r.week>now||r.year!==yearOf(r.week)||!Number.isSafeInteger(r.rentDelta)||!Number.isSafeInteger(r.taxDelta))throw Error('事件場地費用紀錄錯誤');last=r.week;}
     for(const e of saved.effects){
-      if(['lock','minimum','expense','income','foodAdd','specialBase','sellLand'].includes(e.kind)&&!numeric(e.value)||e.factor!==undefined&&(!Number.isFinite(e.factor)||e.factor<0)||e.set!==undefined&&(!Number.isFinite(e.set)||e.set<0||e.set>1))throw Error('事件效果數值錯誤');
+      if(['lock','minimum','expense','income','foodAdd','specialBase','sellLand','netLoss'].includes(e.kind)&&!numeric(e.value)||e.factor!==undefined&&(!Number.isFinite(e.factor)||e.factor<0)||e.set!==undefined&&(!Number.isFinite(e.set)||e.set<0||e.set>1))throw Error('事件效果數值錯誤');
       if(['closeHall','upgrade'].includes(e.kind)&&(!numeric(e.screenID)||!['VIP','IMAX','4DX'].includes(e.format)))throw Error('事件影廳紀錄錯誤');
       if(e.kind==='upgrade'&&(!Number.isInteger(e.readyAt)||e.readyAt<=e.start||e.end!==e.readyAt-1))throw Error('改裝期限錯誤');
       if(e.kind==='reissue'&&!['MV0504','MV0505'].includes(e.movieID))throw Error('重映片單錯誤');
@@ -77,6 +77,7 @@
     if(c.owned!==undefined&&owner(state,ctx.property,now)!==c.owned||c.originalRented&&ctx.property.tenure!=='rented'||c.notTown&&ctx.property.locationID==='LOC08')return false;
     if(c.excludedLocations?.includes(ctx.property.locationID))return false;
     if(c.priorEvent&&!state.draws.some(d=>d.id===c.priorEvent&&d.applied&&d.week<now))return false;
+    if(c.afterEvent&&!state.draws.some(d=>d.id===c.afterEvent.id&&d.applied&&now-d.week===c.afterEvent.weeks))return false;
     if(c.eventGap&&state.draws.some(d=>c.eventGap.ids.includes(d.id)&&now-d.week<c.eventGap.weeks))return false;
     if(c.recentSpecial&&!state.frames.some(f=>f.week>=now-c.recentSpecial&&f.week<now&&f.specialSessions>0))return false;
     if(c.afterChoice&&!state.draws.some(d=>c.afterChoice.ids.includes(d.id)&&d.applied&&d.choice===c.afterChoice.choice&&now-d.week===c.afterChoice.weeks))return false;
@@ -213,7 +214,7 @@
     const choice=d.choices.find(c=>c.id===choiceID);if(!choice)throw Error('事件選項不存在');d.choice=choiceID;apply(d,next,ctx,choice.effects);return next;
   }
   function adverseEffect(e){
-    if(['expense','lock','minimum','shutdown','foodZero','spaceZero','ticketZero','closeHall','upgrade','end','sellLand','raiseRent'].includes(e.kind))return true;
+    if(['netLoss','expense','lock','minimum','shutdown','foodZero','spaceZero','ticketZero','closeHall','upgrade','end','sellLand','raiseRent'].includes(e.kind))return true;
     if(['attendance','regularGross','foodFactor','netFactor','specialFactor'].includes(e.kind))return e.set===0||e.factor<1;
     if(e.kind==='costFactor')return e.factor>(e.field==='personnel'?1.2:1);
     return e.kind==='fact'&&e.value===true&&['blockedExit','extinguisher','recheck','shutdownOrder','labor','foodDanger'].includes(e.name);
@@ -238,6 +239,7 @@
     }return{rate:Math.max(0,Math.min(1,rate)),zero};
   }
   function netFactor(state,week){return effects(state,week).filter(e=>e.kind==='netFactor').reduce((n,e)=>n*e.factor,1);}
+  function netLoss(state,week){return effects(state,week).filter(e=>e.kind==='netLoss').reduce((n,e)=>n+e.value,0);}
   function regularFactor(state,week){return effects(state,week).filter(e=>e.kind==='regularGross').reduce((n,e)=>n*e.factor,1);}
   function ticketZero(state,week){return effects(state,week).some(e=>e.kind==='ticketZero');}
   function project(base,state,week){
@@ -277,5 +279,5 @@
     return{...state,feeReceipts:[...state.feeReceipts,{week,year:yearOf(week),rentDelta,taxDelta}]};
   }
   function totals(state,now,year){const result={weekly:0,annual:0,premisesWeekly:0,premisesAnnual:0};for(const r of state?.receipts||[])if(r.accountingYear===year){result.annual+=r.gross;if(r.bookedAt===now)result.weekly+=r.gross;}for(const r of state?.feeReceipts||[])if(r.year===year){result.premisesAnnual+=r.rentDelta+r.taxDelta;if(r.week===now)result.premisesWeekly+=r.rentDelta+r.taxDelta;}return result;}
-  const api={releaseNotices,adverseEffect,warning,RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
+  const api={releaseNotices,adverseEffect,warning,RECOVERY_EVENTS,create,resolve,postShutdown,eligible,owner,staffingFollowUp,begin,decide,notice,acknowledge,pending,effects,settings,attendance,netFactor,netLoss,regularFactor,ticketZero,project,reissue,finish,closeYear,ending,billing,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaEventRules=api;
 })(globalThis);

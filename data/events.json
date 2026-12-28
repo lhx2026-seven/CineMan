@@ -707,7 +707,7 @@
     {
       "id": "ec002",
       "message": "空調故障，需維修並提供消費者賠償",
-      "weight": 0.005,
+      "weight": 0.02,
       "repeatable": true,
       "triggerText": "玩家設定設備維護<(廳數*2500)",
       "resultText": "硬體額外支出100,000；雜支額外支出20,000",
@@ -3037,6 +3037,106 @@
           "label": "全部銷毁",
           "resultText": "無收入，無其他影響",
           "effects": []
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea021",
+      "message": "櫃檯清點現金點到冥紙",
+      "weight": 0.005,
+      "repeatable": false,
+      "triggerText": "anytime",
+      "resultText": "拆帳後票房-10000",
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netLoss",
+          "value": 10000
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea022",
+      "message": "股東引介知名風水老師",
+      "weight": 0.33,
+      "repeatable": false,
+      "triggerText": "ea021發生下一週",
+      "resultText": null,
+      "condition": {
+        "afterEvent": {
+          "id": "ea021",
+          "weeks": 1
+        }
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "置之不理",
+          "resultText": "unchange",
+          "effects": []
+        },
+        {
+          "id": "2",
+          "label": "求助老師",
+          "resultText": "本週雜支強制基礎加100000，本週上座率*1.05",
+          "effects": [
+            {
+              "kind": "expense",
+              "field": "other",
+              "value": 100000
+            },
+            {
+              "kind": "attendance",
+              "factor": 1.05,
+              "scope": "all"
+            }
+          ]
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ea023",
+      "message": "VIP廳上演活春宮畫面流出",
+      "weight": 0.01,
+      "repeatable": false,
+      "triggerText": "有VIP廳",
+      "resultText": null,
+      "condition": {
+        "format": "VIP"
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "冷處理",
+          "resultText": "本週上座率*1.2",
+          "effects": [
+            {
+              "kind": "attendance",
+              "factor": 1.2,
+              "scope": "all"
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "向客人求償",
+          "resultText": "本週雜支強制基礎加100000，隔週其他收入200000",
+          "effects": [
+            {
+              "kind": "expense",
+              "field": "other",
+              "value": 100000
+            },
+            {
+              "kind": "income",
+              "value": 200000
+            }
+          ]
         }
       ],
       "enabled": true
