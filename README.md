@@ -13,7 +13,7 @@
 | `data/source/` | 原始Excel資料 |
 | `data/` | 執行資料與匯入設定 |
 | `assets/films/` | filmID對應WebP海報 |
-| `assets/cinemas/` | 戲院圖片：landscape、counters、tickets、projection及optimized響應圖 |
+| `assets/cinemas/` | 戲院圖片：依戲院分目錄，各含optimized響應圖；locked存放成就解鎖戲院素材 |
 | `docs/` | 各項規格、規則與變更紀錄 |
 | `scripts/` | 資料匯入、圖片及runtime建置 |
 | `tests/` | 規則與Playwright瀏覽器檢查 |

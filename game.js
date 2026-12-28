@@ -141,7 +141,7 @@ function initGame() {
     const entry=CinemaScenes.cinemas[id].scenes[scene];
     const asset=fullHouseUnlocked()&&entry.fullHouse?entry.fullHouse:entry;
     const {file,folder,widths,alt}=asset;
-    return {file,scene,src:`assets/cinemas/${folder}/${file}`,srcset:[...widths.map(width=>`assets/cinemas/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} 1774w`].join(', '),alt};
+    return {file,scene,src:`assets/cinemas/${folder}/${file}`,srcset:[...widths.map(width=>`assets/cinemas/${folder}/optimized/${file.replace('.webp',`-${width}.webp`)} ${width}w`),`assets/cinemas/${folder}/${file} 1774w`].join(', '),alt};
   }
   function setScene(image,asset) {
     image.dataset.asset=asset.file;image.dataset.scene=asset.scene;

@@ -65,7 +65,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:8162';
       await reload(year+1);assert.equal(await page.locator('#exclusive-food-name').textContent(),annualFood.actual);
       if([2024,2025].includes(year+1))await page.locator('.counter-scene').screenshot({path:`/tmp/cineman-footer-ticket-${slug}-${year+1}-${width}.png`});
     }
-    assert(fs.existsSync(path.join(__dirname,`../assets/cinemas/projection/${slug}-projection.webp`)),'Projection backup must be retained');
+    assert(fs.existsSync(path.join(__dirname,`../assets/cinemas/${slug}/${slug}-projection.webp`)),'Projection backup must be retained');
     assert.deepEqual(errors,[]);console.log('PASS',id,width,'shared slides across all five years, all four live year boundaries, meeting and reload');
     await page.close();
   }

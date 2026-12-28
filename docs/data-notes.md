@@ -2,7 +2,7 @@
 
 啟動：`python3 -m http.server 8000 --bind 127.0.0.1 --directory /workspace/CineMan`。頁面透過 fetch 讀取 JSON，請透過 HTTP 開啟。
 
-`assets/cinemas/landscape/` 僅保留目前頁面使用的十張圖片：每家各有 exterior（外觀）與 interior（內裝）。原始 JPG 與被取代的外觀圖已清理，可從 Git 歷史找回。
+`assets/cinemas/{slug}/` 僅保留目前頁面使用的十張圖片：每家各有 exterior（外觀）與 interior（內裝）。原始 JPG 與被取代的外觀圖已清理，可從 Git 歷史找回。
 
 `data/cinemas.json` 轉錄使用者提供的 CinemasList.xlsx、LocationsList.xlsx、ScreensList.xlsx 第一張工作表，保留非空白欄名、原始欄名、null、布林與 normal；略過整列空白與無欄名的空白欄。共 31 筆戲院配置、8 筆地點、13 筆影廳類型。不是後端資料庫。
 
@@ -14,7 +14,7 @@
 
 玩家卡片依序展示外觀圖、戲院名稱與類型及選擇鈕、內裝圖，不使用圖片切換按鈕。影廳選項與適用地點不在卡片或選擇摘要中顯示；完整規則仍保留在 data/cinemas.json，以 cinemaID 關聯。
 
-目前使用 assets/cinemas/landscape/ 的十張 AI 重新生成圖片，原生比例 2:1、尺寸 1774×887，依照原本戲院風格重新安排入口／銀幕與座席的橫幅構圖。網頁採 WebP（quality 88），十張合計約 2.8 MiB，未使用舊版 scale 放大補償。桌面版也使用 2:1 圖片比例。
+目前使用 assets/cinemas/{slug}/ 的十張 AI 重新生成圖片，原生比例 2:1、尺寸 1774×887，依照原本戲院風格重新安排入口／銀幕與座席的橫幅構圖。網頁採 WebP（quality 88），十張合計約 2.8 MiB，未使用舊版 scale 放大補償。桌面版也使用 2:1 圖片比例。
 
 選擇頁採有限範圍的 3D 旋轉木馬，以水平弧線排列直立卡片，由左至右為公會堂 C05、世紀 C02、寶宮 C01、布洛威 C03、YLC C04。起始中央視野是寶宮，但沒有選取或聚光；選取後整組沿弧線移動，該卡片來到正中央、放大並亮起聚光，側面卡片朝外轉且向後退。使用 translateZ 與 rotateY 呈現深度，沒有撲克牌式 rotateZ 斜扇。
 

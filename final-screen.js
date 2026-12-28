@@ -58,7 +58,7 @@
     video.load();
     video.hidden=false;
     still.hidden=true;
-    if(cinema.exterior)still.src=video.poster='assets/cinemas/landscape/'+cinema.exterior;
+    if(cinema.exterior)still.src=video.poster='assets/cinemas/'+cinema.slug+'/'+cinema.exterior;
     video.setAttribute('aria-label',cinema.name+'謝幕影片');
     replay.hidden=!source;
     status.textContent='';

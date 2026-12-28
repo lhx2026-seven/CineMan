@@ -30,11 +30,11 @@
 
 ## 圖片來源
 
-- 外觀、影廳：`landscape/{slug}-exterior*.webp`、`{slug}-interior.webp`。
-- outward：`landscape/{slug}-outward-2026-v1.webp`，YLC使用v2，窗景約四樓高度、透明玻璃帷幕與弧形室內圍欄。檔名2026不限制使用年度。
-- 櫃檯：`counters/{slug}-counter-schedule-v1.webp`，場次表為櫃檯景觀的一部分。
-- 電影票：`tickets/{slug}-ticket-2022.webp`，五家皆為2022.01.01；YLC星期六、存根聯與含年份票號一併更新。寶宮保留A199308、手填座位與場次，新增小型2022日期。圖內資訊為固定示意，不連動當局票價、片名或日期。
-- 放映：`projection/{slug}-projection.webp`。
+- 外觀、影廳：`{slug}/{slug}-exterior*.webp`、`{slug}-interior.webp`。
+- outward：`{slug}/{slug}-outward-2026-v1.webp`，YLC使用v2，窗景約四樓高度、透明玻璃帷幕與弧形室內圍欄。檔名2026不限制使用年度。
+- 櫃檯：`{slug}/{slug}-counter-schedule-v1.webp`，場次表為櫃檯景觀的一部分。
+- 電影票：`{slug}/{slug}-ticket-2022.webp`，五家皆為2022.01.01；YLC星期六、存根聯與含年份票號一併更新。寶宮保留A199308、手填座位與場次，新增小型2022日期。圖內資訊為固定示意，不連動當局票價、片名或日期。
+- 放映：`{slug}/{slug}-projection.webp`。
 
 滿場隱藏版：前一年年度稅後獲利嚴格大於 0 時，當年度 `interior`、`projection` 使用 `fullHouse` 圖。2022 沒有前一年紀錄，使用空景；0 或虧損也維持空景。每年重新判斷，不永久解鎖。向後照為男女主角與導演和滿場台灣觀眾合影，女主角使用核准的禮服版本。
 

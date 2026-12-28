@@ -18,7 +18,7 @@
       "name": "寶宮",
       "scenes": {
         "exterior": {
-          "folder": "landscape",
+          "folder": "baogong",
           "file": "baogong-exterior.webp",
           "widths": [
             640,
@@ -28,7 +28,7 @@
           "alt": "寶宮外觀"
         },
         "interior": {
-          "folder": "landscape",
+          "folder": "baogong",
           "file": "baogong-interior.webp",
           "widths": [
             640,
@@ -37,7 +37,7 @@
           ],
           "alt": "寶宮影廳內部",
           "fullHouse": {
-            "folder": "landscape",
+            "folder": "baogong",
             "file": "baogong-interior-full-house.webp",
             "widths": [
               640,
@@ -48,7 +48,7 @@
           }
         },
         "outward": {
-          "folder": "landscape",
+          "folder": "baogong",
           "file": "baogong-outward-2026-v1.webp",
           "widths": [
             640,
@@ -58,7 +58,7 @@
           "alt": "寶宮晴天由戲院內部向外望的景觀"
         },
         "counter": {
-          "folder": "counters",
+          "folder": "baogong",
           "file": "baogong-counter-schedule-v1.webp",
           "widths": [
             960,
@@ -67,7 +67,7 @@
           "alt": "寶宮售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00"
         },
         "ticket": {
-          "folder": "tickets",
+          "folder": "baogong",
           "file": "baogong-ticket-2022.webp",
           "widths": [
             640,
@@ -77,14 +77,14 @@
           "alt": "寶宮單張電影票情境照，日期2022.01.01"
         },
         "projection": {
-          "folder": "projection",
+          "folder": "baogong",
           "file": "baogong-projection.webp",
           "widths": [
             960
           ],
           "alt": "寶宮觀眾席後方與放映窗",
           "fullHouse": {
-            "folder": "projection",
+            "folder": "baogong",
             "file": "baogong-projection-full-house.webp",
             "widths": [
               960,
@@ -100,7 +100,7 @@
       "name": "世紀",
       "scenes": {
         "exterior": {
-          "folder": "landscape",
+          "folder": "century",
           "file": "century-exterior-v2.webp",
           "widths": [
             640,
@@ -110,7 +110,7 @@
           "alt": "世紀外觀"
         },
         "interior": {
-          "folder": "landscape",
+          "folder": "century",
           "file": "century-interior.webp",
           "widths": [
             640,
@@ -119,7 +119,7 @@
           ],
           "alt": "世紀影廳內部",
           "fullHouse": {
-            "folder": "landscape",
+            "folder": "century",
             "file": "century-interior-full-house.webp",
             "widths": [
               640,
@@ -130,7 +130,7 @@
           }
         },
         "outward": {
-          "folder": "landscape",
+          "folder": "century",
           "file": "century-outward-2026-v1.webp",
           "widths": [
             640,
@@ -140,7 +140,7 @@
           "alt": "世紀晴天由戲院內部向外望的景觀"
         },
         "counter": {
-          "folder": "counters",
+          "folder": "century",
           "file": "century-counter-schedule-v1.webp",
           "widths": [
             960,
@@ -149,7 +149,7 @@
           "alt": "世紀售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00"
         },
         "ticket": {
-          "folder": "tickets",
+          "folder": "century",
           "file": "century-ticket-2022.webp",
           "widths": [
             640,
@@ -159,14 +159,14 @@
           "alt": "世紀單張電影票情境照，日期2022.01.01"
         },
         "projection": {
-          "folder": "projection",
+          "folder": "century",
           "file": "century-projection.webp",
           "widths": [
             960
           ],
           "alt": "世紀觀眾席後方與放映窗",
           "fullHouse": {
-            "folder": "projection",
+            "folder": "century",
             "file": "century-projection-full-house.webp",
             "widths": [
               960,
@@ -182,7 +182,7 @@
       "name": "布洛威",
       "scenes": {
         "exterior": {
-          "folder": "landscape",
+          "folder": "broadway",
           "file": "broadway-exterior-v2.webp",
           "widths": [
             640,
@@ -192,7 +192,7 @@
           "alt": "布洛威外觀"
         },
         "interior": {
-          "folder": "landscape",
+          "folder": "broadway",
           "file": "broadway-interior.webp",
           "widths": [
             640,
@@ -201,7 +201,7 @@
           ],
           "alt": "布洛威影廳內部",
           "fullHouse": {
-            "folder": "landscape",
+            "folder": "broadway",
             "file": "broadway-interior-full-house.webp",
             "widths": [
               640,
@@ -212,7 +212,7 @@
           }
         },
         "outward": {
-          "folder": "landscape",
+          "folder": "broadway",
           "file": "broadway-outward-2026-v1.webp",
           "widths": [
             640,
@@ -222,7 +222,7 @@
           "alt": "布洛威晴天由戲院內部向外望的景觀"
         },
         "counter": {
-          "folder": "counters",
+          "folder": "broadway",
           "file": "broadway-counter-schedule-v1.webp",
           "widths": [
             960,
@@ -231,7 +231,7 @@
           "alt": "布洛威售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00"
         },
         "ticket": {
-          "folder": "tickets",
+          "folder": "broadway",
           "file": "broadway-ticket-2022.webp",
           "widths": [
             640,
@@ -241,14 +241,14 @@
           "alt": "布洛威單張電影票情境照，日期2022.01.01"
         },
         "projection": {
-          "folder": "projection",
+          "folder": "broadway",
           "file": "broadway-projection.webp",
           "widths": [
             960
           ],
           "alt": "布洛威觀眾席後方與放映窗",
           "fullHouse": {
-            "folder": "projection",
+            "folder": "broadway",
             "file": "broadway-projection-full-house.webp",
             "widths": [
               960,
@@ -264,7 +264,7 @@
       "name": "YLC",
       "scenes": {
         "exterior": {
-          "folder": "landscape",
+          "folder": "ylc",
           "file": "ylc-exterior-v2.webp",
           "widths": [
             640,
@@ -274,7 +274,7 @@
           "alt": "YLC外觀"
         },
         "interior": {
-          "folder": "landscape",
+          "folder": "ylc",
           "file": "ylc-interior.webp",
           "widths": [
             640,
@@ -283,7 +283,7 @@
           ],
           "alt": "YLC影廳內部",
           "fullHouse": {
-            "folder": "landscape",
+            "folder": "ylc",
             "file": "ylc-interior-full-house.webp",
             "widths": [
               640,
@@ -294,7 +294,7 @@
           }
         },
         "outward": {
-          "folder": "landscape",
+          "folder": "ylc",
           "file": "ylc-outward-2026-v2.webp",
           "widths": [
             640,
@@ -304,7 +304,7 @@
           "alt": "YLC晴天由戲院內部向外望的景觀"
         },
         "counter": {
-          "folder": "counters",
+          "folder": "ylc",
           "file": "ylc-counter-schedule-v1.webp",
           "widths": [
             960,
@@ -313,7 +313,7 @@
           "alt": "YLC售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00"
         },
         "ticket": {
-          "folder": "tickets",
+          "folder": "ylc",
           "file": "ylc-ticket-2022.webp",
           "widths": [
             640,
@@ -323,14 +323,14 @@
           "alt": "YLC單張電影票情境照，日期2022.01.01"
         },
         "projection": {
-          "folder": "projection",
+          "folder": "ylc",
           "file": "ylc-projection.webp",
           "widths": [
             960
           ],
           "alt": "YLC觀眾席後方與放映窗",
           "fullHouse": {
-            "folder": "projection",
+            "folder": "ylc",
             "file": "ylc-projection-full-house.webp",
             "widths": [
               960,
@@ -346,7 +346,7 @@
       "name": "公會堂",
       "scenes": {
         "exterior": {
-          "folder": "landscape",
+          "folder": "arthouse",
           "file": "arthouse-exterior.webp",
           "widths": [
             640,
@@ -356,7 +356,7 @@
           "alt": "公會堂外觀"
         },
         "interior": {
-          "folder": "landscape",
+          "folder": "arthouse",
           "file": "arthouse-interior.webp",
           "widths": [
             640,
@@ -365,7 +365,7 @@
           ],
           "alt": "公會堂影廳內部",
           "fullHouse": {
-            "folder": "landscape",
+            "folder": "arthouse",
             "file": "arthouse-interior-full-house.webp",
             "widths": [
               640,
@@ -376,7 +376,7 @@
           }
         },
         "outward": {
-          "folder": "landscape",
+          "folder": "arthouse",
           "file": "arthouse-outward-2026-v1.webp",
           "widths": [
             640,
@@ -386,7 +386,7 @@
           "alt": "公會堂晴天由戲院內部向外望的景觀"
         },
         "counter": {
-          "folder": "counters",
+          "folder": "arthouse",
           "file": "arthouse-counter-schedule-v1.webp",
           "widths": [
             960,
@@ -395,7 +395,7 @@
           "alt": "公會堂售票櫃台與場次表：魔猴14:00、16:10、20:30；恐怖速食店11:50、18:20；酆都10:00"
         },
         "ticket": {
-          "folder": "tickets",
+          "folder": "arthouse",
           "file": "arthouse-ticket-2022.webp",
           "widths": [
             640,
@@ -405,14 +405,14 @@
           "alt": "公會堂單張電影票情境照，日期2022.01.01"
         },
         "projection": {
-          "folder": "projection",
+          "folder": "arthouse",
           "file": "arthouse-projection.webp",
           "widths": [
             960
           ],
           "alt": "公會堂觀眾席後方與放映窗",
           "fullHouse": {
-            "folder": "projection",
+            "folder": "arthouse",
             "file": "arthouse-projection-full-house.webp",
             "widths": [
               960,

@@ -21,14 +21,14 @@ const root=path.join(__dirname,'..');
   await page.locator('#confirm-selection').click();await page.waitForURL('**/game.html?*',{waitUntil:'domcontentloaded'});await page.locator('#venue-data').waitFor();assert.equal(new URL(page.url()).searchParams.get('cinema'),id);await page.waitForFunction(()=>window.imageAtReveal);
   const visual=await page.evaluate(()=>({src:document.querySelector('#cinema-exterior').currentSrc,sizes:document.querySelector('#cinema-exterior').sizes,footerPriority:document.querySelector('#cinema-counter').fetchPriority,reveal:window.imageAtReveal}));
   const target=new URL(visual.src).pathname.split('/').at(-1);assert([`${stem}-960.webp`,`${stem}-1280.webp`].includes(target),JSON.stringify(visual));assert(visual.reveal.ready,JSON.stringify(visual));assert.equal(visual.sizes,preload[0].sizes);assert.equal(visual.footerPriority,'low');
-  assert(!requests.some(url=>url.endsWith(`/landscape/${stem}.webp`)),requests.join('\n'));
-  const bytes=fs.statSync(path.join(root,'assets/cinemas/optimized',target)).size,original=fs.statSync(path.join(root,'assets/cinemas/landscape',stem+'.webp')).size;assert(bytes<original*.6);
+  assert(!requests.some(url=>url.endsWith(`/${slug}/${stem}.webp`)),requests.join('\n'));
+  const bytes=fs.statSync(path.join(root,'assets/cinemas',slug,'optimized',target)).size,original=fs.statSync(path.join(root,'assets/cinemas',slug,stem+'.webp')).size;assert(bytes<original*.6);
   assert.deepEqual(errors,[]);console.log('PASS',id,`${width}px @${dpr}x`,`${Math.round(original/1024)}→${Math.round(bytes/1024)} KiB`, 'selected hero preloaded, matching responsive source, image ready before reveal, low-priority footer');await page.close();
  }
  for(const failure of['stalled','broken','decode-throws']){
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   if(failure==='decode-throws')await page.addInitScript(()=>HTMLImageElement.prototype.decode=()=>{throw Error('Injected decoder failure');});
-  else await page.route('**/assets/cinemas/optimized/baogong-exterior-*.webp',async route=>{
+  else await page.route('**/assets/cinemas/baogong/optimized/baogong-exterior-*.webp',async route=>{
    if(failure==='stalled')await new Promise(resolve=>setTimeout(resolve,1500));
    try{await route.abort();}catch{}
   });
