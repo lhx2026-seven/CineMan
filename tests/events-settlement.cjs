@@ -80,3 +80,40 @@ const buildingReceipt=B.settle({...context,allocation:allBuilding,values:unselec
 assert.throws(()=>B.settle({...context,allocation:allBuilding,movies:{...context.movies,lastWeek:13},values:unselected}),/請先選擇/);
 assert.throws(()=>B.settle({...context,values:unselected}),/請先選擇/);
 console.log('PASS no operating halls skip feature/slots, no phantom carry or special income, and selection is required again at completion');
+
+// EA021 is a single fixed loss after distributor shares, including zero gross.
+{
+ const D=require('../distributor-rules.js'),events=state('ea021');
+ const ticket=B.settle({...context,events});
+ assert.equal(ticket.total,baseline.total);assert.equal(ticket.netLoss,10000);
+ const sync=r=>D.sync(null,{database:movies,movies:context.movies,boxOffice:{receipts:[r]},cinemaID:'C03',now:3,year:2022});
+ const plain=sync(baseline),changed=sync(ticket);
+ assert.equal(D.totals(plain,3).weekly-D.totals(changed,3).weekly,10000);
+ assert.deepEqual(changed.contracts,plain.contracts);
+ assert.equal(changed.receipts.filter(r=>r.type==='cashLoss').length,1);
+ assert.deepEqual(D.resolve(changed,'C03',context.movies.seed,3),changed);
+ assert.deepEqual(D.sync(changed,{database:movies,movies:context.movies,boxOffice:{receipts:[ticket]},cinemaID:'C03',now:3,year:2022}),changed);
+ const empty=sync({...ticket,total:0,films:ticket.films.map(f=>({...f,gross:0}))});
+ assert.equal(D.totals(empty,3).weekly,-10000);
+ assert.deepEqual(E.resolve(events,2,db),events);
+}
+{
+ const movie={id:'MV0057',title:'測試片',tier:'average'};
+ for(const id of ['ea022','ea023']){
+  const one=state(id,'1'),two=state(id,'2');
+  assert.equal(E.settings(one,2).expenses.other,0);
+  assert.equal(E.settings(two,2).expenses.other,100000);
+  assert.equal(E.settings(two,3).expenses.other,0);
+  assert.equal(E.attendance(one,2,movie,false,.5).rate,id==='ea023'?.6:.5);
+  assert.equal(E.attendance(two,2,movie,false,.5).rate,id==='ea022'?.525:.5);
+  assert.equal(E.attendance(two,3,movie,false,.5).rate,.5);
+  assert.deepEqual(E.resolve(two,2,db),two);
+ }
+ const events=state('ea023','2');
+ const next=E.finish(events,{week:2,halls:2,values:context.values,foodReceipt:{viewers:0,averagePrice:0},ticketReceipt:baseline,profit:0});
+ assert.equal(E.totals(next,2,2022).weekly,0);
+ assert.equal(E.totals(next,3,2022).weekly,200000);
+ assert.equal(E.totals(next,4,2022).weekly,0);
+ assert.deepEqual(E.resolve(next,3,db),next);
+}
+console.log('PASS EA021 fixed post-share loss, zero gross, reload/idempotence; EA022/EA023 choices, one-week expenses/attendance and next-week compensation');

@@ -2061,6 +2061,65 @@
         ],
         "2": []
       }
+    },
+    "ea021": {
+      "condition": {},
+      "effects": [
+        {
+          "kind": "netLoss",
+          "value": 10000
+        }
+      ]
+    },
+    "ea022": {
+      "condition": {
+        "afterEvent": {
+          "id": "ea021",
+          "weeks": 1
+        }
+      },
+      "effects": [],
+      "choices": {
+        "1": [],
+        "2": [
+          {
+            "kind": "expense",
+            "field": "other",
+            "value": 100000
+          },
+          {
+            "kind": "attendance",
+            "factor": 1.05,
+            "scope": "all"
+          }
+        ]
+      }
+    },
+    "ea023": {
+      "condition": {
+        "format": "VIP"
+      },
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "attendance",
+            "factor": 1.2,
+            "scope": "all"
+          }
+        ],
+        "2": [
+          {
+            "kind": "expense",
+            "field": "other",
+            "value": 100000
+          },
+          {
+            "kind": "income",
+            "value": 200000
+          }
+        ]
+      }
     }
   }
 }
