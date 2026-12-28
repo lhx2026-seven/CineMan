@@ -7,7 +7,7 @@
 ## 歸檔方式
 
 ```text
-achievement-unlocks/
+assets/cinemas/locked/
   README.md
   芳高亭/
     exterior.png
