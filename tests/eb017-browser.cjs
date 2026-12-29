@@ -18,7 +18,7 @@ const base=process.env.CINEMAN_BASE_URL||'http://127.0.0.1:3011';
   assert((await page.locator('#event-notice-dialog').textContent()).includes('員工認為外務過多，排班意願低落'));
   const staffing=page.locator('[name=staffing]'),prior=await staffing.inputValue();await page.locator('#event-notice-actions button').nth(Number(choice)-1).click();const selected=await save();
   assert.equal(selected.eventState.draws.at(-1).id,'eb017');assert.equal(selected.eventState.draws.at(-1).choice,choice);
-  assert.equal(await staffing.isDisabled(),choice==='1');if(choice==='1')assert(await staffing.evaluate(e=>e.amountButtons.every(b=>b.disabled)));if(choice==='1')assert.equal(Number(await staffing.inputValue()),(selected.allocation.screenCount+1)*15000);
+  assert.equal(await staffing.isDisabled(),choice==='1');if(choice==='1')assert.equal(Number(await staffing.inputValue()),(selected.allocation.screenCount+1)*15000);
   await page.reload();await page.locator('#venue-data').waitFor();assert(await page.locator('#event-notice-dialog').isHidden());assert.equal(await staffing.isDisabled(),choice==='1');
   await page.evaluate(()=>CinemaEventDatabase.events.find(e=>e.id==='eb017').enabled=false);await next(3);const after=await save();assert(await staffing.isEnabled());assert.equal(await staffing.inputValue(),prior);
   assert.equal(after.foodRevenue.receipts.at(-1).eventAdjustment.factor,choice==='1'?2:.1);

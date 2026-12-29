@@ -861,31 +861,3 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
 #auto-save-toggle { position:relative }
 #auto-save-toggle::before { content:""; position:absolute; inset:-6px 0 }
 @media(max-width:760px){ .game-save-bar { width:calc(100% - 24px); margin:3px 12px } }
-
-/* One-tick adjustments for administration and sales; film strategy stays unchanged. */
-.has-amount-steps > span:not(.amount-step-values):not(.amount-step-track) { display:none; }
-.input-wrap.amount-slider.has-amount-steps { grid-template-columns:minmax(0,1fr); padding:3px 6px 2px; }
-.amount-step-values { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; width:100%; gap:2px; grid-column:1/-1; }
-.amount-step-values .amount-value { grid-column:2; width:auto; margin:0; text-align:center; white-space:nowrap; }
-/* The visible control is 28px; its transparent touch target remains 44px. */
-.amount-step { position:relative; isolation:isolate; display:grid; place-items:center; width:44px; height:36px; min-width:44px; min-height:36px; padding:0; border:0; border-radius:5px; background:none; color:#dec59b; font:17px/1 var(--ui-font); cursor:pointer; touch-action:manipulation; }
-.amount-step::before { content:""; position:absolute; z-index:-1; width:28px; height:28px; box-sizing:border-box; border:1px solid #c7aa7255; border-radius:5px; background:#14110c; pointer-events:none; }
-.amount-step::after { content:""; position:absolute; inset:-4px 0; }
-.amount-step:disabled { opacity:.25; cursor:default; }
-.amount-step:focus-visible { outline:none; }
-.amount-step:focus-visible::before { outline:2px solid #ffd47c; outline-offset:2px; }
-.amount-step:active:not(:disabled)::before { background:#c7aa7226; }
-.amount-step-track { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; gap:8px; grid-column:1/-1; min-width:0; width:100%; }
-.amount-step-track input.amount-range { grid-column:2 !important; width:100%; min-width:0; }
-.amount-step-special { grid-template-columns:max-content 44px 44px; justify-content:start; gap:6px; }
-.amount-step-special .amount-value { grid-column:1; text-align:left; }
-#special-ticket-fields .input-wrap.has-amount-steps { height:auto; min-height:46px; }
-@media(max-width:760px) {
- .budget-field { grid-template-columns:104px minmax(0,1fr); }
- .amount-step-track { gap:6px; }
- .amount-step-values .amount-value { font-size:12px; }
- #panel-pricing .food-grid, #panel-pricing .merch-grid { grid-template-columns:minmax(0,1fr); }
- #special-ticket-fields { grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
-}
-.input-wrap.has-amount-steps > .amount-step-values { display:grid; }
-#panel-pricing #special-ticket-fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); }
