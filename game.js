@@ -705,7 +705,6 @@ function initGame() {
       settings.disabled = !enabled;
       form.elements[`${item}Enabled`].setAttribute('aria-expanded', String(enabled));
     }
-    CinemaParameters.syncSliders(form);
     const shutdown=isShutdownWeek();updateFilmSelectionLock(shutdown);
     updateHallControls();
     const featured = form.querySelector('input[name="featuredFilm"]:checked');
