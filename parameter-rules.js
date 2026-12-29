@@ -299,9 +299,24 @@
       input.closest('.standard-ticket-grid').append(input);
       input.setAttribute('aria-label','全票票價，同步計算其他票種');
     }
+    addInlineAdjusters(input,wrap);
     syncSlider(input);
   }
   const budgetNames=Object.freeze(['staffing','foodCost','maintenance','marketing','consumables']);
+  function addInlineAdjusters(input,wrap){
+    if(!['staffing','foodCost','maintenance','marketing','consumables','activationRate','ticketFull','secondRunPrice','popcornPrice','drinkPrice','exclusiveFoodPrice','posterPrice','figurePrice'].includes(input.name)&&!input.name.startsWith('ticketExtra_'))return;
+    const ticket=['ticketFull','secondRunPrice'].includes(input.name),special=input.name.startsWith('ticketExtra_');
+    const container=ticket?input.parentElement:wrap;
+    container.classList.add('inline-adjust-host');
+    if(ticket)container.classList.add('inline-adjust-ticket');
+    if(special)container.classList.add('inline-adjust-special');
+    const names={staffing:'人力預算',foodCost:'餐飲成本',maintenance:'硬體維護',marketing:'行銷宣傳',consumables:'雜支',activationRate:'空間活化',ticketFull:'全票票價',secondRunPrice:'電影票價',popcornPrice:'爆米花售價',drinkPrice:'飲料售價',exclusiveFoodPrice:'獨家餐飲售價',posterPrice:'獨家海報售價',figurePrice:'獨家公仔售價'};
+    const name=names[input.name]||input.name.replace('ticketExtra_','')+'票價';
+    input.inlineAdjusters=[-1,1].map(direction=>{
+      const b=document.createElement('button');b.type='button';b.className='inline-adjust '+(direction<0?'inline-adjust-minus':'inline-adjust-plus');b.textContent=direction<0?'−':'＋';b.setAttribute('aria-label',(direction<0?'減少':'增加')+name);b.setAttribute('aria-controls',input.id);
+      b.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(input.matches(':disabled'))return;const old=input.value;if(direction<0)input.stepDown();else input.stepUp();if(input.value!==old){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}syncSlider(input);});container.append(b);return b;
+    });
+  }
   function syncSlider(input) {
     // A range with no value attribute falls back to its midpoint on native reset.
     if((budgetNames.includes(input.name)||input.closest('#panel-pricing'))&&input.defaultValue!==input.value)input.defaultValue=input.value;
@@ -311,6 +326,7 @@
       const unit=document.createElement('small');unit.className='amount-unit';unit.id='activation-kind';unit.textContent=`（${input.dataset.amountUnit}）`;
       input.amountOutput.append(unit);
     }
+    if(input.inlineAdjusters){input.inlineAdjusters[0].disabled=input.matches(':disabled')||Number(input.value)<=Number(input.min);input.inlineAdjusters[1].disabled=input.matches(':disabled')||Number(input.value)>=Number(input.max);}
     input.setAttribute('aria-valuetext',`NT$ ${value}${input.dataset.amountUnit?'，'+input.dataset.amountUnit:''}`);
   }
   function syncSliders(form,changed) {

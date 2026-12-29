@@ -861,3 +861,19 @@ body.game-page #hall-alter-dialog button#hall-alter-confirm:disabled { color:#85
 #auto-save-toggle { position:relative }
 #auto-save-toggle::before { content:""; position:absolute; inset:-6px 0 }
 @media(max-width:760px){ .game-save-bar { width:calc(100% - 24px); margin:3px 12px } }
+
+/* Small controls overlay existing whitespace without changing field layout. */
+.inline-adjust-host { position:relative; }
+.inline-adjust { position:absolute; z-index:1; top:3px; display:grid; place-items:center; width:18px; height:18px; min-width:0; min-height:0; padding:0; margin:0; border:1px solid #c7aa724d; border-radius:4px; background:#100e09; color:#dec59b; font:13px/1 var(--ui-font); cursor:pointer; }
+.inline-adjust-minus { left:4px; }
+.inline-adjust-plus { right:4px; }
+.inline-adjust:disabled { opacity:.25; cursor:default; }
+.inline-adjust:focus-visible { outline:1px solid #ffd47c; outline-offset:1px; }
+.inline-adjust-ticket > .inline-adjust { top:auto; bottom:18px; }
+.inline-adjust-ticket > .inline-adjust-minus { left:0; }
+.inline-adjust-ticket > .inline-adjust-plus { right:0; }
+.inline-adjust-special > .inline-adjust-minus { left:auto; right:24px; }
+.inline-adjust-special > .inline-adjust-plus { right:3px; }
+/* Only the standard ticket track is shortened to leave room for its end buttons. */
+.inline-adjust-host.inline-adjust-ticket > input.amount-range { width:calc(100% - 52px); margin-inline:26px; }
+.inline-adjust-ticket > .inline-adjust { bottom:5px; }
