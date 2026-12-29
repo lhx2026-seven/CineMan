@@ -954,7 +954,7 @@ function initGame() {
         const next=CinemaBoxOffice.advance({nextScreenCount:CinemaHalls.operating(projectedVenue(sourceWeek+1)).screenCount,database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
         const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero||noOperatingHalls):null;
         const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero||noOperatingHalls,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
-        const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
+        const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values,runId);
         const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),CinemaHalls.expenses(hallManagement,sourceWeek),eventSettings.expenses,eventSettings.costFactors);
         eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,noOperatingHalls,plannedConstruction,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
         restoreEventBudgets(values);

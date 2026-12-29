@@ -1,3 +1,5 @@
+// The legacy regression scenarios use the lower endpoint; random ranges are tested separately.
+globalThis.CinemaRules={seededRandom:()=>()=>0};
 const assert=require('node:assert/strict'),M=require('../merchandise-rules.js');
 for(const [price,pct]of[[0,100],[100,100],[101,90],[300,90],[301,70],[500,70],[501,50],[1000,50]]){const s=M.calculate('poster',100,price,1000);assert.equal(s.sold,pct);assert.equal(s.gross,pct*price);}
 for(const [price,pct]of[[0,100],[500,100],[501,90],[1000,90],[1001,50],[3000,50],[3001,10],[10000,10]])assert.equal(M.calculate('figure',100,price,1000).sold,pct);
