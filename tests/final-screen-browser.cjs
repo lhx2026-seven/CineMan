@@ -33,7 +33,7 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  }
  await p.waitForFunction(()=>document.querySelector('#final-film video').currentTime>0,null,{timeout:6000});
  const slug={C01:'baogong',C02:'century',C03:'broadway',C04:'ylc',C05:'arthouse'}[id];
- assert.equal(await video.getAttribute('src'),'assets/endings/'+slug+'.mp4');
+ assert.equal((await video.getAttribute('src')).split('?')[0],'assets/endings/'+slug+'.mp4');if(id==='C04')assert((await video.getAttribute('src')).includes('?v=1f33dca7f0a2'));
  assert.equal(await video.evaluate(v=>v.videoWidth),1280);
  assert(await p.locator('#final-response').isVisible());
  assert.equal(await p.locator('#final-open-report').textContent(),'點點滴滴');
@@ -78,7 +78,7 @@ for(const width of [390,1440].filter(w=>!process.env.CINEMAN_TEST_WIDTH||w===Num
  assert.equal(await video.getAttribute('src'),null);
  assert(await video.evaluate(v=>!!v.poster));
  if(id==='C01'&&width===390){
-  await p.route('**/assets/endings/*.mp4',route=>route.abort());
+  await p.route('**/assets/endings/*.mp4*',route=>route.abort());
   await p.click('#final-replay');
   await p.locator('#final-film-status').filter({hasText:'無法播放'}).waitFor({timeout:5000});
   await p.click('#final-open-report');

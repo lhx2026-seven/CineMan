@@ -2998,7 +2998,7 @@ globalThis.CinemaFinalResponses={"fin01":{"trigger":"連5年度損益皆為負",
   function setupFilm(dialog,cinema,playFilm){
     const video=dialog.querySelector('#final-film video'),still=dialog.querySelector('#final-film img');
     const replay=dialog.querySelector('#final-replay'),status=dialog.querySelector('#final-film-status');
-    const source=cinema.slug && 'assets/endings/'+cinema.slug+'.mp4';
+    const source=cinema.slug && 'assets/endings/'+cinema.slug+'.mp4'+(cinema.slug==='ylc'?'?v=1f33dca7f0a2':'');
     video.pause();
     video.onerror=null;
     video.removeAttribute('src');
