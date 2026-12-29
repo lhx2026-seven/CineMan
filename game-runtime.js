@@ -1216,9 +1216,20 @@ globalThis.CinemaPosterVariants={
 (function(root){
   const KINDS=['poster','figure'],integer=n=>Number.isSafeInteger(n)&&n>=0;
   function create(){return{version:1,lastSettledWeek:null,stock:{poster:0,figure:0},receipts:[]};}
-  function calculate(kind,available,price,viewers,expired=false){
+  function percentRange(kind,available,price){
+    return kind==='poster'?(price<=100?[100,100]:price<=300?[90,95]:price<=500?[70,80]:[50,60]):(available<10||price<=500?[100,100]:price<=1000?[90,95]:price<=3000?[50,70]:[10,30]);
+  }
+  function drawPercent(kind,available,price,week,seed){
+    const [min,max]=percentRange(kind,available,price);
+    const rules=root.CinemaRules||(typeof module!=='undefined'&&module.exports?require('./assignment-rules.js'):null);
+    return min+Math.floor(rules.seededRandom(`merchandise/v3/${seed}/${week}/${kind}`)()*(max-min+1));
+  }
+  function calculate(kind,available,price,viewers,expired=false,drawnPercent){
     if(!KINDS.includes(kind)||!integer(available)||!integer(viewers)||!integer(price)||price>(kind==='poster'?1000:10000))throw Error('周邊銷售參數錯誤');
-    const percent=expired?0:kind==='poster'?(price<=100?100:price<=300?90:price<=500?70:50):(available<10?100:price<=500?100:price<=1000?90:price<=3000?50:10);
+    const legacyPercent=expired?0:kind==='poster'?(price<=100?100:price<=300?90:price<=500?70:50):(available<10?100:price<=500?100:price<=1000?90:price<=3000?50:10);
+    const percent=drawnPercent===undefined?legacyPercent:drawnPercent;
+    const [min,max]=expired?[0,0]:percentRange(kind,available,price);
+    if(drawnPercent!==undefined&&(!Number.isInteger(percent)||percent<min||percent>max))throw Error('周邊銷售比例錯誤');
     const sold=Math.min(available,viewers,Math.round(available*percent/100)),gross=sold*price;if(!integer(gross))throw Error('周邊收入超出範圍');
     return{percent,sold,remaining:available-sold,gross};
   }
@@ -1230,12 +1241,13 @@ globalThis.CinemaPosterVariants={
     let sold=item.sold;for(const b of next){const count=Math.min(sold,b.remaining);b.remaining-=count;sold-=count;}
     return next.filter(b=>b.remaining>0);
   }
-  function batchSale(kind,batches,produced,price,viewers,week,scrap){
+  function batchSale(kind,batches,produced,price,viewers,week,scrap,salesSeed){
     const next=scrap?[]:batches.map(b=>({...b}));
     if(produced)next.push({producedAt:week,remaining:produced});
     const available=next.reduce((sum,b)=>sum+b.remaining,0);
     const sellable=next.filter(b=>week-b.producedAt<4).reduce((sum,b)=>sum+b.remaining,0);
-    const sale=calculate(kind,sellable,price,viewers,sellable===0);
+    const percent=salesSeed===undefined?undefined:sellable===0?0:drawPercent(kind,sellable,price,week,salesSeed);
+    const sale=calculate(kind,sellable,price,viewers,sellable===0,percent);
     let sold=sale.sold;for(const b of next){if(week-b.producedAt>=4)continue;const count=Math.min(sold,b.remaining);b.remaining-=count;sold-=count;}
     // Expired stock has identical behavior forever. Keep one bucket rather than
     // copying every old batch into each later weekly receipt.
@@ -1246,7 +1258,7 @@ globalThis.CinemaPosterVariants={
   }
   function inventoryBatches(state,kind){
     const last=state.receipts.at(-1)?.items[kind];
-    if(last?.salesVersion===2)return last.batches;
+    if(last?.salesVersion===2||last?.salesVersion===3)return last.batches;
     let batches=[];for(const r of state.receipts)batches=legacyBatches(batches,r.items[kind],r.earnedAt);
     return batches;
   }
@@ -1263,8 +1275,9 @@ globalThis.CinemaPosterVariants={
         if(!i||typeof i.enabled!=='boolean'||typeof i.scrap!=='boolean'||!integer(i.produced)||!integer(i.discarded)||i.opening!==stock[kind]||i.discarded!==(i.scrap?stock[kind]:0)||!i.enabled&&i.produced!==0)throw Error('周邊庫存紀錄錯誤');
         if(i.enabled&&starts[kind]===null)starts[kind]=r.earnedAt;
         let sale;
-        if(i.salesVersion===2){
-          sale=batchSale(kind,batches[kind],i.produced,i.price,i.enabled?r.viewers:0,r.earnedAt,i.scrap);
+        if(i.salesVersion===2||i.salesVersion===3){
+          if(i.salesVersion===3&&(typeof r.salesSeed!=='string'||!r.salesSeed))throw Error('周邊亂數種子錯誤');
+          sale=batchSale(kind,batches[kind],i.produced,i.price,i.enabled?r.viewers:0,r.earnedAt,i.scrap,i.salesVersion===3?r.salesSeed:undefined);
           if(!Array.isArray(i.batches)||i.batches.length!==sale.batches.length||i.batches.some((b,n)=>b.producedAt!==sale.batches[n].producedAt||b.remaining!==sale.batches[n].remaining))throw Error('周邊批次庫存錯誤');
           batches[kind]=sale.batches;
         }else{
@@ -1280,15 +1293,16 @@ globalThis.CinemaPosterVariants={
     }
     if(saved.lastSettledWeek!==(previous||null)||KINDS.some(k=>saved.stock[k]!==stock[k]))throw Error('剩餘庫存合計錯誤');return structuredClone(saved);
   }
-  function advance(state,ticketReceipt,values){
+  function advance(state,ticketReceipt,values,salesSeed='merchandise'){
+    if(typeof salesSeed!=='string'||!salesSeed)throw Error('周邊亂數種子錯誤');
     const now=ticketReceipt.earnedAt;if(!Number.isInteger(now)||now<1||ticketReceipt.bookedAt!==now+1||state.lastSettledWeek!==null&&now!==state.lastSettledWeek+1)throw Error('周邊收入重複或錯週結算');
     const viewers=ticketReceipt.films.reduce((sum,f)=>{if(!integer(f.dailyViewers)||!integer(f.specialViewers))throw Error('周邊觀影人次錯誤');return sum+f.dailyViewers*3+f.specialViewers;},0),items={},stock={};let total=0;
     for(const kind of KINDS){
       const opening=state.stock[kind],enabled=values[kind+'Enabled']===true,scrap=values[kind+'Scrap']===true,discarded=scrap?opening:0,produced=enabled?Number(values[kind+'Quantity']):0,price=Number(values[kind+'Price']??0);if(!integer(produced))throw Error('周邊追加量須為非負整數');
-      const sale=batchSale(kind,inventoryBatches(state,kind),produced,price,enabled?viewers:0,now,scrap);
-      stock[kind]=sale.remaining;total+=sale.gross;items[kind]={enabled,scrap,salesVersion:2,opening,discarded,produced,price,...sale};
+      const sale=batchSale(kind,inventoryBatches(state,kind),produced,price,enabled?viewers:0,now,scrap,salesSeed);
+      stock[kind]=sale.remaining;total+=sale.gross;items[kind]={enabled,scrap,salesVersion:3,opening,discarded,produced,price,...sale};
     }
-    return{version:1,lastSettledWeek:now,stock,receipts:[...state.receipts,{earnedAt:now,bookedAt:now+1,viewers,items,total,...(ticketReceipt.accountingYear!==undefined?{accountingYear:ticketReceipt.accountingYear}:{})}]};
+    return{version:1,lastSettledWeek:now,stock,receipts:[...state.receipts,{earnedAt:now,bookedAt:now+1,salesSeed,viewers,items,total,...(ticketReceipt.accountingYear!==undefined?{accountingYear:ticketReceipt.accountingYear}:{})}]};
   }
   function totals(state,now,year=2022+Math.floor((now-1)/50)){return{weekly:(state?.receipts||[]).filter(r=>r.bookedAt===now&&(r.accountingYear??(2022+Math.floor((r.bookedAt-1)/50)))===year).reduce((s,r)=>s+r.total,0),annual:(state?.receipts||[]).filter(r=>(r.accountingYear??(2022+Math.floor((r.bookedAt-1)/50)))===year).reduce((s,r)=>s+r.total,0)};}
   const api={KINDS,create,calculate,resolve,advance,totals};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CinemaMerchandise=api;
@@ -4140,7 +4154,7 @@ function initGame() {
         const next=CinemaBoxOffice.advance({nextScreenCount:CinemaHalls.operating(projectedVenue(sourceWeek+1)).screenCount,database:CinemaMovieDatabase,movies,cinemaID:id,locationID:property.locationID,allocation:settlementAllocation,values,events:eventState},boxOffice,{deferRelease:closing,earlyClose:earlyClosing});
         const nextActivation=activation?CinemaActivation.advance(activation,movies.lastWeek,next.receipt.films.reduce((sum,f)=>sum+f.dailyViewers,0),runId,next.receipt.accountingYear,eventSettings.spaceZero||noOperatingHalls):null;
         const nextFood=CinemaConcessions.advance(foodRevenue,next.receipt,values,exclusiveFood,runId,venueScreenCount,Math.max(1,activeAllocation.totalSeats),{zero:eventSettings.foodZero||noOperatingHalls,factor:eventSettings.foodFactor,add:eventSettings.foodAdd});
-        const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values);
+        const nextMerchandise=CinemaMerchandise.advance(merchandise,next.receipt,values,runId);
         const nextExpenses=CinemaOperatingExpenses.advance(operatingExpenses,next.receipt,values,nextMerchandise.receipts.at(-1),CinemaHalls.expenses(hallManagement,sourceWeek),eventSettings.expenses,eventSettings.costFactors);
         eventState=CinemaEventRules.finish(eventState,{week:sourceWeek,halls:currentAllocation.screenCount,noOperatingHalls,plannedConstruction,values,foodReceipt:nextFood.receipts.at(-1),merchandiseReceipt:nextMerchandise.receipts.at(-1),ticketReceipt:next.receipt,profit:sourceProfit});
         restoreEventBudgets(values);
