@@ -117,3 +117,24 @@ console.log('PASS no operating halls skip feature/slots, no phantom carry or spe
  assert.deepEqual(E.resolve(next,3,db),next);
 }
 console.log('PASS EA021 fixed post-share loss, zero gross, reload/idempotence; EA022/EA023 choices, one-week expenses/attendance and next-week compensation');
+
+{
+ const reward=state('eb017','1'),force=state('eb017','2');
+ assert.equal(E.settings(reward,2).locks.staffing,45000);assert.equal(E.settings(reward,2).foodFactor,2);
+ assert.equal(E.settings(force,2).foodFactor,.1);assert.deepEqual(E.settings(force,2).locks,{});
+ const baseFood=C.advance(C.create(),baseline,context.values,null,'event-effects',2,400).receipts.at(-1);
+ for(const [events,factor]of [[reward,2],[force,.1]]){
+  const ticket=B.settle({...context,events}),settings=E.settings(events,2);
+  const plainFood=C.advance(C.create(),ticket,context.values,null,'event-effects',2,400).receipts.at(-1);
+  const changed=C.advance(C.create(),ticket,context.values,null,'event-effects',2,400,{zero:false,factor:settings.foodFactor,add:0}).receipts.at(-1);
+  assert(Math.abs(changed.gross-plainFood.gross*factor)<=1);
+  assert.deepEqual(E.resolve(events,2,db),events);
+  assert.equal(E.settings(events,3).foodFactor,1);assert.deepEqual(E.settings(events,3).locks,{});
+ }
+ assert.equal(E.attendance(force,2,{id:'x',title:'片',tier:'average'},false,.6).rate,.3);
+ assert.equal(E.attendance(force,3,{id:'x',title:'片',tier:'average'},false,.6).rate,.6);
+ assert.equal(B.settle({...context,events:reward}).total,baseline.total);
+}
+console.log('PASS EB017 reward payroll lock and food x2, forced attendance x0.5 and food x0.1, expiry, unchanged movie gross for reward and reload');
+
+{const force=state('eb017','2');assert.equal(E.attendance(force,2,{id:'MV0504',title:'豪情四兄弟',tier:'special'},false,.6).rate,.3);assert.equal(E.attendance(force,3,{id:'MV0504',title:'豪情四兄弟',tier:'special'},false,.6).rate,.6);}
