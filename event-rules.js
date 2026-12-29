@@ -81,6 +81,10 @@
     if(c.eventGap&&state.draws.some(d=>c.eventGap.ids.includes(d.id)&&now-d.week<c.eventGap.weeks))return false;
     if(c.recentSpecial&&!state.frames.some(f=>f.week>=now-c.recentSpecial&&f.week<now&&f.specialSessions>0))return false;
     if(c.afterChoice&&!state.draws.some(d=>c.afterChoice.ids.includes(d.id)&&d.applied&&d.choice===c.afterChoice.choice&&now-d.week===c.afterChoice.weeks))return false;
+    if(c.annualMerchandiseSoldPerHall!==undefined){
+      const sold=(ctx.merchandise?.receipts||[]).filter(r=>r.bookedAt<=now&&(r.accountingYear??yearOf(r.bookedAt))===year).reduce((sum,r)=>sum+r.items.poster.sold+r.items.figure.sold,0);
+      if(!(sold>ctx.allocation.screenCount*c.annualMerchandiseSoldPerHall))return false;
+    }
     if(c.previousAnnualExpenseRatio){const f=state.annualFinancials?.[year-1];if(!(state.annualProfits[year-1]<0)||!f||f.income<0||!(f.expenses>=f.income*c.previousAnnualExpenseRatio))return false;}
     const screens=ctx.allocation.screens;
     if(event.randomHall&&!screens.length)return false;
@@ -232,8 +236,9 @@
     return{locks,minimums,expenses,shutdown:list.some(e=>e.kind==='shutdown'),foodZero:list.some(e=>['foodZero','shutdown'].includes(e.kind)),foodAdd:list.filter(e=>e.kind==='foodAdd').reduce((n,e)=>n+e.value,0),specialFactor:list.filter(e=>e.kind==='specialFactor').reduce((n,e)=>n*e.factor,1),costFactors:Object.fromEntries(['personnel','goods','maintenance'].filter(field=>list.some(e=>e.kind==='costFactor'&&e.field===field)).map(field=>[field,list.filter(e=>e.kind==='costFactor'&&e.field===field).reduce((n,e)=>n*e.factor,1)])),foodFactor:list.filter(e=>e.kind==='foodFactor').reduce((n,e)=>n*e.factor,1),spaceZero:list.some(e=>['spaceZero','shutdown'].includes(e.kind)),specialBase:list.findLast(e=>e.kind==='specialBase')?.value};
   }
   function attendance(state,week,movie,featured,rate){
-    if(movie.tier==='special')return{rate,zero:false};let zero=false;
+    let zero=false;
     for(const e of effects(state,week).filter(e=>e.kind==='attendance')){
+      if(movie.tier==='special'&&!e.includeSpecial)continue;
       if(e.scope==='featured'&&!featured||e.scope==='average'&&movie.tier!=='average'||e.scope==='ghost'&&!movie.title.includes('鬼')||e.movies&&!e.movies.includes(movie.id)||e.series&&movie.seriesID!==e.series)continue;
       rate=e.set!==undefined?e.set:rate*e.factor;if(e.set===0)zero=true;
     }return{rate:Math.max(0,Math.min(1,rate)),zero};

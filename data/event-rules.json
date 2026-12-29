@@ -2120,6 +2120,37 @@
           }
         ]
       }
+    },
+    "eb017": {
+      "condition": {
+        "annualMerchandiseSoldPerHall": 100000
+      },
+      "effects": [],
+      "choices": {
+        "1": [
+          {
+            "kind": "foodFactor",
+            "factor": 2
+          },
+          {
+            "kind": "lock",
+            "field": "staffing",
+            "value": "hallsPlus1*15000"
+          }
+        ],
+        "2": [
+          {
+            "kind": "attendance",
+            "scope": "all",
+            "factor": 0.5,
+            "includeSpecial": true
+          },
+          {
+            "kind": "foodFactor",
+            "factor": 0.1
+          }
+        ]
+      }
     }
   }
 }

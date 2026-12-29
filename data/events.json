@@ -3140,6 +3140,54 @@
         }
       ],
       "enabled": true
+    },
+    {
+      "id": "eb017",
+      "message": "員工認為外務過多，排班意願低落",
+      "weight": 0.1,
+      "repeatable": true,
+      "triggerText": "獨家海報、獨家公仔本年合計售出量>目前廳數*100000",
+      "resultText": null,
+      "condition": {
+        "annualMerchandiseSoldPerHall": 100000
+      },
+      "effects": [],
+      "choices": [
+        {
+          "id": "1",
+          "label": "發布新的獎勵制度",
+          "resultText": "當週餐飲收入*2；人力預算強制鎖定為(廳數+1)*15000",
+          "effects": [
+            {
+              "kind": "foodFactor",
+              "factor": 2
+            },
+            {
+              "kind": "lock",
+              "field": "staffing",
+              "value": "hallsPlus1*15000"
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "label": "強制排班",
+          "resultText": "當週所有影片上座率*0.5，餐飲收入*0.1",
+          "effects": [
+            {
+              "kind": "attendance",
+              "scope": "all",
+              "factor": 0.5,
+              "includeSpecial": true
+            },
+            {
+              "kind": "foodFactor",
+              "factor": 0.1
+            }
+          ]
+        }
+      ],
+      "enabled": true
     }
   ]
 }
