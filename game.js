@@ -469,7 +469,7 @@ function initGame() {
       else control.removeAttribute('aria-describedby');
     }
   }
-  window.CinemaManagement = {setBudgetLocks(locks){setBudgetLocks(locks);saveDraft();}};
+  window.CinemaManagement = {setBudgetLocks(locks){setBudgetLocks(locks);CinemaParameters.syncSliders(form);saveDraft();}};
   setBudgetLocks();
   function renderExclusiveFood() {
     document.querySelector('#exclusive-food').hidden=exclusiveFood===null;
@@ -705,6 +705,7 @@ function initGame() {
       settings.disabled = !enabled;
       form.elements[`${item}Enabled`].setAttribute('aria-expanded', String(enabled));
     }
+    CinemaParameters.syncSliders(form);
     const shutdown=isShutdownWeek();updateFilmSelectionLock(shutdown);
     updateHallControls();
     const featured = form.querySelector('input[name="featuredFilm"]:checked');
