@@ -1893,18 +1893,43 @@ globalThis.CinemaAnnualResponses = {
       input.closest('.standard-ticket-grid').append(input);
       input.setAttribute('aria-label','全票票價，同步計算其他票種');
     }
+    makeSteppers(input,wrap);
     syncSlider(input);
+  }
+  function makeSteppers(input,wrap) {
+    const name=input.name;
+    if(!budgetNames.includes(name)&&!['activationRate','ticketFull','secondRunPrice','popcornPrice','drinkPrice','exclusiveFoodPrice','posterPrice','figurePrice'].includes(name)&&!name.startsWith('ticketExtra_'))return;
+    if(input.amountButtons)return;
+    const ticket=['ticketFull','secondRunPrice'].includes(name),special=name.startsWith('ticketExtra_');
+    const labels={staffing:'人力預算',foodCost:'餐飲成本',maintenance:'硬體維護',marketing:'行銷宣傳',consumables:'雜支',activationRate:'空間活化',ticketFull:'全票票價',secondRunPrice:'電影票價',popcornPrice:'爆米花售價',drinkPrice:'飲料售價',exclusiveFoodPrice:'獨家餐飲售價',posterPrice:'獨家海報售價',figurePrice:'獨家公仔售價'};
+    const label=labels[name]||name.replace('ticketExtra_','')+'票價';
+    const row=document.createElement('span');row.className=ticket?'amount-step-track':special?'amount-step-values amount-step-special':'amount-step-values';
+    const buttons=[-1,1].map(direction=>{
+      const button=document.createElement('button');button.type='button';button.className='amount-step';button.textContent=direction<0?'−':'＋';button.dataset.direction=String(direction);button.setAttribute('aria-label',(direction<0?'減少':'增加')+label);button.setAttribute('aria-controls',input.id);
+      button.addEventListener('click',event=>{
+        event.preventDefault();event.stopPropagation();
+        if(input.matches(':disabled')||input.readOnly)return;
+        const before=input.value;
+        if(direction<0)input.stepDown();else input.stepUp();
+        if(input.value!==before){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+        syncSlider(input);
+      });return button;
+    });
+    input.amountButtons=buttons;wrap.classList.add('has-amount-steps');
+    if(ticket){input.before(row);row.append(buttons[0],input,buttons[1]);}
+    else {input.amountOutput.before(row);if(special)row.append(input.amountOutput,...buttons);else row.append(buttons[0],input.amountOutput,buttons[1]);}
   }
   const budgetNames=Object.freeze(['staffing','foodCost','maintenance','marketing','consumables']);
   function syncSlider(input) {
     // A range with no value attribute falls back to its midpoint on native reset.
     if((budgetNames.includes(input.name)||input.closest('#panel-pricing'))&&input.defaultValue!==input.value)input.defaultValue=input.value;
     const value=Number(input.value).toLocaleString('zh-TW');
-    input.amountOutput.textContent=(input.amountOutput.parentElement.classList.contains('centered-amount')?'NT$':'')+value;
+    input.amountOutput.textContent=((input.amountButtons||input.amountOutput.parentElement.classList.contains('centered-amount'))?'NT$':'')+value;
     if(input.dataset.amountUnit) {
       const unit=document.createElement('small');unit.className='amount-unit';unit.id='activation-kind';unit.textContent=`（${input.dataset.amountUnit}）`;
       input.amountOutput.append(unit);
     }
+    if(input.amountButtons){const disabled=input.matches(':disabled')||input.readOnly;input.amountButtons[0].disabled=disabled||Number(input.value)<=Number(input.min);input.amountButtons[1].disabled=disabled||Number(input.value)>=Number(input.max);}
     input.setAttribute('aria-valuetext',`NT$ ${value}${input.dataset.amountUnit?'，'+input.dataset.amountUnit:''}`);
   }
   function syncSliders(form,changed) {
@@ -3910,6 +3935,7 @@ function initGame() {
       settings.disabled = !enabled;
       form.elements[`${item}Enabled`].setAttribute('aria-expanded', String(enabled));
     }
+    CinemaParameters.syncSliders(form);
     const shutdown=isShutdownWeek();updateFilmSelectionLock(shutdown);
     updateHallControls();
     const featured = form.querySelector('input[name="featuredFilm"]:checked');
