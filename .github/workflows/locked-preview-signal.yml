@@ -1,0 +1,14 @@
+name: Locked preview updated
+
+on:
+  push:
+    branches: [locked]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "locked is ready for the main-controlled preview publisher."
