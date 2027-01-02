@@ -1,0 +1,58 @@
+name: Publish main and locked preview
+
+on:
+  push:
+    branches: [main, locked]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cineman-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      pages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read production and deployment scripts from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production
+          persist-credentials: false
+      - name: Read preview from locked
+        uses: actions/checkout@v4
+        with:
+          ref: locked
+          path: preview
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check production build
+        run: node production/scripts/build-game-runtime.cjs --check
+      - name: Package production and isolated preview
+        run: node production/scripts/build-pages-site.cjs production preview _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
