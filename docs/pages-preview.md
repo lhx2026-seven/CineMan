@@ -10,7 +10,7 @@ GitHub Pages 使用 `.github/workflows/pages.yml` 發布同一份網站產物：
 
 部署腳本使用 `main` 上的版本。`locked` 推送只觸發通知工作流程，再由預設分支上的發布流程重新讀取兩個分支；部署始終從 main 執行，不需要開放 locked 部署正式環境，也不執行 locked 的通知輸出。兩個分支保留相同的部署檔。更改部署腳本時先更新 `main`。
 
-工作流程在打包成功後，以明確宣告的 `pages: write` 權限將 Pages 設為 GitHub Actions，再發布。若儲存庫政策不允許此設定，須由擁有者在 Settings → Pages → Source 選擇 GitHub Actions。
+首次啟用時，擁有者須在 Settings → Pages → Source 選擇 GitHub Actions，再執行 Publish main and locked preview。工作流程會先確認部署來源，設定未完成時不發布，保留目前正式站。以後推送 main 或 locked 即會自動更新對應版本，不必重做設定。
 
 ## 存檔隔離
 
